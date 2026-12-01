@@ -351,29 +351,13 @@ class User extends Authenticatable implements FilamentUser
         $portals = [];
 
         $isSuper = $this->isSuperAdmin() || $this->hasRole('super_admin');
-        $hasAdminRole = $isSuper || $this->roles->contains(fn($r) => str_starts_with($r->name, 'admin_'));
         $school = \App\Models\PengaturanSekolah::current();
         $isSchoolConfigured = $school && filled($school->school_name) && filled($school->school_address);
         $portalLocked = !$isSchoolConfigured;
 
-        // 1. Portal Admin (/admin)
-        if ($hasAdminRole) {
-            $portals[] = [
-                'id'     => 'admin',
-                'locked' => $portalLocked,
-                'name'  => 'Portal Admin',
-                'url'   => url('/admin'),
-                'desc'  => 'Pusat administrasi master data akademik, presensi, perpustakaan & pengaturan sistem.',
-                'badge' => $isSuper ? 'Super Admin' : 'Admin Panel',
-                'badge_color' => 'bg-purple-500/20 text-purple-200 border-purple-400/30',
-                'gradient' => 'from-purple-600 to-indigo-700',
-                'icon_bg'  => 'bg-purple-500/20 text-purple-300 group-hover:bg-purple-500 group-hover:text-white',
-                'border_hover' => 'hover:border-purple-400/50 hover:shadow-purple-500/20',
-                'icon'  => 'shield',
-            ];
-        }
+        // Portal Admin (/admin) disembunyikan dari Pilih Portal karena fitur telah dipisah ke portal masing-masing.
 
-        // 2. Portal Guru (/portal-guru)
+        // 1. Portal Guru (/portal-guru)
         if ($isSuper || $this->hasRole('wali_kelas') || $this->hasRole('guru') || $this->teacher_id !== null || $this->teacher !== null) {
             $portals[] = [
                 'id'     => 'portal_guru',

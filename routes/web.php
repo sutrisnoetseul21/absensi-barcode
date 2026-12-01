@@ -42,8 +42,54 @@ Route::post('/alumni', [BerandaController::class, 'alumniStore'])->name('alumni.
 // ERP Portal Route (lama, dipertahankan)
 Route::get('/erp-portal', fn() => view('erp-portal'))->name('erp.portal');
 
+// Buku Panduan Interaktif HTML (/panduan)
+Route::get('/panduan', function () {
+    $file = base_path('docs/buku-panduan/index.html');
+    abort_unless(is_file($file), 404);
+
+    $assetBase = rtrim(url('/panduan/assets'), '/');
+    $html = str_replace(
+        ['"assets/', "'assets/"],
+        ['"' . $assetBase . '/', "'" . $assetBase . '/'],
+        (string) file_get_contents($file)
+    );
+
+    return \Illuminate\Support\Facades\Response::make($html, 200, [
+        'Content-Type' => 'text/html; charset=UTF-8',
+        'Cache-Control' => 'no-cache, must-revalidate',
+    ]);
+})->withoutMiddleware([
+    \Illuminate\Session\Middleware\StartSession::class,
+    \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+    \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+])->name('panduan.index');
+
+Route::get('/panduan/assets/{path}', function (string $path) {
+    $baseDir = realpath(base_path('docs/buku-panduan/assets'));
+    abort_unless($baseDir !== false, 404);
+
+    $target = realpath($baseDir . DIRECTORY_SEPARATOR . ltrim($path, '/'));
+    abort_unless(
+        $target !== false
+        && str_starts_with($target, $baseDir . DIRECTORY_SEPARATOR)
+        && is_file($target),
+        404
+    );
+
+    return \Illuminate\Support\Facades\Response::file($target, [
+        'Cache-Control' => 'no-cache, must-revalidate',
+    ]);
+})->where('path', '.*')
+  ->withoutMiddleware([
+      \Illuminate\Session\Middleware\StartSession::class,
+      \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+      \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+  ])
+  ->name('panduan.asset');
+
 // Hub Pemilihan Portal untuk pengguna yang sudah login
 Route::get('/pilih-portal', function () {
+    /** @var \App\Models\User|null $user */
     $user = Auth::user();
     if (!$user) {
         return redirect()->route('login');
@@ -170,14 +216,16 @@ Route::prefix('portal-presensi')->group(function () {
 
         // Route legacy / fallback untuk scanner presensi
         Route::get('/scanner', \App\Livewire\AttendanceKiosk::class);
-        Route::get('/scanner-nis', \App\Livewire\AttendanceKioskNIS::class);
+        Route::get('/scanner-nis', \App\Livewire\AttendanceKioskNis::class);
         Route::get('/kiosk', \App\Livewire\AttendanceKiosk::class);
 
         // Route fallback untuk API lama jika ada
-        Route::post('/scan/process', function (\Illuminate\Http\Request $request, \App\Actions\ProcessAttendanceAction $action) {
+        Route::post('/scan/process', function (\Illuminate\Http\Request $request, \App\Actions\ProcessScanAction $action) {
             $barcode = $request->input('barcode');
-            $session = $request->input('session', 'masuk');
-            return response()->json($action->execute((string) $barcode, (string) $session));
+            if (!$barcode) {
+                return response()->json(['status' => 'not_found']);
+            }
+            return response()->json($action->execute((string) $barcode, $request->ip(), 'nisn'));
         })->middleware('throttle:60,1')->name('portal-presensi.scan.process');
     });
 
@@ -232,7 +280,7 @@ Route::middleware('auth')->group(function () {
     // Kiosk Sirkulasi Perpustakaan Routes
     Route::get('/admin/perpustakaan/sirkulasi', \App\Livewire\SirkulasiKiosk::class)->name('perpustakaan.sirkulasi');
     Route::post('/admin/perpustakaan/sirkulasi/process', function (\Illuminate\Http\Request $request, \App\Actions\ProcessSirkulasiAction $action) {
-        return response()->json($action->execute($request->all(), auth()->id()));
+        return response()->json($action->execute($request->all(), Auth::id()));
     })->name('perpustakaan.sirkulasi.process');
 
     // Kiosk Kunjungan Perpustakaan Routes
@@ -240,12 +288,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/perpustakaan/kunjungan/process', function (\Illuminate\Http\Request $request, \App\Actions\ProcessKunjunganAction $action) {
         $barcode = $request->input('barcode');
         $tujuan = $request->input('tujuan_kunjungan', 'Membaca / Belajar');
-        return response()->json($action->execute((string) $barcode, auth()->id(), (string) $tujuan));
+        return response()->json($action->execute((string) $barcode, Auth::id(), (string) $tujuan));
     })->middleware(['throttle:60,1', 'auth.perpus'])->name('perpustakaan.kunjungan.process');
 
     // Download laporan hasil import siswa (PPDB)
     Route::get('/admin/import/download-laporan', function () {
-        $reportKey = 'import_laporan_' . auth()->id();
+        $reportKey = 'import_laporan_' . Auth::id();
         $results   = cache()->get($reportKey);
 
         if (empty($results)) {
@@ -386,6 +434,7 @@ Route::prefix('portal-guru')->middleware('maintenance:guru')->group(function () 
         Route::get('/ijin-kehadiran', \App\Livewire\PortalGuru\IjinKehadiranList::class)->name('portal-guru.ijin');
         Route::get('/ijin-kehadiran/{id}', \App\Livewire\PortalGuru\IjinKehadiranDetail::class)->name('portal-guru.ijin.detail');
         Route::get('/profil', \App\Livewire\GuruProfil::class)->name('portal-guru.profil');
+        Route::get('/ganti-password', ForceChangePassword::class)->name('portal-guru.ganti-password');
 
         // Guru Wali Routes (Permendikdasmen No. 11/2025)
         Route::prefix('guru-wali')->name('portal-guru.guru-wali.')->group(function () {
@@ -451,6 +500,7 @@ Route::prefix('portal-siswa')->middleware('maintenance:siswa')->group(function (
         Route::get('/jurnal-kbm', \App\Livewire\PortalSiswa\SiswaJurnalKbm::class)->name('portal-siswa.jurnal-kbm');
         Route::get('/ekstrakurikuler/{slug?}', \App\Livewire\PortalSiswa\SiswaEkstrakurikuler::class)->name('portal-siswa.ekstrakurikuler');
         Route::get('/profil', SiswaProfil::class)->name('portal-siswa.profil');
+        Route::get('/ganti-password', ForceChangePassword::class)->name('portal-siswa.ganti-password');
         Route::get('/perpustakaan', \App\Livewire\SiswaPerpustakaan::class)->name('portal-siswa.perpustakaan');
         Route::get('/cetak-kartu', [\App\Http\Controllers\SiswaCetakController::class, 'cetakKartuMandiri'])->name('portal-siswa.cetak-kartu');
 
@@ -557,16 +607,17 @@ Route::prefix('portal-perpustakaan')->middleware('maintenance:perpustakaan')->gr
         Route::get('/peminjaman-paket', \App\Livewire\PetugasPerpusPeminjamanPaket::class)->name('portal-perpustakaan.peminjaman-paket');
         Route::get('/peminjaman-paket/tambah', \App\Livewire\PetugasPerpusSirkulasiPaket::class)->name('portal-perpustakaan.peminjaman-paket.tambah');
         Route::post('/peminjaman-paket/process', function (\Illuminate\Http\Request $request, \App\Actions\ProcessSirkulasiPaketAction $action) {
-            return response()->json($action->execute($request->all(), auth()->id()));
+            return response()->json($action->execute($request->all(), Auth::id()));
         })->name('portal-perpustakaan.peminjaman-paket.process');
         Route::get('/kunjungan', \App\Livewire\PetugasPerpusKunjungan::class)->name('portal-perpustakaan.kunjungan');
         Route::get('/cetak-kartu', \App\Livewire\PortalPresensi\CetakKartuSiswa::class)->name('portal-perpustakaan.cetak-kartu');
         Route::get('/klasifikasi-ddc', \App\Livewire\PortalPerpustakaan\KlasifikasiDdc::class)->name('portal-perpustakaan.klasifikasi-ddc');
+        Route::get('/ganti-password', ForceChangePassword::class)->name('portal-perpustakaan.ganti-password');
 
         // Kiosk Sirkulasi (Mode Layar Penuh)
         Route::get('/sirkulasi-kiosk', \App\Livewire\SirkulasiKiosk::class)->name('portal-perpustakaan.sirkulasi-kiosk');
         Route::post('/sirkulasi-kiosk/process', function (\Illuminate\Http\Request $request, \App\Actions\ProcessSirkulasiAction $action) {
-            return response()->json($action->execute($request->all(), auth()->id()));
+            return response()->json($action->execute($request->all(), Auth::id()));
         })->name('portal-perpustakaan.sirkulasi-kiosk.process');
 
         Route::post('/logout', function () {

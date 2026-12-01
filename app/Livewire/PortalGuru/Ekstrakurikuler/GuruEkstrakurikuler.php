@@ -48,6 +48,7 @@ class GuruEkstrakurikuler extends Component
     public array $memberStats = [];
     public array $reportMeetings = [];
     public array $reportMembers = [];
+    public array $reportSummary = [];
 
     // Modal tambah pertemuan baru (tanggal bebas oleh pembina)
     public bool $showCreatePertemuanModal = false;
@@ -168,6 +169,7 @@ class GuruEkstrakurikuler extends Component
             $this->memberStats = [];
             $this->reportMeetings = [];
             $this->reportMembers = [];
+            $this->reportSummary = [];
         }
     }
 
@@ -182,6 +184,7 @@ class GuruEkstrakurikuler extends Component
             $this->memberStats = [];
             $this->reportMeetings = [];
             $this->reportMembers = [];
+            $this->reportSummary = [];
             return;
         }
 
@@ -240,6 +243,9 @@ class GuruEkstrakurikuler extends Component
             if (!$exists) {
                 $this->selectedPertemuanId = $this->pertemuans->first()->id;
             }
+            if (!$this->activeJurnalPertemuanId || !$this->pertemuans->contains('id', $this->activeJurnalPertemuanId)) {
+                $this->activeJurnalPertemuanId = $this->selectedPertemuanId;
+            }
             $this->loadSelectedPertemuan();
         } else {
             $this->selectedPertemuanId = null;
@@ -253,6 +259,7 @@ class GuruEkstrakurikuler extends Component
         $reportData = app(EkstrakurikulerRekapService::class)->buildEkskulReportData($ekskul);
         $this->reportMeetings = $reportData['meetings'];
         $this->reportMembers = $reportData['members'];
+        $this->reportSummary = $reportData['summary'];
     }
 
     public function loadSelectedPertemuan(): void

@@ -138,7 +138,11 @@
 
         @media (max-width: 960px) {
             .layout { grid-template-columns: 1fr; }
-            .sidebar { position: static !important; }
+            .sidebar {
+                position: static !important;
+                max-height: none !important;
+                overflow-y: visible !important;
+            }
         }
 
         /* Sidebar */
@@ -146,12 +150,23 @@
             position: sticky;
             top: 84px;
             align-self: start;
+            max-height: calc(100vh - 104px);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scrollbar-width: thin;
+            scrollbar-color: #cbd5e1 transparent;
             background: var(--surface);
             border: 1px solid var(--border);
             border-radius: 20px;
             padding: 16px;
             box-shadow: var(--shadow);
         }
+        .sidebar::-webkit-scrollbar { width: 6px; }
+        .sidebar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+        .sidebar::-webkit-scrollbar-track { background: transparent; }
 
         .sidebar-title {
             font-size: 11px;
@@ -309,6 +324,8 @@
         }
         body[data-mode="web"] .shot-grid { grid-template-columns: 1fr; }
         body[data-mode="hp"] .shot-grid { grid-template-columns: minmax(260px, 380px); }
+        .shot-grid.single-web { grid-template-columns: 1fr !important; }
+        body[data-mode="hp"] .shot-card.web-focus { display: flex; }
 
         @media (max-width: 800px) {
             body[data-mode="both"] .shot-grid { grid-template-columns: 1fr; }
@@ -489,8 +506,50 @@
         </div>
 
         <div class="nav-group">
+            <a href="#bab-02" class="nav-link">
+                <span>Bab 02: Portal Sistem</span>
+                <span class="pill-ok">Siap</span>
+            </a>
+            <a href="#bab-02-dashboard" class="nav-link sub">• Dashboard Sistem</a>
+            <a href="#bab-02-users" class="nav-link sub">• User &amp; Hak Akses</a>
+            <a href="#bab-02-maintenance" class="nav-link sub">• Maintenance &amp; Siaran</a>
+            <a href="#bab-02-android-tema" class="nav-link sub">• Broadcast Android &amp; Tema</a>
+            <a href="#bab-02-wa-koneksi" class="nav-link sub">• Gateway WhatsApp</a>
+            <a href="#bab-02-modul" class="nav-link sub">• Modul SPIKAP, Pengaduan &amp; Alumni</a>
+            <a href="#bab-02-wa-presensi" class="nav-link sub">• Notif WA Presensi (7 Tab)</a>
+            <a href="#bab-02-wa-lainnya" class="nav-link sub">• Notif WA KBM, SPIKAP, Wali &amp; Publik</a>
+        </div>
+
+        <div class="nav-group">
+            <a href="#bab-03" class="nav-link">
+                <span>Bab 03: Portal Akademik</span>
+                <span class="pill-ok">Siap</span>
+            </a>
+            <a href="#bab-03-dashboard" class="nav-link sub">• Dashboard Akademik</a>
+            <a href="#bab-03-guru" class="nav-link sub">• Data Guru &amp; Mapel</a>
+            <a href="#bab-03-siswa" class="nav-link sub">• Data Siswa &amp; Aksi Massal</a>
+            <a href="#bab-03-kelas" class="nav-link sub">• Kelas &amp; Plotting Pembelajaran</a>
+            <a href="#bab-03-kesiswaan" class="nav-link sub">• Penempatan, Pindah, Lulus &amp; Mutasi</a>
+            <a href="#bab-03-jurnal" class="nav-link sub">• Supervisi Jurnal KBM</a>
+            <a href="#bab-03-guru-wali" class="nav-link sub">• Guru Wali (SI-WALI)</a>
+            <a href="#bab-03-ekskul" class="nav-link sub">• Ekstrakurikuler &amp; Kiosk Scanner</a>
+        </div>
+
+        <div class="nav-group">
+            <a href="#bab-04" class="nav-link">
+                <span>Bab 04: Portal Presensi</span>
+                <span class="pill-ok">Siap</span>
+            </a>
+            <a href="#bab-04-dashboard" class="nav-link sub">• Dashboard &amp; Kiosk Scanner</a>
+            <a href="#bab-04-kehadiran" class="nav-link sub">• Presensi Kehadiran &amp; Laporan</a>
+            <a href="#bab-04-dhuhur" class="nav-link sub">• Presensi Sholat Dhuhur</a>
+            <a href="#bab-04-ekskul" class="nav-link sub">• Presensi Ekstrakurikuler</a>
+            <a href="#bab-04-kartu-pengaturan" class="nav-link sub">• Cetak Kartu, Jam Kerja &amp; Libur</a>
+        </div>
+
+        <div class="nav-group">
             <a href="#roadmap" class="nav-link">
-                <span>Bab 02–09: Rencana Lanjutan</span>
+                <span>Bab 05–09: Rencana Lanjutan</span>
                 <span class="pill-plan">Plan</span>
             </a>
         </div>
@@ -519,7 +578,7 @@
                 <h3>1. Masuk ke Sistem melalui Halaman Login</h3>
                 <p>Semua pengguna (Super Admin, Admin Modul, Guru, Petugas Presensi, Pustakawan, dan Siswa) masuk melalui satu pintu yang sama di <code>/login</code>.</p>
                 <ol>
-                    <li>Buka alamat sistem sekolah (contoh: <code>http://10.66.66.14:8001/login</code>).</li>
+                    <li>Buka alamat sistem sekolah (contoh: <code>https://sekolah.haflaitsolution.id/login</code>).</li>
                     <li>Isi kolom <strong>Username / NISN / Email</strong> dengan Email akun, NIP (Guru), atau NISN (Siswa).</li>
                     <li>Masukkan <strong>Password</strong> Anda, centang <strong>Ingat sesi ini</strong> bila perlu, lalu selesaikan verifikasi keamanan (widget Turnstile / hitungan).</li>
                     <li>Klik tombol <strong>Masuk ke Sistem</strong>.</li>
@@ -544,30 +603,43 @@
             </section>
 
             <section id="bab-00-pilih" class="section-block">
-                <h3>2. Memilih Portal Kerja di Layar Pilih Portal</h3>
-                <p>Jika akun memiliki lebih dari satu hak akses (misalnya Super Admin atau Guru yang juga mengelola portal lain), sistem menampilkan layar <strong>Pilih Portal</strong> di <code>/pilih-portal</code>.</p>
+                <h3>2. Pengarahan Otomatis &amp; Layar Pilih Portal (<code>/pilih-portal</code>)</h3>
+                <p>Setelah login berhasil, sistem otomatis mengecek portal apa saja yang menjadi tugas akun tersebut:</p>
                 <ul>
-                    <li><strong>Beranda (/)</strong> selalu berada di kartu pertama untuk membuka website publik sekolah.</li>
-                    <li><strong>Portal Setup &amp; Instalasi (/portal-setup)</strong> dipakai saat awal instalasi atau pergantian tahun ajaran.</li>
-                    <li><strong>Keluar</strong> mengakhiri sesi login pengguna.</li>
+                    <li><strong>Jika hanya ditugaskan 1 portal</strong> (contoh: hanya <em>Guru</em>, hanya <em>Siswa</em>, atau hanya 1 portal admin): pengguna <strong>langsung diarahkan otomatis ke portal yang ditugaskan</strong> tanpa melewati layar Pilih Portal.</li>
+                    <li><strong>Jika memiliki lebih dari 1 portal</strong> (contoh: <em>Super Admin</em> atau <em>Guru merangkap Petugas Perpustakaan</em>): sistem menampilkan layar <code>/pilih-portal</code> yang <strong>hanya berisi kartu portal sesuai tugasnya</strong>.</li>
                 </ul>
 
                 <div class="callout warn">
-                    <strong>Status Terkunci Sebelum Setup:</strong> Sebelum <em>Nama Sekolah</em> dan <em>Alamat Sekolah</em> disimpan di <strong>Portal Setup</strong>, kartu portal operasional (Akademik, Presensi, Guru, Perpustakaan, Web) tampil berlabel <strong>Terkunci</strong>.
+                    <strong>Status Terkunci Sebelum Setup:</strong> Sebelum <em>Nama Sekolah</em> dan <em>Alamat Sekolah</em> disimpan di <strong>Portal Setup</strong>, kartu portal operasional (Guru, Presensi, Perpustakaan, Web, Akademik) tampil berlabel <strong>Terkunci</strong>.
                 </div>
 
+                <h4>A. Tampilan Hub Pilih Portal Penuh (Super Admin — 7 Portal Aktif + Beranda &amp; Keluar)</h4>
                 <div class="shot-grid">
                     <figure class="shot-card" data-device="web">
-                        <div class="shot-head"><span>Layar Pilih Portal — Tampilan Web</span><span class="tag">Desktop</span></div>
+                        <div class="shot-head"><span>Layar Pilih Portal Lengkap — Tampilan Web</span><span class="tag">Desktop</span></div>
                         <div class="shot-body">
                             <img src="assets/bab-00-pendahuluan/web-02-pilih-portal.png" alt="Pilih Portal Mode Web" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-00-pendahuluan/web-02-pilih-portal.png')">
                             <div class="shot-fallback"></div>
                         </div>
                     </figure>
                     <figure class="shot-card" data-device="hp">
-                        <div class="shot-head"><span>Layar Pilih Portal — Tampilan HP</span><span class="tag">Mobile</span></div>
+                        <div class="shot-head"><span>Layar Pilih Portal — Tampilan HP</span><span class="tag">Mobile (2 Bagian)</span></div>
+                        <div class="shot-body" style="flex-direction:column;gap:10px;">
+                            <img src="assets/bab-00-pendahuluan/hp-02-pilih-portal.png" alt="Pilih Portal Mode HP Bagian 1" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-00-pendahuluan/hp-02-pilih-portal.png')">
+                            <img src="assets/bab-00-pendahuluan/hp-02-pilih-portal-2.png" alt="Pilih Portal Mode HP Bagian 2" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-00-pendahuluan/hp-02-pilih-portal-2.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                </div>
+
+                <h4>B. Contoh Akun dengan Tugas Terbatas (Guru + Petugas Perpustakaan)</h4>
+                <p>Hanya portal yang menjadi tugas akun tersebut yang ditampilkan di layar Pilih Portal:</p>
+                <div class="shot-grid">
+                    <figure class="shot-card" data-device="web">
+                        <div class="shot-head"><span>Pilih Portal Sesuai Tugas — Tampilan Web</span><span class="tag">Guru + Perpustakaan</span></div>
                         <div class="shot-body">
-                            <img src="assets/bab-00-pendahuluan/hp-02-pilih-portal.png" alt="Pilih Portal Mode HP" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-00-pendahuluan/hp-02-pilih-portal.png')">
+                            <img src="assets/bab-00-pendahuluan/web-03-pilih-portal-terbatas.png" alt="Pilih Portal Terbatas" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-00-pendahuluan/web-03-pilih-portal-terbatas.png')">
                             <div class="shot-fallback"></div>
                         </div>
                     </figure>
@@ -589,9 +661,10 @@
                 <h3>1. Dashboard Checklist Kesiapan Awal</h3>
                 <p>Halaman awal <code>/portal-setup</code> memandu operator memastikan 5 fondasi sistem berstatus <strong>OK (100%)</strong> sebelum menginput Data Guru dan Siswa.</p>
                 <ol>
+                    <li>Sidebar kiri (atau tombol <code>☰</code> di HP) menampilkan 4 menu inti: <strong>Ringkasan &amp; Ceklist</strong>, <strong>Sekolah, Tahun &amp; Kelas</strong>, <strong>Master Jabatan</strong>, dan <strong>Master Mata Pelajaran</strong>.</li>
                     <li>Bila muncul kotak peringatan kuning <em>Role &amp; Pengaturan Inti Sistem Belum Terpasang</em>, klik tombol <strong>Inisialisasi Sistem Sekarang</strong> satu kali.</li>
-                    <li>Pantau 5 kartu checklist: <strong>Identitas &amp; Jenjang</strong>, <strong>Tahun Ajaran Aktif</strong>, <strong>Master Kelas</strong>, <strong>Master Jabatan</strong>, dan <strong>Master Mata Pelajaran</strong>.</li>
-                    <li>Klik tombol <strong>Mulai Setup Sekarang</strong> (atau <strong>Kelola Pengaturan Dasar</strong>).</li>
+                    <li>Pantau 5 kartu checklist beserta ringkasan datanya (nama sekolah, tahun ajaran &amp; semester aktif, jumlah kelas, jumlah jabatan, dan jumlah mapel) hingga tampil banner hijau <strong>Fondasi Sistem Siap (5/5 OK)!</strong>.</li>
+                    <li>Klik tombol aksi pada kartu masing-masing atau <strong>Kelola Pengaturan Dasar &rarr;</strong>.</li>
                 </ol>
 
                 <div class="shot-grid">
@@ -603,9 +676,10 @@
                         </div>
                     </figure>
                     <figure class="shot-card" data-device="hp">
-                        <div class="shot-head"><span>Dashboard Setup — Tampilan HP</span><span class="tag">Mobile</span></div>
-                        <div class="shot-body">
+                        <div class="shot-head"><span>Dashboard &amp; Sidebar Setup — Tampilan HP</span><span class="tag">Mobile (2 Layar)</span></div>
+                        <div class="shot-body" style="flex-direction:column;gap:10px;">
                             <img src="assets/bab-01-portal-setup/hp-01-dashboard.png" alt="Dashboard Portal Setup HP" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-01-portal-setup/hp-01-dashboard.png')">
+                            <img src="assets/bab-01-portal-setup/hp-01-sidebar.png" alt="Sidebar Portal Setup HP" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-01-portal-setup/hp-01-sidebar.png')">
                             <div class="shot-fallback"></div>
                         </div>
                     </figure>
@@ -620,21 +694,24 @@
                     <li>Pilih <strong>Status Sekolah</strong>: <code>Sekolah Negeri</code> (menggunakan NIP) atau <code>Sekolah Swasta / Yayasan</code> (menggunakan NIY / NUPTK).</li>
                     <li>Isi kolom wajib <strong>Nama Sekolah</strong> dan <strong>Alamat Lengkap Sekolah</strong>, serta Kota/Kabupaten, Email, Telepon, Nama Kepala Sekolah, dan NIP/NIY.</li>
                     <li>Unggah Logo Sekolah, Logo Kabupaten/Yayasan, dan Tanda Tangan Kepala Sekolah (PNG transparan) bila tersedia.</li>
-                    <li>Klik <strong>Simpan Identitas Sekolah</strong>.</li>
+                    <li>Klik <strong>Simpan Identitas Sekolah</strong>, lalu klik <strong>Lanjut: Tahun Ajaran &rarr;</strong>. *(Jika sudah tersimpan, form masuk Mode Terkunci dan bisa dibuka lewat tombol <strong>Buka Kunci Edit</strong>)*.</li>
                 </ol>
 
                 <div class="shot-grid">
                     <figure class="shot-card" data-device="web">
-                        <div class="shot-head"><span>Tab 1 Identitas Sekolah — Tampilan Web</span><span class="tag">Desktop</span></div>
-                        <div class="shot-body">
-                            <img src="assets/bab-01-portal-setup/web-02-setup-dasar-sekolah.png" alt="Setup Dasar Sekolah Web" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-01-portal-setup/web-02-setup-dasar-sekolah.png')">
+                        <div class="shot-head"><span>Tab 1 Identitas Sekolah — Tampilan Web</span><span class="tag">Desktop (2 Bagian)</span></div>
+                        <div class="shot-body" style="flex-direction:column;gap:10px;">
+                            <img src="assets/bab-01-portal-setup/web-02-setup-dasar-sekolah-1.png" alt="Setup Dasar Sekolah Web Bagian 1" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-01-portal-setup/web-02-setup-dasar-sekolah-1.png')">
+                            <img src="assets/bab-01-portal-setup/web-02-setup-dasar-sekolah-2.png" alt="Setup Dasar Sekolah Web Bagian 2" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-01-portal-setup/web-02-setup-dasar-sekolah-2.png')">
                             <div class="shot-fallback"></div>
                         </div>
                     </figure>
                     <figure class="shot-card" data-device="hp">
-                        <div class="shot-head"><span>Tab 1 Identitas Sekolah — Tampilan HP</span><span class="tag">Mobile</span></div>
-                        <div class="shot-body">
-                            <img src="assets/bab-01-portal-setup/hp-02-setup-dasar-sekolah.png" alt="Setup Dasar Sekolah HP" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-01-portal-setup/hp-02-setup-dasar-sekolah.png')">
+                        <div class="shot-head"><span>Tab 1 Identitas Sekolah — Tampilan HP</span><span class="tag">Mobile (3 Bagian)</span></div>
+                        <div class="shot-body" style="flex-direction:column;gap:10px;">
+                            <img src="assets/bab-01-portal-setup/hp-02-setup-dasar-sekolah-1.png" alt="Setup Dasar Sekolah HP 1" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-01-portal-setup/hp-02-setup-dasar-sekolah-1.png')">
+                            <img src="assets/bab-01-portal-setup/hp-02-setup-dasar-sekolah-2.png" alt="Setup Dasar Sekolah HP 2" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-01-portal-setup/hp-02-setup-dasar-sekolah-2.png')">
+                            <img src="assets/bab-01-portal-setup/hp-02-setup-dasar-sekolah-3.png" alt="Setup Dasar Sekolah HP 3" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-01-portal-setup/hp-02-setup-dasar-sekolah-3.png')">
                             <div class="shot-fallback"></div>
                         </div>
                     </figure>
@@ -647,7 +724,7 @@
                     <li>Klik tab <strong>2. Tahun Ajaran</strong> (<code>/portal-setup/dasar?tab=tahun-ajaran</code>).</li>
                     <li>Isi <strong>Tahun Mulai</strong> (contoh <code>2026</code>) dan <strong>Tahun Selesai</strong> (<code>2027</code>), cek <strong>Preview Label</strong> (<code>2026/2027</code>).</li>
                     <li>Centang <strong>Langsung jadikan Tahun Ajaran Aktif</strong>, lalu klik <strong>+ Simpan Tahun Ajaran</strong>.</li>
-                    <li>Pastikan hanya ada 1 tahun ajaran berstatus <strong>Aktif</strong> di daftar sebelah kanan, lalu klik <strong>Lanjut: Master Kelas &rarr;</strong>.</li>
+                    <li>Panel daftar di kanan menampilkan tahun berstatus <strong>Aktif</strong> beserta jumlah rombel &amp; enrollment siswa terhubung; klik <strong>Lanjut: Master Kelas &rarr;</strong> untuk ke tab berikutnya.</li>
                 </ol>
 
                 <div class="shot-grid">
@@ -659,9 +736,10 @@
                         </div>
                     </figure>
                     <figure class="shot-card" data-device="hp">
-                        <div class="shot-head"><span>Tab 2 Tahun Ajaran — Tampilan HP</span><span class="tag">Mobile</span></div>
-                        <div class="shot-body">
-                            <img src="assets/bab-01-portal-setup/hp-03-setup-dasar-tahun-ajaran.png" alt="Setup Tahun Ajaran HP" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-01-portal-setup/hp-03-setup-dasar-tahun-ajaran.png')">
+                        <div class="shot-head"><span>Tab 2 Tahun Ajaran — Tampilan HP</span><span class="tag">Mobile (2 Bagian)</span></div>
+                        <div class="shot-body" style="flex-direction:column;gap:10px;">
+                            <img src="assets/bab-01-portal-setup/hp-03-setup-dasar-tahun-ajaran-1.png" alt="Setup Tahun Ajaran HP 1" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-01-portal-setup/hp-03-setup-dasar-tahun-ajaran-1.png')">
+                            <img src="assets/bab-01-portal-setup/hp-03-setup-dasar-tahun-ajaran-2.png" alt="Setup Tahun Ajaran HP 2" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-01-portal-setup/hp-03-setup-dasar-tahun-ajaran-2.png')">
                             <div class="shot-fallback"></div>
                         </div>
                     </figure>
@@ -674,7 +752,7 @@
                     <li>Pada tab <strong>3. Master Kelas</strong> (<code>/portal-setup/dasar?tab=kelas</code>), gunakan form <strong>Generate Massal Kelas</strong> untuk membuat rombel per tingkat dengan cepat.</li>
                     <li>Pilih <strong>Tingkat</strong>, <strong>Format Tingkat</strong> (<code>Angka</code> atau <code>Romawi</code>), <strong>Pola Akhiran</strong> (<code>Huruf</code> atau <code>Angka</code>), dan <strong>Jumlah Rombel</strong> (1–15). Untuk SMA/SMK bisa mengisi kolom <strong>Jurusan</strong>.</li>
                     <li>Periksa <strong>Preview Nama Kelas</strong> (misal <code>7A</code>, <code>7B</code>, <code>7C</code>), lalu klik tombol <strong>Generate Kelas Sekaligus</strong>.</li>
-                    <li>Gunakan panel <strong>Tambah Kelas Satuan</strong> bila perlu menambah kelas berformat khusus.</li>
+                    <li>Panel daftar di kanan mengelompokkan kelas per tingkat (beserta jumlah siswa, tombol <strong>Edit</strong>, dan <strong>Hapus</strong>).</li>
                 </ol>
 
                 <div class="shot-grid">
@@ -696,11 +774,11 @@
             </section>
 
             <section id="bab-01-jabatan" class="section-block">
-                <h3>5. Master Jabatan Sekolah (`/portal-setup/jabatan`)</h3>
+                <h3>5. Master Jabatan Sekolah (<code>/portal-setup/jabatan</code>)</h3>
                 <ol>
                     <li>Setelah 3 langkah dasar selesai, buka menu <strong>Master Jabatan</strong> di sidebar Setup.</li>
-                    <li>Klik <strong>Sinkronkan Jabatan Standar</strong> untuk memasang jabatan baku (Kepala Sekolah, Waka Kurikulum, Waka Kesiswaan, Guru BK, Operator, Tata Usaha, Pustakawan, dll.) tanpa duplikasi.</li>
-                    <li>Tambahkan jabatan ekstra sekolah (misal <em>Bendahara BOS</em>) pada form <strong>Tambah Jabatan Tambahan</strong> jika diperlukan.</li>
+                    <li>Klik <strong>Sinkronkan Jabatan Standar</strong> untuk memasang jabatan baku (Kepala Sekolah, Waka Kurikulum, Waka Kesiswaan, Waka Sarpras, Waka Humas, Guru BK, Operator, Tata Usaha, Pustakawan, Pembina Ekskul, Kepala Lab) tanpa duplikasi.</li>
+                    <li>Tambahkan jabatan ekstra sekolah (misal <em>Bendahara BOS</em>) pada form <strong>Tambah Jabatan Tambahan</strong> jika diperlukan. Jabatan berlabel <strong>Inti Sistem</strong> berstatus <em>Terproteksi</em>.</li>
                 </ol>
                 <div class="callout tip">
                     <strong>Catatan Wali Kelas:</strong> Penugasan <em>Wali Kelas</em> tidak dibuat di Master Jabatan, melainkan diatur langsung per kelas pada Portal Akademik (<code>/portal-akademik/kelas</code>) setelah data guru diinput.
@@ -725,11 +803,11 @@
             </section>
 
             <section id="bab-01-mapel" class="section-block">
-                <h3>6. Master Mata Pelajaran (`/portal-setup/mapel`)</h3>
+                <h3>6. Master Mata Pelajaran (<code>/portal-setup/mapel</code>)</h3>
                 <ol>
                     <li>Buka menu <strong>Master Mata Pelajaran</strong>.</li>
-                    <li>Klik <strong>Sinkronkan Mapel Standar</strong> untuk mengisi daftar mata pelajaran resmi sesuai jenjang sekolah secara otomatis.</li>
-                    <li>Gunakan form <strong>Tambah Mapel Tambahan / Jurusan</strong> untuk menambah muatan lokal atau mata pelajaran produktif SMK beserta <strong>Kode Mapel</strong> dan <strong>Kategori</strong> (<code>Umum</code>, <code>Pilihan</code>, <code>Kejuruan</code>, <code>Muatan Lokal</code>).</li>
+                    <li>Klik <strong>Sinkronkan Mapel Standar</strong> untuk mengisi daftar mata pelajaran resmi sesuai jenjang sekolah secara otomatis (badge hijau <code>✓</code> menandakan sudah aktif).</li>
+                    <li>Gunakan form <strong>Tambah Mapel Tambahan</strong> untuk menambah muatan lokal atau mata pelajaran produktif SMK beserta <strong>Kode Mapel</strong> dan <strong>Kategori</strong> (<code>Umum</code>, <code>Pilihan</code>, <code>Kejuruan</code>, <code>Muatan Lokal</code>). Mapel yang sudah dipakai di Pembelajaran berlabel <strong>Dipakai</strong>.</li>
                 </ol>
 
                 <div class="shot-grid">
@@ -741,9 +819,10 @@
                         </div>
                     </figure>
                     <figure class="shot-card" data-device="hp">
-                        <div class="shot-head"><span>Master Mata Pelajaran — Tampilan HP</span><span class="tag">Mobile</span></div>
-                        <div class="shot-body">
-                            <img src="assets/bab-01-portal-setup/hp-06-master-mapel.png" alt="Master Mata Pelajaran HP" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-01-portal-setup/hp-06-master-mapel.png')">
+                        <div class="shot-head"><span>Master Mata Pelajaran — Tampilan HP</span><span class="tag">Mobile (2 Bagian)</span></div>
+                        <div class="shot-body" style="flex-direction:column;gap:10px;">
+                            <img src="assets/bab-01-portal-setup/hp-06-master-mapel-1.png" alt="Master Mata Pelajaran HP 1" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-01-portal-setup/hp-06-master-mapel-1.png')">
+                            <img src="assets/bab-01-portal-setup/hp-06-master-mapel-2.png" alt="Master Mata Pelajaran HP 2" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-01-portal-setup/hp-06-master-mapel-2.png')">
                             <div class="shot-fallback"></div>
                         </div>
                     </figure>
@@ -761,16 +840,912 @@
             </section>
         </article>
 
+        <!-- ==================== BAB 02 ==================== -->
+        <article id="bab-02" class="card">
+            <div class="chapter-header">
+                <div>
+                    <span class="chapter-badge">Bab 02 • Sistem, Akses &amp; Notifikasi</span>
+                    <h2 style="margin:6px 0 0;font-size:22px;">Portal Sistem</h2>
+                </div>
+                <span class="url-chip">/portal-sistem</span>
+            </div>
+
+            <div class="callout tip">
+                <strong>Fokus Tampilan Web (Desktop):</strong> Pengelolaan akun, saklar maintenance, gateway WhatsApp, serta penyuntingan template pesan pada Bab 02 difokuskan pada layar komputer/laptop agar seluruh tabel dan kolom template terbaca lega.
+            </div>
+
+            <section id="bab-02-dashboard" class="section-block">
+                <h3>1. Dashboard Portal Sistem (<code>/portal-sistem</code>)</h3>
+                <p>Pusat kendali hak akses pengguna, pemeliharaan portal, gateway WhatsApp, pesan massal Android, dan pengaturan modul publik.</p>
+                <ul>
+                    <li><strong>Status Real-Time Banner Atas</strong>: Memantau status <strong>WA Gateway</strong> (<code>Nonaktif</code> / <code>Aktif</code>) serta status <strong>Scheduler</strong> (<code>Aktif (&lt; 1 mnt)</code>).</li>
+                    <li><strong>4 Kartu Statistik Utama</strong>: <em>Akun Staf/Admin</em>, <em>Super Admin</em>, <em>Admin Modul/Portal</em>, dan <em>Role Spatie Aktif</em>.</li>
+                    <li><strong>3 Kelompok Menu</strong>: (1) Manajemen Akses, Saklar &amp; Tema, (2) Gateway &amp; Pengaturan Modul, (3) Pusat Notifikasi WhatsApp Otomatis.</li>
+                </ul>
+
+                <div class="shot-grid single-web">
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Dashboard Portal Sistem — Tampilan Web</span><span class="tag">Desktop (Fokus Web)</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-01-dashboard.png" alt="Dashboard Portal Sistem Web" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-01-dashboard.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                </div>
+            </section>
+
+            <section id="bab-02-users" class="section-block">
+                <h3>2. Manajemen User &amp; Hak Akses Portal</h3>
+                <ol>
+                    <li>Klik kartu <strong>Manajemen User &amp; Akses</strong> untuk memunculkan pop-up pilihan cepat: <strong>Tambah User / Admin Baru</strong> atau <strong>Lihat &amp; Atur Hak Akses Portal</strong>.</li>
+                    <li>Pada formulir <strong>Buat User dan Akses</strong> (<code>/portal-sistem/users/create</code>), isi Nama, Email, No. HP, opsional tautkan dengan <strong>Data Guru</strong> agar jadwal mengajar langsung terhubung ke Portal Guru, atur password, lalu centang <strong>Hak Akses Panel (Role)</strong>.</li>
+                    <li>Pada halaman daftar user (<code>/portal-sistem/users</code>), gunakan tombol kunci <strong>Ubah Password</strong> untuk reset sandi cepat atau <strong>Edit</strong> untuk mengubah role.</li>
+                </ol>
+
+                <div class="shot-grid single-web">
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Pop-up Menu Cepat Manajemen User &amp; Akses</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-02-popup-users.png" alt="Pop-up Manajemen User dan Akses" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-02-popup-users.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Formulir Buat User Baru &amp; Centang Role Portal</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-03-users-create.png" alt="Buat User dan Akses Baru" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-03-users-create.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Daftar Akun User, Keterkaitan Guru &amp; Ubah Password</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-04-users-list.png" alt="Daftar Manajemen User dan Akses" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-04-users-list.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                </div>
+            </section>
+
+            <section id="bab-02-maintenance" class="section-block">
+                <h3>3. Mode Maintenance Portal &amp; Siaran Pengumuman Global (<code>/portal-sistem/maintenance-portal</code>)</h3>
+                <ul>
+                    <li><strong>Saklar Maintenance per Portal</strong>: Tutup akses sementara secara terpisah untuk <strong>Portal Siswa</strong>, <strong>Portal Guru</strong>, dan <strong>Portal Perpustakaan</strong> lengkap dengan pesan pemberitahuan masing-masing.</li>
+                    <li><strong>Kontrol Formulir Publik</strong>: Buka atau tutup formulir <strong>Pengaduan Publik</strong> (<code>/pengaduan</code>) dan <strong>Tracer Study Alumni</strong> (<code>/alumni</code>).</li>
+                    <li><strong>Siaran Pengumuman Sistem Global</strong>: Aktifkan banner pengumuman yang tampil serentak di semua portal, lalu klik <strong>Simpan Pengaturan</strong>.</li>
+                </ul>
+
+                <div class="shot-grid single-web">
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Mode Maintenance — Portal Siswa &amp; Portal Guru</span><span class="tag">Desktop • Bagian 1</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-05-maintenance-1.png" alt="Mode Maintenance Bagian 1" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-05-maintenance-1.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Mode Maintenance — Portal Perpustakaan &amp; Pengaduan Publik</span><span class="tag">Desktop • Bagian 2</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-05-maintenance-2.png" alt="Mode Maintenance Bagian 2" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-05-maintenance-2.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Mode Maintenance — Tracer Alumni &amp; Siaran Pengumuman Global</span><span class="tag">Desktop • Bagian 3</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-05-maintenance-3.png" alt="Mode Maintenance Bagian 3" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-05-maintenance-3.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                </div>
+            </section>
+
+            <section id="bab-02-android-tema" class="section-block">
+                <h3>4. Broadcast Pesan Aplikasi Android &amp; Pengaturan Tema</h3>
+                <ul>
+                    <li><strong>Broadcast Aplikasi Android</strong> (<code>/portal-sistem/pesan-massal-android</code>): Melihat total HP terhubung (Siswa &amp; Guru), memilih target penerima, mengatur TTL masa aktif pesan di Firebase, lalu mengirim notifikasi pop-up massal.</li>
+                    <li><strong>Pengaturan Tema Sistem &amp; Website</strong> (<code>/portal-sistem/theme-settings-page</code>): Memilih 1 dari 6 <em>Preset Cepat</em> (Ocean Blue, Emerald Green, Rose Sunset, Amber Gold, Monochrome Dark, Default Bawaan) atau menentukan palet manual.</li>
+                </ul>
+
+                <div class="shot-grid single-web">
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Broadcast Notifikasi Aplikasi Android (FCM)</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-06-pesan-massal-android.png" alt="Broadcast Pesan Massal Android" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-06-pesan-massal-android.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Pengaturan Tema Sistem &amp; Website</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-07-tema.png" alt="Pengaturan Tema Sistem dan Website" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-07-tema.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                </div>
+            </section>
+
+            <section id="bab-02-wa-koneksi" class="section-block">
+                <h3>5. Pengaturan Koneksi Gateway WhatsApp (<code>/portal-sistem/koneksi-wa</code>)</h3>
+                <ol>
+                    <li>Pastikan status <strong>Scheduler &amp; Queue Worker: Aktif</strong> di banner atas agar pengiriman antrean WA berjalan mulus.</li>
+                    <li>Aktifkan saklar <strong>Aktifkan Layanan WhatsApp Gateway (Global)</strong>, lalu isi <strong>Nama Instance / Session</strong> dan <strong>Nomor WA Pengirim</strong> (sementara <code>Base URL</code> &amp; <code>API Key</code> Evolution API diamankan di <code>.env</code> server).</li>
+                    <li>Atur <strong>Jeda Antar Pesan (Detik)</strong> serta rentang jam operasional (misal <code>06:00</code>–<code>17:00</code>) sebagai proteksi anti-ban, lalu uji dengan tombol <strong>Test Koneksi Evolution API</strong>.</li>
+                </ol>
+
+                <div class="shot-grid single-web">
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Pengaturan Koneksi Gateway WhatsApp (Evolution API)</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-08-koneksi-wa.png" alt="Pengaturan Koneksi Gateway WhatsApp" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-08-koneksi-wa.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                </div>
+            </section>
+
+            <section id="bab-02-modul" class="section-block">
+                <h3>6. Pengaturan Modul SPIKAP, Layanan Publik &amp; Tracer Alumni</h3>
+                <ul>
+                    <li><strong>Modul SPIKAP</strong> (<code>/portal-sistem/pengaturan-spikap</code>): Mengatur nama/slug URL modul serta menetapkan peran berwenang menangani kasus darurat (Kepala Sekolah, Guru BK, Wali Kelas, Waka Kesiswaan).</li>
+                    <li><strong>Layanan Publik &amp; Pengaduan</strong> (<code>/portal-sistem/pengaturan-layanan-publik</code>): Mengatur teks formulir <code>/pengaduan</code>, poster Visi &amp; Misi Pelayanan, Maklumat Pelayanan, serta link resmi SP4N-LAPOR!, SIPPN, Halo Pengaduan Daerah, dan Survei IKM.</li>
+                    <li><strong>Tracer Study Alumni</strong> (<code>/portal-sistem/pengaturan-tracer-alumni</code>): Mengatur banner pengantar dan teks tombol halaman <code>/alumni</code>.</li>
+                </ul>
+
+                <div class="shot-grid single-web">
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Pengaturan Modul SPIKAP &amp; Wewenang Kasus Darurat</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-09-pengaturan-spikap.png" alt="Pengaturan Modul SPIKAP" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-09-pengaturan-spikap.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Pengaturan Layanan Publik — Identitas Formulir</span><span class="tag">Desktop • Bagian 1</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-10-layanan-publik-1.png" alt="Pengaturan Layanan Publik Bagian 1" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-10-layanan-publik-1.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Pengaturan Layanan Publik — Visi Misi, Maklumat, SP4N-LAPOR! &amp; IKM</span><span class="tag">Desktop • Bagian 2</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-10-layanan-publik-2.png" alt="Pengaturan Layanan Publik Bagian 2" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-10-layanan-publik-2.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Pengaturan Modul Tracer Study Alumni</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-11-tracer-alumni.png" alt="Pengaturan Tracer Study Alumni" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-11-tracer-alumni.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                </div>
+            </section>
+
+            <section id="bab-02-wa-presensi" class="section-block">
+                <h3>7. Notifikasi WA Presensi Harian — 7 Tab Lengkap (<code>/portal-sistem/wa-presensi</code>)</h3>
+                <p>Dilengkapi status kalender hari efektif/libur dan info <em>Scheduler</em>, halaman ini membagi konfigurasi presensi ke dalam <strong>7 Tab Terpisah</strong>:</p>
+                <ol>
+                    <li><strong>Tab 1 — Notifikasi Kehadiran Siswa</strong>: Pesan masuk tepat waktu, terlambat, serta aturan status Sakit / Izin / Alpa.</li>
+                    <li><strong>Tab 2 — Notifikasi Belum Hadir</strong>: Cut-off otomatis (misal <code>07:30 AM</code>) + tombol kirim manual maks. 5x/hari.</li>
+                    <li><strong>Tab 3 — Notifikasi Sholat Dhuhur</strong>: Pengingat otomatis siswa yang belum scan jamaah Dhuhur + kirim manual.</li>
+                    <li><strong>Tab 4 — Notifikasi Ekstrakurikuler</strong>: Pengingat ketidakhadiran ekskul setelah sesi berjalan.</li>
+                    <li><strong>Tab 5 — Notifikasi Ijin Online</strong>: Template saat siswa mengajukan ijin ke Wali Kelas &amp; balasan saat guru menyetujui/menolak.</li>
+                    <li><strong>Tab 6 — Laporan Harian Kelas</strong>: Rekap kelas harian otomatis ke masing-masing <strong>Wali Kelas</strong>.</li>
+                    <li><strong>Tab 7 — Rekap Seluruh Sekolah</strong>: Ringkasan <em>Helicopter View</em> seluruh angkatan ke <strong>Kepala Sekolah</strong>.</li>
+                </ol>
+
+                <div class="shot-grid single-web">
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Tab 1 — Kehadiran Siswa (Hadir &amp; Terlambat)</span><span class="tag">Desktop • Tab 1A</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-12-wa-presensi-1-hadir-telat.png" alt="WA Presensi Hadir dan Terlambat" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-12-wa-presensi-1-hadir-telat.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Tab 1 — Aturan Notifikasi Sakit, Izin &amp; Alpa</span><span class="tag">Desktop • Tab 1B</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-12-wa-presensi-2-sakit-izin-alpa.png" alt="WA Presensi Sakit Izin Alpa" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-12-wa-presensi-2-sakit-izin-alpa.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Tab 2 — Notifikasi Belum Hadir (Cut-off &amp; Kirim Manual)</span><span class="tag">Desktop • Tab 2</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-12-wa-presensi-3-belum-hadir.png" alt="WA Presensi Belum Hadir" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-12-wa-presensi-3-belum-hadir.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Tab 3 — Notifikasi Sholat Dhuhur</span><span class="tag">Desktop • Tab 3</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-12-wa-presensi-4-sholat-dhuhur.png" alt="WA Presensi Sholat Dhuhur" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-12-wa-presensi-4-sholat-dhuhur.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Tab 4 — Notifikasi Ekstrakurikuler</span><span class="tag">Desktop • Tab 4</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-12-wa-presensi-5-ekstrakurikuler.png" alt="WA Presensi Ekstrakurikuler" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-12-wa-presensi-5-ekstrakurikuler.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Tab 5 — Notifikasi Ijin Online (Pengajuan &amp; Persetujuan)</span><span class="tag">Desktop • Tab 5</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-12-wa-presensi-6-ijin-online.png" alt="WA Presensi Ijin Online" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-12-wa-presensi-6-ijin-online.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Tab 6 — Laporan Harian Kelas untuk Wali Kelas</span><span class="tag">Desktop • Tab 6</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-12-wa-presensi-7-laporan-harian.png" alt="WA Presensi Laporan Harian Wali Kelas" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-12-wa-presensi-7-laporan-harian.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Tab 7 — Rekap Seluruh Sekolah untuk Kepala Sekolah</span><span class="tag">Desktop • Tab 7</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-12-wa-presensi-8-rekap-sekolah.png" alt="WA Presensi Rekap Kepala Sekolah" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-12-wa-presensi-8-rekap-sekolah.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                </div>
+            </section>
+
+            <section id="bab-02-wa-lainnya" class="section-block">
+                <h3>8. Notifikasi WA Jurnal Mengajar, SPIKAP, Guru Wali &amp; Pelayanan Publik</h3>
+                <ul>
+                    <li><strong>WA &amp; FCM Jurnal Mengajar (KBM)</strong> (<code>/portal-sistem/wa-jurnal-mengajar</code>): Mengatur saluran WhatsApp (ke Wali Kelas &amp; Orang Tua) serta saluran Push Notifikasi Android (FCM) beserta daftar placeholder variabel.</li>
+                    <li><strong>WA SPIKAP</strong> (<code>/portal-sistem/wa-spikap</code>): Mengatur notifikasi Laporan Darurat (ke Kepala Sekolah), Laporan Biasa (ke Guru), Apresiasi Laporan Diterima, serta Perkembangan Penanganan (ke Siswa &amp; Orang Tua).</li>
+                    <li><strong>WA Janjian Guru Wali</strong> (<code>/portal-sistem/wa-guru-wali</code>): Mengatur notifikasi khusus pengajuan &amp; konfirmasi jadwal pertemuan tatap muka Guru Wali.</li>
+                    <li><strong>WA Pelayanan Publik</strong> (<code>/portal-sistem/wa-pelayanan-publik</code>): Mengatur notifikasi pengaduan masuk ke petugas, nomor tiket ke pelapor, serta pembaruan status pengaduan.</li>
+                </ul>
+
+                <div class="shot-grid single-web">
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Jurnal Mengajar — Saluran WhatsApp</span><span class="tag">Desktop • Bagian 1</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-13-wa-jurnal-1.png" alt="WA Jurnal Mengajar Bagian 1" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-13-wa-jurnal-1.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Jurnal Mengajar — Saluran Push Android (FCM) &amp; Placeholder</span><span class="tag">Desktop • Bagian 2</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-13-wa-jurnal-2.png" alt="WA Jurnal Mengajar Bagian 2" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-13-wa-jurnal-2.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>WA SPIKAP — Laporan Darurat &amp; Laporan Biasa</span><span class="tag">Desktop • Bagian 1</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-14-wa-spikap-1.png" alt="WA SPIKAP Bagian 1" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-14-wa-spikap-1.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>WA SPIKAP — Apresiasi Diterima (Siswa &amp; Orang Tua)</span><span class="tag">Desktop • Bagian 2</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-14-wa-spikap-2.png" alt="WA SPIKAP Bagian 2" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-14-wa-spikap-2.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>WA SPIKAP — Update Perkembangan Status</span><span class="tag">Desktop • Bagian 3</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-14-wa-spikap-3.png" alt="WA SPIKAP Bagian 3" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-14-wa-spikap-3.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>WA Janjian Guru Wali — Siswa Mengajukan Janji Temu</span><span class="tag">Desktop • Bagian 1</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-15-wa-guru-wali-1.png" alt="WA Guru Wali Bagian 1" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-15-wa-guru-wali-1.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>WA Janjian Guru Wali — Jadwal Diterima / Dikonfirmasi</span><span class="tag">Desktop • Bagian 2</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-15-wa-guru-wali-2.png" alt="WA Guru Wali Bagian 2" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-15-wa-guru-wali-2.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>WA Pelayanan Publik — Pengaduan Masuk &amp; Tanda Terima</span><span class="tag">Desktop • Bagian 1</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-16-wa-pelayanan-publik-1.png" alt="WA Pelayanan Publik Bagian 1" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-16-wa-pelayanan-publik-1.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>WA Pelayanan Publik — Update Status Pengaduan ke Pelapor</span><span class="tag">Desktop • Bagian 2</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-02-portal-sistem/web-16-wa-pelayanan-publik-2.png" alt="WA Pelayanan Publik Bagian 2" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-02-portal-sistem/web-16-wa-pelayanan-publik-2.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                </div>
+            </section>
+        </article>
+
+        <!-- ==================== BAB 03 ==================== -->
+        <article id="bab-03" class="card">
+            <div class="chapter-header">
+                <div>
+                    <span class="chapter-badge">Bab 03 • Data Master &amp; Kurikulum</span>
+                    <h2 style="margin:6px 0 0;font-size:22px;">Portal Akademik</h2>
+                </div>
+                <span class="url-chip">/portal-akademik</span>
+            </div>
+
+            <div class="callout tip">
+                <strong>Fokus Tampilan Web (Desktop):</strong> Pengelolaan tabel data Guru, Siswa, Kelas, Penempatan Rombel, serta rekap supervisi KBM/SI-WALI/Ekskul pada Bab 03 disajikan menggunakan tampilan Web layar penuh agar kolom dan tombol aksi terbaca jelas.
+            </div>
+
+            <section id="bab-03-dashboard" class="section-block">
+                <h3>1. Dashboard Portal Akademik (<code>/portal-akademik</code>)</h3>
+                <p>Menampilkan Tahun Ajaran &amp; Semester aktif, badge status hari efektif/libur sekolah, 2 tombol cepat (<em>Tambah Siswa</em> &amp; <em>Tambah Guru</em>), 4 KPI utama (<em>Siswa Aktif, Guru Terdaftar, Kelas/Rombel, Jurnal KBM Hari Ini</em>), dan grid menu 4 kotak per baris lengkap dengan pop-up menu cepat.</p>
+
+                <div class="shot-grid single-web">
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Dashboard Portal Akademik — Tampilan Web</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-01-dashboard.png" alt="Dashboard Akademik Web" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-01-dashboard.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                </div>
+            </section>
+
+            <section id="bab-03-guru" class="section-block">
+                <h3>2. Data Guru &amp; Bidang Mata Pelajaran (<code>/portal-akademik/guru</code>)</h3>
+                <ol>
+                    <li>Klik kartu <strong>Data Guru</strong> untuk memilih <strong>Tambah Guru Baru</strong> atau <strong>Lihat &amp; Kelola Data Guru</strong>.</li>
+                    <li>Pada formulir <strong>Create Guru</strong>, isi Foto, Nama Lengkap, JK, NIP *(sekaligus username login)*, Nomor WA, Microsite, Email/Password, <strong>Bidang / Mata Pelajaran yang Diampu</strong>, dan Jabatan Tambahan. Akun login, barcode, dan kelompok Guru Wali dibuat otomatis.</li>
+                    <li>Pada tabel daftar guru tersedia tombol <strong>Generate Barcode Masal</strong>, <strong>Import Excel</strong>, dan ikon aksi cepat per baris (<em>Kelas Mengajar, Detail, Edit, Hapus, Reset Password, Barcode</em>).</li>
+                </ol>
+
+                <div class="shot-grid single-web">
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Pop-up Menu Cepat Data Guru</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-02-popup-guru.png" alt="Pop-up Data Guru" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-02-popup-guru.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Formulir Create Guru &amp; Bidang Mata Pelajaran</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-03-guru-create.png" alt="Create Guru" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-03-guru-create.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Daftar Guru, Mapel, Barcode &amp; Ikon Aksi Cepat</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-04-guru-list.png" alt="Daftar Data Guru" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-04-guru-list.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                </div>
+            </section>
+
+            <section id="bab-03-siswa" class="section-block">
+                <h3>3. Data Siswa &amp; Aksi Massal (<code>/portal-akademik/siswa</code>)</h3>
+                <ul>
+                    <li>Gunakan tombol <strong>New Siswa</strong> untuk menambah siswa satu per satu atau <strong>Import Siswa + Kelas</strong> untuk mengimpor siswa sekaligus menempatkannya ke kelas.</li>
+                    <li>Klik <strong>Cetak Biodata Kelas</strong> untuk mengunduh PDF per rombel, atau buka menu dropdown <strong>Aksi Massal</strong> (<em>Upload Foto Massal ZIP, Update Data Siswa Excel, Update No. HP Siswa &amp; Ortu</em>).</li>
+                </ul>
+
+                <div class="shot-grid single-web">
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Pop-up Menu Cepat Data Siswa</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-05-popup-siswa.png" alt="Pop-up Data Siswa" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-05-popup-siswa.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Daftar Siswa, Import, Cetak Biodata &amp; Aksi Massal</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-06-siswa-list.png" alt="Daftar Data Siswa" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-06-siswa-list.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                </div>
+            </section>
+
+            <section id="bab-03-kelas" class="section-block">
+                <h3>4. Data Kelas, Wali Kelas &amp; Plotting Pembelajaran (<code>/portal-akademik/kelas</code>)</h3>
+                <ol>
+                    <li>Buat kelas baru (Nama Kelas, Tingkat, Jurusan opsional, Wali Kelas TA Aktif) atau kelola daftar kelas yang terkelompok otomatis per <strong>Jenjang</strong>.</li>
+                    <li>Klik <strong>Wali Kelas</strong> atau <strong>Pembelajaran</strong> di baris kelas (dropdown memprioritaskan <em>Guru Mapel</em> di urutan atas), atau klik <strong>Plotting Pembelajaran dari Guru</strong> di kanan atas untuk mencentang banyak kelas sekaligus per 1 guru.</li>
+                </ol>
+
+                <div class="shot-grid single-web">
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Pop-up Menu Cepat Data Kelas</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-07-popup-kelas.png" alt="Pop-up Data Kelas" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-07-popup-kelas.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Formulir Create Kelas &amp; Wali Kelas Aktif</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-08-kelas-create.png" alt="Create Kelas" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-08-kelas-create.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Daftar Kelas, Wali Kelas, Pembelajaran &amp; Plotting dari Guru</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-09-kelas-list.png" alt="Daftar Kelas dan Pembelajaran" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-09-kelas-list.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                </div>
+            </section>
+
+            <section id="bab-03-kesiswaan" class="section-block">
+                <h3>5. Siklus Kesiswaan: Penempatan, Kenaikan, Pindah Kelas, Lulus &amp; Mutasi</h3>
+                <ul>
+                    <li><strong>Penempatan &amp; Naik Kelas</strong> (<code>/portal-akademik/enrollment/enrollments</code>): Kelola siswa rombel dua panel, unduh template naik kelas (lengkap dengan deteksi kelas akhir yang belum diluluskan), dan proses naik kelas massal.</li>
+                    <li><strong>Pindah Kelas</strong> (<code>/portal-akademik/pindah-kelas</code>): Pindahkan siswa antar rombel dengan opsi mengarsipkan kelompok Guru Wali lama.</li>
+                    <li><strong>Siswa Lulus</strong> &amp; <strong>Siswa Mutasi</strong>: Luluskan tingkat akhir (dengan opsi pembatalan) serta catat siswa pindah/keluar sekolah sambil menjaga arsip riwayatnya.</li>
+                </ul>
+
+                <div class="shot-grid single-web">
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Penempatan &amp; Naik Kelas — Daftar Kelas Aktif</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-10-penempatan-naik-kelas.png" alt="Penempatan dan Naik Kelas" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-10-penempatan-naik-kelas.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Modal Kelola Siswa Rombel (Dua Panel Anggota &amp; Kandidat)</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-11-kelola-siswa-rombel.png" alt="Kelola Siswa Rombel" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-11-kelola-siswa-rombel.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Modal Unduh Template Naik Kelas &amp; Peringatan Kelas Akhir</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-12-unduh-template-naik-kelas.png" alt="Unduh Template Naik Kelas" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-12-unduh-template-naik-kelas.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Riwayat Pindah Kelas Siswa</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-13-pindah-kelas-list.png" alt="Riwayat Pindah Kelas" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-13-pindah-kelas-list.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Modal Proses Pindah Kelas &amp; Arsip Guru Wali Lama</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-14-pindah-kelas-modal.png" alt="Modal Proses Pindah Kelas" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-14-pindah-kelas-modal.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Halaman Siswa Lulus &amp; Luluskan Kelas Akhir</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-15-siswa-lulus.png" alt="Siswa Lulus" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-15-siswa-lulus.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Daftar Siswa Mutasi Keluar</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-16-siswa-mutasi-list.png" alt="Daftar Siswa Mutasi" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-16-siswa-mutasi-list.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Modal Proses Mutasi Siswa Aktif</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-17-siswa-mutasi-modal.png" alt="Modal Proses Mutasi" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-17-siswa-mutasi-modal.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                </div>
+            </section>
+
+            <section id="bab-03-jurnal" class="section-block">
+                <h3>6. Supervisi Jurnal Mengajar / KBM (<code>/portal-akademik/jurnal-*</code>)</h3>
+                <ul>
+                    <li><strong>Data &amp; Cetak Jurnal</strong>: Tabel seluruh jurnal KBM masuk beserta Cetak/Export Rekap &amp; status Presensi KBM Siswa.</li>
+                    <li><strong>Monitoring Guru &amp; Kelas</strong>: Mode <em>Monitoring Guru &amp; Realisasi JP</em> dan mode <em>Rekap KBM per Kelas (Tampilan Mapel)</em> lengkap ekspor PDF &amp; Excel.</li>
+                    <li><strong>Analisa Presensi KBM Siswa</strong>: Mendeteksi siswa bolos jam pelajaran beserta persentase kehadiran KBM per mapel.</li>
+                </ul>
+
+                <div class="shot-grid single-web">
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Pop-up Menu Jurnal Mengajar (KBM)</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-18-popup-jurnal.png" alt="Pop-up Jurnal Mengajar" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-18-popup-jurnal.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Data &amp; Cetak Jurnal Mengajar</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-19-jurnal-list.png" alt="Data dan Cetak Jurnal" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-19-jurnal-list.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Monitoring Jurnal Guru &amp; Realisasi JP</span><span class="tag">Desktop • Mode 1</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-20-jurnal-monitoring-guru.png" alt="Monitoring Jurnal Guru" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-20-jurnal-monitoring-guru.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Rekap KBM per Kelas (Tampilan Kartu Mapel)</span><span class="tag">Desktop • Mode 2</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-21-jurnal-rekap-mapel.png" alt="Rekap KBM per Kelas" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-21-jurnal-rekap-mapel.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Analisa Presensi KBM &amp; Deteksi Siswa Bolos Jam</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-22-jurnal-analisa-kbm.png" alt="Analisa Presensi KBM" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-22-jurnal-analisa-kbm.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                </div>
+            </section>
+
+            <section id="bab-03-guru-wali" class="section-block">
+                <h3>7. Supervisi Guru Wali / SI-WALI (<code>/portal-akademik/guru-wali/*</code>)</h3>
+                <ul>
+                    <li><strong>Kelompok Guru Wali</strong>: Daftar kelompok binaan, modal dua panel <em>Kelola Anggota</em>, serta halaman <em>Edit Kelompok &amp; Riwayat Arsip</em>.</li>
+                    <li><strong>Monitoring Guru Wali</strong>: Mode <em>Kepatuhan Bulanan (Min. 1x/Bulan)</em> &amp; mode <em>Anggota per Kelompok</em> lengkap dengan PDF Kelompok, PDF Individual Massal, dan Excel Rekap.</li>
+                    <li><strong>Analisa Bimbingan &amp; Log Guru Wali</strong>: Peta isu 4 Pilar, sentimen jurnal, refleksi konsultasi siswa, dan tabel log kronologis bimbingan.</li>
+                </ul>
+
+                <div class="shot-grid single-web">
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Pop-up Menu Guru Wali (SI-WALI)</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-23-popup-guru-wali.png" alt="Pop-up Guru Wali" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-23-popup-guru-wali.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Daftar Kelompok Guru Wali</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-24-guru-wali-kelompok-list.png" alt="Daftar Kelompok Guru Wali" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-24-guru-wali-kelompok-list.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Modal Kelola Anggota Kelompok Guru Wali</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-25-guru-wali-kelola-anggota.png" alt="Kelola Anggota Guru Wali" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-25-guru-wali-kelola-anggota.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Edit Kelompok Guru Wali &amp; Tab Riwayat/Arsip</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-26-guru-wali-edit.png" alt="Edit Kelompok Guru Wali" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-26-guru-wali-edit.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Monitoring Kepatuhan Guru Wali (Min. 1x/Bulan)</span><span class="tag">Desktop • Mode 1</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-27-guru-wali-monitoring-kepatuhan.png" alt="Monitoring Kepatuhan Guru Wali" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-27-guru-wali-monitoring-kepatuhan.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Monitoring Anggota per Kelompok &amp; Cetak PDF/Excel</span><span class="tag">Desktop • Mode 2</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-28-guru-wali-monitoring-anggota.png" alt="Monitoring Anggota Guru Wali" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-28-guru-wali-monitoring-anggota.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Analisa Bimbingan Guru Wali (4 Pilar, Sentimen &amp; Konsultasi)</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-29-guru-wali-analisa.png" alt="Analisa Bimbingan Guru Wali" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-29-guru-wali-analisa.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Log Guru Wali &amp; Export Rekap</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-30-guru-wali-log.png" alt="Log Guru Wali" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-30-guru-wali-log.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                </div>
+            </section>
+
+            <section id="bab-03-ekskul" class="section-block">
+                <h3>8. Ekstrakurikuler &amp; Kiosk Scanner (<code>/portal-akademik/ekstrakurikuler/*</code>)</h3>
+                <ol>
+                    <li>Buat master ekskul per tahun ajaran dan pilih satu/lebih <strong>Guru Pembina</strong>.</li>
+                    <li>Pada tabel <strong>Data Ekstrakurikuler</strong>, klik <strong>Kelola Anggota</strong> untuk menambahkan siswa, lalu klik <strong>Buka Scanner</strong> untuk membuka layar Kiosk Scanner khusus anggota ekskul terkait.</li>
+                    <li>Pantau jumlah pertemuan, materi terakhir, serta persentase kehadiran (H/I/S/A) melalui menu <strong>Monitoring Ekstrakurikuler</strong> lengkap ekspor Excel &amp; PDF.</li>
+                </ol>
+
+                <div class="shot-grid single-web">
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Pop-up Menu Ekstrakurikuler</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-31-popup-ekskul.png" alt="Pop-up Ekstrakurikuler" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-31-popup-ekskul.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Formulir Create Ekstrakurikuler &amp; Guru Pembina</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-32-ekskul-create.png" alt="Create Ekstrakurikuler" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-32-ekskul-create.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Daftar Data Ekstrakurikuler &amp; Tombol Buka Scanner</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-33-ekskul-list.png" alt="Daftar Data Ekstrakurikuler" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-33-ekskul-list.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Modal Kelola Anggota Ekstrakurikuler</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-34-ekskul-kelola-anggota.png" alt="Kelola Anggota Ekstrakurikuler" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-34-ekskul-kelola-anggota.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Kiosk Scanner Barcode Khusus Ekstrakurikuler</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-35-ekskul-kiosk-scanner.png" alt="Kiosk Scanner Ekstrakurikuler" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-35-ekskul-kiosk-scanner.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Monitoring Ekstrakurikuler, Pertemuan &amp; Kehadiran</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-03-portal-akademik/web-36-ekskul-monitoring.png" alt="Monitoring Ekstrakurikuler" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-03-portal-akademik/web-36-ekskul-monitoring.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                </div>
+            </section>
+        </article>
+
+        <!-- ==================== BAB 04 ==================== -->
+        <article id="bab-04" class="card">
+            <div class="chapter-header">
+                <div>
+                    <span class="chapter-badge">Bab 04 • Presensi, Kiosk &amp; Kedisiplinan</span>
+                    <h2 style="margin:6px 0 0;font-size:22px;">Portal Presensi &amp; Kiosk</h2>
+                </div>
+                <span class="url-chip">/portal-presensi</span>
+            </div>
+
+            <div class="callout tip">
+                <strong>Fokus Tampilan Web (Desktop):</strong> Pengelolaan rekap harian/bulanan, input manual, cetak kartu, dan pengaturan jam kerja/libur pada Bab 04 disajikan dalam tampilan Web agar kolom laporan terbaca utuh.
+            </div>
+
+            <section id="bab-04-dashboard" class="section-block">
+                <h3>1. Dashboard Utama &amp; Layar Mesin Kiosk Scanner (<code>/portal-presensi</code>)</h3>
+                <ul>
+                    <li><strong>Dashboard Utama</strong>: Menampilkan TA aktif, status hari libur (bila tanggal merah/akhir pekan), <strong>3 Pintasan Cepat Kiosk</strong> (<em>Kiosk Presensi Datang, Kiosk Sholat Dhuhur, Kiosk Ekstrakurikuler</em>), serta <strong>5 Kartu Modul Layanan Presensi</strong>.</li>
+                    <li><strong>Kiosk Scanner Barcode/QR</strong>: Tersedia untuk Gerbang Datang/Pulang (<code>/portal-presensi/scan</code>), Sholat Dhuhur (<code>/portal-presensi/scan-sholat-dhuhur</code>), dan Ekstrakurikuler dinamis per slug. Kiosk gerbang &amp; sholat otomatis nonaktif di hari libur, sedangkan Kiosk Ekskul mendukung input judul materi, kamera HP/Webcam, dan validasi anggota aktif.</li>
+                </ul>
+
+                <div class="shot-grid single-web">
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Dashboard Utama Portal Presensi — Hero &amp; 5 Modul</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-04-portal-presensi/web-01-dashboard.png" alt="Dashboard Utama Portal Presensi" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-04-portal-presensi/web-01-dashboard.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Kiosk Scanner Presensi Datang / Pulang (Mode Barcode/QR)</span><span class="tag">Desktop • Kiosk</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-04-portal-presensi/web-02-kiosk-scan-datang.png" alt="Kiosk Presensi Datang" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-04-portal-presensi/web-02-kiosk-scan-datang.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Kiosk Scanner Presensi Sholat Dhuhur</span><span class="tag">Desktop • Kiosk</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-04-portal-presensi/web-03-kiosk-sholat-dhuhur.png" alt="Kiosk Sholat Dhuhur" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-04-portal-presensi/web-03-kiosk-sholat-dhuhur.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Kiosk Scanner Ekstrakurikuler (Materi &amp; Kamera Webcam)</span><span class="tag">Desktop • Kiosk</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-04-portal-presensi/web-04-kiosk-ekskul.png" alt="Kiosk Ekstrakurikuler" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-04-portal-presensi/web-04-kiosk-ekskul.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                </div>
+            </section>
+
+            <section id="bab-04-kehadiran" class="section-block">
+                <h3>2. Modul Presensi Kehadiran (Dashboard, Input Manual &amp; Laporan)</h3>
+                <ol>
+                    <li><strong>Dashboard Kehadiran</strong> (<code>/portal-presensi/kehadiran</code>): Monitoring live per kelas/siswa lengkap dengan cetak <em>Rekap Kelas PDF, Export Excel, Rekap Harian,</em> serta format <em>MBG (PDF/Excel)</em>.</li>
+                    <li><strong>Input Presensi Manual</strong> (<code>/portal-presensi/input-manual</code>): Mengisi/mengoreksi status datang &amp; pulang per kelas maupun massal (dilengkapi info aturan jam masuk &amp; toleransi).</li>
+                    <li><strong>Rekap &amp; Cetak Laporan</strong> (<code>/portal-presensi/cetak-laporan</code>): Pratinjau matriks Bulanan/Semester/Tahunan/Sekolah (kode H, T, P, I, S, A, L) serta unduh Excel/PDF.</li>
+                </ol>
+
+                <div class="shot-grid single-web">
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Dashboard Presensi Kehadiran Harian</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-04-portal-presensi/web-05-kehadiran-dashboard.png" alt="Dashboard Presensi Kehadiran" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-04-portal-presensi/web-05-kehadiran-dashboard.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Input Presensi Manual (Status Datang &amp; Pulang)</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-04-portal-presensi/web-06-kehadiran-input-manual.png" alt="Input Presensi Manual" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-04-portal-presensi/web-06-kehadiran-input-manual.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Rekap dan Cetak Laporan Presensi (Excel &amp; PDF)</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-04-portal-presensi/web-07-kehadiran-rekap-laporan.png" alt="Rekap dan Cetak Laporan Presensi" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-04-portal-presensi/web-07-kehadiran-rekap-laporan.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                </div>
+            </section>
+
+            <section id="bab-04-dhuhur" class="section-block">
+                <h3>3. Modul Presensi Sholat Dhuhur (<code>/portal-presensi/sholat-dhuhur/*</code>)</h3>
+                <ul>
+                    <li><strong>Dashboard Dhuhur</strong>: Fitur <em>Sinkron Pagi</em>, tab <em>Rekap Per Kelas</em> dan <em>Belum Absen</em>, serta tombol <strong>WA Ortu</strong> yang membuka modal pengirim pesan WA (via WA Web/HP atau Gateway).</li>
+                    <li><strong>Input Manual &amp; Laporan Dhuhur</strong>: Pengisian status sholat/izin halangan (haid) per kelas atau massal, serta rekap matriks CSV/Excel dan PDF.</li>
+                </ul>
+
+                <div class="shot-grid single-web">
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Dashboard Sholat Dhuhur — Tab Rekap Per Kelas</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-04-portal-presensi/web-08-dhuhur-dashboard-kelas.png" alt="Dashboard Sholat Dhuhur Kelas" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-04-portal-presensi/web-08-dhuhur-dashboard-kelas.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Dashboard Sholat Dhuhur — Tab Belum Absen &amp; Aksi WA Ortu</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-04-portal-presensi/web-09-dhuhur-dashboard-belum-absen.png" alt="Dashboard Sholat Dhuhur Belum Absen" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-04-portal-presensi/web-09-dhuhur-dashboard-belum-absen.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Modal Kirim Pesan WhatsApp Sholat Dhuhur ke Orang Tua</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-04-portal-presensi/web-10-dhuhur-modal-wa-ortu.png" alt="Modal WA Ortu Sholat Dhuhur" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-04-portal-presensi/web-10-dhuhur-modal-wa-ortu.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Input Manual Sholat Dhuhur (Sinkron Pagi &amp; Set Massal)</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-04-portal-presensi/web-11-dhuhur-input-manual.png" alt="Input Manual Sholat Dhuhur" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-04-portal-presensi/web-11-dhuhur-input-manual.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Rekap dan Cetak Laporan Sholat Dhuhur</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-04-portal-presensi/web-12-dhuhur-laporan.png" alt="Laporan Sholat Dhuhur" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-04-portal-presensi/web-12-dhuhur-laporan.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                </div>
+            </section>
+
+            <section id="bab-04-ekskul" class="section-block">
+                <h3>4. Modul Presensi Ekstrakurikuler (<code>/portal-presensi/ekstrakurikuler/*</code>)</h3>
+                <ul>
+                    <li><strong>Dashboard Ekskul</strong>: Kartu masing-masing ekskul dengan akses langsung <em>Buka Kiosk, Salin Link, Input Manual,</em> dan <em>Laporan</em>.</li>
+                    <li><strong>Input Manual &amp; Laporan Ekskul</strong>: Mengisi materi kegiatan serta status kehadiran anggota per pertemuan (plus tombol cepat <em>Belum Diisi</em> &amp; <em>WA Ortu</em>), serta matriks laporan lintas pertemuan (<code>KE-1..n</code>) ke Excel/PDF.</li>
+                </ul>
+
+                <div class="shot-grid single-web">
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Dashboard Presensi Ekstrakurikuler &amp; Kiosk</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-04-portal-presensi/web-13-ekskul-dashboard.png" alt="Dashboard Presensi Ekskul" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-04-portal-presensi/web-13-ekskul-dashboard.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Input Manual Presensi Ekstrakurikuler</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-04-portal-presensi/web-14-ekskul-input-manual.png" alt="Input Manual Ekskul" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-04-portal-presensi/web-14-ekskul-input-manual.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Rekap &amp; Cetak Laporan Matriks Ekstrakurikuler</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-04-portal-presensi/web-15-ekskul-laporan.png" alt="Laporan Ekstrakurikuler" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-04-portal-presensi/web-15-ekskul-laporan.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                </div>
+            </section>
+
+            <section id="bab-04-kartu-pengaturan" class="section-block">
+                <h3>5. Cetak Kartu Siswa, Pengaturan Jam Kerja &amp; Hari Libur</h3>
+                <ul>
+                    <li><strong>Cetak Kartu Siswa</strong> (<code>/portal-presensi/cetak-kartu</code>): Cetak satuan atau seluruh kelas sekaligus lengkap dengan kode barcode aktif.</li>
+                    <li><strong>Pengaturan Presensi</strong> (<code>/portal-presensi/pengaturan</code>): Mengatur jam masuk, toleransi telat, batas scan, mode barcode (NISN/NIS), fitur pulang, Sholat Dhuhur/Jumat, KBM, Ekskul, dan otomatisasi Alpa.</li>
+                    <li><strong>Tab Hari Libur &amp; Hari Kerja</strong>: Pilihan 5 hari vs 6 hari sekolah dengan tanggal mulai berlaku, impor libur nasional 2026, tambah libur khusus, serta tombol <em>Force Libur</em>.</li>
+                </ul>
+
+                <div class="shot-grid single-web">
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Cetak Kartu Barcode Siswa (Per Siswa &amp; Satu Kelas)</span><span class="tag">Desktop</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-04-portal-presensi/web-16-cetak-kartu.png" alt="Cetak Kartu Siswa" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-04-portal-presensi/web-16-cetak-kartu.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Pengaturan Presensi — Waktu Kehadiran &amp; Fitur Modul</span><span class="tag">Desktop • Bagian 1</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-04-portal-presensi/web-17-pengaturan-1-waktu.png" alt="Pengaturan Presensi Bagian 1" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-04-portal-presensi/web-17-pengaturan-1-waktu.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Pengaturan Presensi — Otomatisasi Alpa &amp; Simpan</span><span class="tag">Desktop • Bagian 2</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-04-portal-presensi/web-18-pengaturan-2-auto-alpa.png" alt="Pengaturan Presensi Bagian 2" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-04-portal-presensi/web-18-pengaturan-2-auto-alpa.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                    <figure class="shot-card web-focus">
+                        <div class="shot-head"><span>Pengaturan Hari Kerja (5/6 Hari) &amp; Data Hari Libur</span><span class="tag">Desktop • Tab 2</span></div>
+                        <div class="shot-body">
+                            <img src="assets/bab-04-portal-presensi/web-19-pengaturan-3-hari-kerja-libur.png" alt="Hari Libur dan Hari Kerja" onclick="openLightbox(this)" onerror="showFallback(this, 'assets/bab-04-portal-presensi/web-19-pengaturan-3-hari-kerja-libur.png')">
+                            <div class="shot-fallback"></div>
+                        </div>
+                    </figure>
+                </div>
+            </section>
+        </article>
+
         <!-- ==================== ROADMAP LANJUTAN ==================== -->
         <article id="roadmap" class="card">
             <div class="chapter-header">
                 <div>
                     <span class="chapter-badge">Rencana Penulisan Bab Selanjutnya</span>
-                    <h2 style="margin:6px 0 0;font-size:22px;">Daftar Bab Lanjutan (Bab 02 – Bab 09)</h2>
+                    <h2 style="margin:6px 0 0;font-size:22px;">Daftar Bab Lanjutan (Bab 05 – Bab 09)</h2>
                 </div>
                 <span class="url-chip">docs/buku-panduan/README.md</span>
             </div>
-            <p>Setelah Bab 00 dan Bab 01 selesai, penulisan buku panduan dapat dilanjutkan bertahap sesuai urutan operasional sekolah:</p>
+            <p>Setelah Bab 00–04 selesai, penulisan buku panduan dapat dilanjutkan bertahap sesuai urutan operasional sekolah:</p>
             <table>
                 <thead>
                     <tr>
@@ -781,9 +1756,6 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr><td><strong>Bab 02</strong></td><td>Portal Sistem (<code>/portal-sistem</code>) — Akses Portal, WA Gateway, Notif Modular, Tema</td><td><code>assets/bab-02-portal-sistem/</code></td><td><span class="pill-plan">Rencana</span></td></tr>
-                    <tr><td><strong>Bab 03</strong></td><td>Portal Akademik (<code>/portal-akademik</code>) — Guru, Mapel Guru, Siswa, Kelas, Jurnal, SI-WALI, Ekskul</td><td><code>assets/bab-03-portal-akademik/</code></td><td><span class="pill-plan">Rencana</span></td></tr>
-                    <tr><td><strong>Bab 04</strong></td><td>Portal Presensi &amp; Kiosk (<code>/portal-presensi</code>) — Barcode, Sholat Dhuhur, Ekskul, Rekap</td><td><code>assets/bab-04-portal-presensi/</code></td><td><span class="pill-plan">Rencana</span></td></tr>
                     <tr><td><strong>Bab 05</strong></td><td>Portal Guru (<code>/portal-guru</code>) — Presensi Kelas, Jurnal Mengajar, SI-WALI, BK, SPIKAP</td><td><code>assets/bab-05-portal-guru/</code></td><td><span class="pill-plan">Rencana</span></td></tr>
                     <tr><td><strong>Bab 06</strong></td><td>Portal Siswa (<code>/portal-siswa</code>) — Kartu Digital, Presensi, Ijin, Konsultasi, SPIKAP</td><td><code>assets/bab-06-portal-siswa/</code></td><td><span class="pill-plan">Rencana</span></td></tr>
                     <tr><td><strong>Bab 07</strong></td><td>Portal Perpustakaan (<code>/portal-perpustakaan</code>) — Katalog DDC, Kiosk &amp; Sirkulasi</td><td><code>assets/bab-07-portal-perpustakaan/</code></td><td><span class="pill-plan">Rencana</span></td></tr>

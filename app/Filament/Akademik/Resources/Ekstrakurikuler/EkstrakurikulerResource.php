@@ -130,17 +130,6 @@ class EkstrakurikulerResource extends Resource
                     ->color('success')
                     ->sortable(),
 
-                Tables\Columns\TextColumn::make('slug')
-                    ->label('Link Scanner Barcode')
-                    ->formatStateUsing(fn (?string $state) => $state ? url("/portal-presensi/scan-ekstrakurikuler/{$state}") : '-')
-                    ->copyable()
-                    ->copyableState(fn (?string $state) => $state ? url("/portal-presensi/scan-ekstrakurikuler/{$state}") : '')
-                    ->copyMessage('Link scanner berhasil disalin!')
-                    ->icon('heroicon-o-link')
-                    ->limit(38)
-                    ->tooltip('Klik untuk menyalin link Kiosk Scanner Barcode')
-                    ->color('primary'),
-
                 Tables\Columns\IconColumn::make('status_aktif')
                     ->label('Status')
                     ->boolean(),

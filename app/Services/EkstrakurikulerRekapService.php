@@ -70,6 +70,10 @@ class EkstrakurikulerRekapService
         $memberRows = [];
         $totalMeetings = count($meetings);
         $sumPct = 0;
+        $sumHadir = 0;
+        $sumIzin = 0;
+        $sumSakit = 0;
+        $sumAlpa = 0;
 
         foreach ($members as $idx => $member) {
             $st = $member->siswa;
@@ -98,6 +102,11 @@ class EkstrakurikulerRekapService
 
                 $daily[$m['id']] = $code;
             }
+
+            $sumHadir += $hadir;
+            $sumIzin += $izin;
+            $sumSakit += $sakit;
+            $sumAlpa += $alpa;
 
             $pct = $totalMeetings > 0 ? (int) round(($hadir / $totalMeetings) * 100) : 0;
             $sumPct += $pct;
@@ -129,6 +138,10 @@ class EkstrakurikulerRekapService
             'summary'  => [
                 'total_anggota'      => count($memberRows),
                 'total_pertemuan'    => $totalMeetings,
+                'total_hadir'        => $sumHadir,
+                'total_izin'         => $sumIzin,
+                'total_sakit'        => $sumSakit,
+                'total_alpa'         => $sumAlpa,
                 'avg_attendance_pct' => $avgPct,
             ],
         ];

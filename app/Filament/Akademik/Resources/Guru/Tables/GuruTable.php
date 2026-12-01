@@ -517,11 +517,26 @@ class GuruTable
                     ->iconButton()
                     ->tooltip('Reset Password')
                     ->visible(fn () => auth()->user()?->isSuperAdmin() || auth()->user()?->hasRole('admin_akademik_editor') || auth()->user()?->hasRole('admin_master_editor'))
-                    ->requiresConfirmation()
-                    ->modalHeading('Reset Password Guru')
-                    ->modalDescription(fn (Guru $record): string => "Password baru akan di-generate untuk {$record->name}. Pastikan catat password sebelum menutup dialog ini.")
-                    ->action(function (Guru $record): void {
-                        $newPassword = Str::random(8);
+                    ->form([
+                        TextInput::make('password')
+                            ->label('Password Baru')
+                            ->password()
+                            ->revealable()
+                            ->required()
+                            ->minLength(6)
+                            ->same('password_confirmation')
+                            ->helperText('Minimal 6 karakter. Guru dapat langsung login tanpa diarahkan ke halaman ganti password.'),
+                        TextInput::make('password_confirmation')
+                            ->label('Konfirmasi Password Baru')
+                            ->password()
+                            ->revealable()
+                            ->required()
+                            ->minLength(6),
+                    ])
+                    ->modalHeading(fn (Guru $record): string => "Reset Password Guru: {$record->name}")
+                    ->modalSubmitActionLabel('Simpan Password')
+                    ->action(function (Guru $record, array $data): void {
+                        $newPassword = $data['password'];
 
                         $user = $record->user;
                         if (!$user) {
@@ -531,7 +546,7 @@ class GuruTable
                                 [
                                     'name'                 => $record->name,
                                     'password'             => $newPassword,
-                                    'must_change_password' => true,
+                                    'must_change_password' => false,
                                     'teacher_id'           => $record->id,
                                 ]
                             );
@@ -542,15 +557,14 @@ class GuruTable
                         } else {
                             $user->update([
                                 'password'             => $newPassword,
-                                'must_change_password' => true,
+                                'must_change_password' => false,
                             ]);
                         }
 
                         Notification::make()
-                            ->title('Password berhasil direset')
-                            ->body("Email: **{$user->email}**\nPassword baru: **{$newPassword}**\n\nGuru wajib ganti password saat login berikutnya.")
+                            ->title('Password berhasil diperbarui')
+                            ->body("Password untuk guru **{$record->name}** ({$user->email}) berhasil diubah dan langsung aktif untuk login.")
                             ->success()
-                            ->persistent() // tidak auto-dismiss, harus diklik manual
                             ->send();
                     }),
                 

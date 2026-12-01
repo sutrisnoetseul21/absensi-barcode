@@ -20,8 +20,8 @@ class CreateGuru extends CreateRecord
     /**
      * Auto-generate credentials sebelum data disimpan:
      * - username: dari NIP jika ada, atau nama lengkap tanpa gelar
-     * - password: random 8 karakter
-     * - must_change_password: true (wajib ganti saat login pertama)
+     * - password: random 8 karakter jika dikosongkan
+     * - must_change_password: false (langsung aktif tanpa wajib ganti saat login)
      */
     protected function mutateFormDataBeforeCreate(array $data): array
     {

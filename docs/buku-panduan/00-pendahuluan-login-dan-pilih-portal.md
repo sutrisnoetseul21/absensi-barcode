@@ -1,27 +1,32 @@
 # 📖 Bab 00: Pendahuluan, Cara Login & Pilih Portal
 
-Bab ini membahas langkah paling awal untuk masuk ke sistem **Smart School ERP & Presensi Barcode** melalui halaman login terpadu (`/login`) dan memilih portal kerja di layar `/pilih-portal`.
+Bab ini membahas langkah paling awal untuk masuk ke sistem **Smart School ERP & Presensi Barcode** melalui halaman login terpadu (`/login`) dan cara sistem mengarahkan pengguna sesuai hak akses/tugasnya.
 
 ---
 
-## 1. Alur Masuk ke Sistem
+## 1. Alur Masuk ke Sistem (Otomatis Sesuai Tugas)
 
 ```text
 Buka URL Sekolah (/login)
-   └──► Isi Username (Email / NIP / NISN / Nama) & Password
+   └──► Isi Username (Email / NIP / NISN) & Password
            └──► Selesaikan Verifikasi Keamanan
-                   ├──► Jika akun hanya punya 1 portal ──► Langsung masuk ke portal tersebut
-                   └──► Jika akun punya beberapa portal  ──► Tampil layar Pilih Portal (/pilih-portal)
+                   ├──► Jika hanya ditugaskan 1 portal (misal: hanya Guru / hanya Siswa / 1 Admin modul)
+                   │      └──► Langsung diarahkan ke portal yang ditugaskan
+                   └──► Jika memiliki > 1 portal (misal: Super Admin, atau Guru + Petugas Perpus)
+                          └──► Tampil layar Pilih Portal (/pilih-portal) berisi portal sesuai tugasnya
 ```
 
+> [!IMPORTANT]
+> **Pengarahan Otomatis (Single Portal)**: Apabila seorang pengguna hanya bertugas sebagai **Guru** (tanpa tugas tambahan portal lain), **Siswa**, atau hanya diberi akses **1 portal tertentu** (misalnya khusus **Portal Presensi** saja), maka setelah berhasil login pengguna akan **langsung masuk ke portal tersebut** tanpa melewati layar `/pilih-portal`.
+
 > [!TIP]
-> Aplikasi mendukung tampilan **Web (Desktop/Laptop)** maupun **HP (Smartphone)** secara responsif. Di bawah ini disertakan contoh tampilan kedua mode tersebut.
+> Aplikasi mendukung tampilan **Web (Desktop/Laptop)** maupun **HP (Smartphone)** secara responsif. Di bawah ini disertakan tangkapan layar untuk kedua mode tersebut.
 
 ---
 
 ## 2. Halaman Login Terpadu (`/login`)
 
-- **Alamat URL**: `http://10.66.66.14:8001/login`
+- **Alamat URL**: `https://sekolah.haflaitsolution.id/login`
 - **Siapa yang bisa masuk**: Semua pengguna (*Super Admin, Admin Modul, Guru/GTK, Petugas Presensi, Pustakawan, dan Siswa*).
 
 ### Langkah-langkah Login:
@@ -45,29 +50,38 @@ Buka URL Sekolah (/login)
 
 ## 3. Layar Hub Pilih Portal (`/pilih-portal`)
 
-- **Alamat URL**: `http://10.66.66.14:8001/pilih-portal`
-- Setelah login berhasil, pengguna yang memiliki lebih dari satu hak akses (misalnya *Super Admin* atau *Guru merangkap Admin/Wali Kelas*) akan diarahkan ke layar **Pilih Portal**.
+- **Alamat URL**: `https://sekolah.haflaitsolution.id/pilih-portal`
+- Layar ini **hanya tampil** bagi pengguna yang memiliki **lebih dari satu akses portal** (contoh: *Super Admin*, atau *Guru yang merangkap sebagai Petugas Perpustakaan / Admin Akademik*).
+- Kartu yang tampil **otomatis menyesuaikan tugas akun** tersebut — portal yang tidak ditugaskan tidak akan dimunculkan.
 
-### Daftar Kartu Portal yang Tersedia:
-1. **Beranda (`/`)**: Menuju halaman depan website publik sekolah.
-2. **Portal Setup & Instalasi (`/portal-setup`)**: Pengaturan pondasi awal sekolah, tahun ajaran, kelas, jabatan, dan mata pelajaran. *(Selalu terbuka untuk `super_admin` / `admin_portal_setup`)*.
-3. **Portal Sistem (`/portal-sistem`)**: Manajemen akun pengguna, hak akses portal, gateway & notifikasi WhatsApp, mode maintenance, serta tema warna.
-4. **Portal Akademik (`/portal-akademik`)**: Data Guru, Siswa, Kelas & Pembelajaran, Rombel, Kenaikan/Kelulusan, Supervisi Jurnal Mengajar, SI-WALI, dan Ekstrakurikuler.
-5. **Portal Presensi (`/portal-presensi`)**: Kiosk scanner gerbang, input manual, ijin, sholat dhuhur/jumat, ekstrakurikuler, jam kerja, dan rekap presensi.
-6. **Portal Guru (`/portal-guru`)**: Cockpit kerja harian guru, presensi kelas, Jurnal Mengajar KBM, bimbingan SI-WALI, BK, dan SPIKAP.
-7. **Portal Perpustakaan (`/portal-perpustakaan`)**: Katalog buku, eksemplar barcode, kiosk pengunjung, dan sirkulasi peminjaman.
-8. **Portal Web (`/portal-web`)**: Pengelolaan berita/artikel, pengumuman, prestasi, galeri foto, layanan publik, dan direktori alumni.
-9. **Portal Siswa (`/portal-siswa`)**: Khusus akun siswa (kartu pelajar digital, riwayat presensi, pengajuan ijin, konsultasi Guru Wali, SPIKAP, dan perpustakaan).
-10. **Keluar**: Mengakhiri sesi login dengan aman.
+### Daftar Kartu Portal (Tampilan Penuh Super Admin):
+1. **Beranda (`/`)**: Kembali ke halaman utama portal layanan publik sekolah.
+2. **Portal Guru (`/portal-guru`)**: Monitoring absensi kelas binaan, permohonan ijin siswa, Jurnal Mengajar, SI-WALI, BK, dan profil guru.
+3. **Portal Presensi (`/portal-presensi`)**: Dashboard rekap absensi, Kiosk scanner gerbang, input presensi manual, cetak laporan & kartu presensi.
+4. **Portal Perpustakaan (`/portal-perpustakaan`)**: Katalog buku, sirkulasi peminjaman, buku tamu pengunjung & barcode buku.
+5. **Portal Web (`/portal-web`)**: *Command center* untuk mengelola artikel, berita, pengumuman, prestasi, layanan publik, alumni, dan halaman depan sekolah.
+6. **Portal Setup & Instalasi (`/portal-setup`)**: Konfigurasi awal identitas sekolah, tahun ajaran aktif, struktur kelas, jabatan, dan mata pelajaran sebelum operasional.
+7. **Portal Akademik (`/portal-akademik`)**: Manajemen data guru, siswa, rombongan belajar, enrollment kelas, supervisi jurnal, SI-WALI, ekstrakurikuler, dan operasional kurikulum.
+8. **Portal Sistem (`/portal-sistem`)**: Manajemen akun admin, hak akses portal, gateway WhatsApp, mode maintenance, tema, serta broadcast notifikasi Android.
+9. **Keluar**: Mengakhiri sesi dan keluar dari akun.
+
+*(Catatan: Untuk akun **Siswa**, karena hanya memiliki akses **Portal Siswa (`/portal-siswa`)**, setelah login siswa langsung masuk ke Portal Siswa secara otomatis).*
 
 > [!IMPORTANT]
 > **Status Portal Terkunci Sebelum Setup**: Apabila **Identitas Sekolah** (*Nama Sekolah & Alamat*) di `/portal-setup/dasar` belum pernah disimpan, portal operasional selain **Portal Setup** dan **Portal Sistem** akan tampil berlabel **`Terkunci`**. Silakan lanjut ke **[Bab 01: Portal Setup (`/portal-setup`)](01-portal-setup.md)** untuk membukanya.
 
-### Tampilan Hub Pilih Portal
+### A. Tampilan Hub Pilih Portal Penuh (Super Admin)
 
-| 🖥️ Mode Web (Desktop) | 📱 Mode HP (Mobile) |
-| :---: | :---: |
-| ![Tampilan Web Pilih Portal](assets/bab-00-pendahuluan/web-02-pilih-portal.png) | ![Tampilan HP Pilih Portal](assets/bab-00-pendahuluan/hp-02-pilih-portal.png) |
+| 🖥️ Mode Web (Desktop) | 📱 Mode HP — Bagian 1 | 📱 Mode HP — Bagian 2 |
+| :---: | :---: | :---: |
+| ![Tampilan Web Pilih Portal Lengkap](assets/bab-00-pendahuluan/web-02-pilih-portal.png) | ![Tampilan HP Pilih Portal Bagian 1](assets/bab-00-pendahuluan/hp-02-pilih-portal.png) | ![Tampilan HP Pilih Portal Bagian 2](assets/bab-00-pendahuluan/hp-02-pilih-portal-2.png) |
+
+### B. Contoh Tampilan Akun dengan Tugas Tertentu
+Pada contoh di bawah ini, akun guru ditugaskan merangkap sebagai **Petugas Perpustakaan**, sehingga kartu yang muncul hanya **Beranda**, **Portal Guru**, **Portal Perpustakaan**, dan **Keluar**:
+
+| 🖥️ Contoh Tampilan Pilih Portal Sesuai Tugas (Guru + Perpustakaan) |
+| :---: |
+| ![Pilih Portal Akun Guru dan Perpustakaan](assets/bab-00-pendahuluan/web-03-pilih-portal-terbatas.png) |
 
 ---
 

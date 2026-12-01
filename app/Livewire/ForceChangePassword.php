@@ -13,14 +13,16 @@ class ForceChangePassword extends Component
     public $current_password = '';
     public $new_password = '';
     public $new_password_confirmation = '';
-    public $guard = '';
+    public $portalPrefix = 'portal-guru';
 
     public function mount()
     {
-        if (request()->is('wali-kelas/*')) {
-            $this->guard = 'wali_kelas';
-        } elseif (request()->is('siswa/*')) {
-            $this->guard = 'siswa';
+        if (request()->is('portal-siswa/*')) {
+            $this->portalPrefix = 'portal-siswa';
+        } elseif (request()->is('portal-perpustakaan/*')) {
+            $this->portalPrefix = 'portal-perpustakaan';
+        } else {
+            $this->portalPrefix = 'portal-guru';
         }
     }
 
@@ -28,13 +30,13 @@ class ForceChangePassword extends Component
     {
         $this->validate([
             'current_password' => 'required|string',
-            'new_password' => 'required|string|min:8|confirmed',
+            'new_password' => 'required|string|min:6|confirmed',
         ]);
 
-        $user = Auth::guard($this->guard)->user();
+        $user = Auth::user();
 
         if (!$user) {
-            return redirect('/');
+            return redirect('/login');
         }
 
         if (!Hash::check($this->current_password, $user->getAuthPassword())) {
@@ -48,15 +50,7 @@ class ForceChangePassword extends Component
             'must_change_password' => false,
         ])->save();
 
-        if ($this->guard === 'wali_kelas') {
-            return redirect()->route('wali-kelas.dashboard');
-        }
-
-        if ($this->guard === 'siswa') {
-            return redirect()->route('siswa.dashboard');
-        }
-
-        return redirect('/');
+        return redirect()->route($this->portalPrefix . '.dashboard');
     }
 
     public function render()
