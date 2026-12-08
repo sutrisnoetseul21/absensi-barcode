@@ -333,6 +333,16 @@
                     </div>
                     @error('misi') <span class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
                 </div>
+
+                {{-- Tujuan Sekolah --}}
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Tujuan Sekolah</label>
+                    <p class="text-xs text-slate-400 mb-2">Opsional. Dapat berupa daftar poin (bullet / numbered list) atau paragraf.</p>
+                    <div wire:ignore wire:key="portal-tujuan-editor-wrapper" x-data="portalWebTinyMCE(@entangle('tujuan'), 'portal-tujuan-editor', 260)" class="rounded-xl overflow-hidden border border-slate-300 focus-within:ring-2 focus-within:ring-violet-400 focus-within:border-violet-400 transition-all bg-white shadow-inner">
+                        <textarea x-ref="editor" id="portal-tujuan-editor" class="w-full">{!! $tujuan !!}</textarea>
+                    </div>
+                    @error('tujuan') <span class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
+                </div>
             </div>
         </div>
 

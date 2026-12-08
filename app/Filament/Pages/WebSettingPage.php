@@ -120,6 +120,12 @@ class WebSettingPage extends Page implements HasForms
                                     ->height(300)
                                     ->uploadDirectory('web-profil/editor')
                                     ->columnSpanFull(),
+                                TinyEditor::make('tujuan')
+                                    ->label('Tujuan Sekolah')
+                                    ->helperText('Opsional. Daftar tujuan sekolah (bullet/numbered list atau paragraf).')
+                                    ->height(260)
+                                    ->uploadDirectory('web-profil/editor')
+                                    ->columnSpanFull(),
                             ]),
 
                         Tab::make('Sosial Media & Statistik')

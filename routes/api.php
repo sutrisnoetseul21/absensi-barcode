@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\Mobile\Siswa\SiswaPerpustakaanController;
 use App\Http\Controllers\Api\Mobile\Siswa\SiswaKartuController;
 use App\Http\Controllers\Api\Mobile\Siswa\SiswaProfilController;
 use App\Http\Controllers\Api\PostingApiController;
+use App\Http\Controllers\Api\ProfilApiController;
 
 /*
 |--------------------------------------------------------------------------
@@ -257,5 +258,14 @@ Route::prefix('posts')
     ->group(function () {
         Route::get('/ping', [PostingApiController::class, 'ping'])->name('api.posts.ping');
         Route::post('/', [PostingApiController::class, 'store'])->name('api.posts.store');
+    });
+
+// External Profil & Pengaturan Web API (Tahap 1 — Muse)
+Route::prefix('profil')
+    ->middleware(['auth.posting-api', 'throttle:30,1'])
+    ->group(function () {
+        Route::get('/', [ProfilApiController::class, 'show'])->name('api.profil.show');
+        Route::put('/visi-misi', [ProfilApiController::class, 'updateVisiMisi'])->name('api.profil.visi-misi.update');
+        Route::match(['patch', 'post'], '/pengaturan', [ProfilApiController::class, 'updatePengaturan'])->name('api.profil.pengaturan.update');
     });
 

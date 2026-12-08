@@ -26,6 +26,9 @@ Dokumen ini menjelaskan cara mengirim postingan otomatis (**berita**, **pengumum
 | :--- | :--- | :--- |
 | `GET` | `/api/posts/ping` | Cek konektivitas dan validitas Bearer token |
 | `POST` | `/api/posts` | Membuat postingan baru (`berita`, `pengumuman`, atau `galeri`) |
+| `GET` | `/api/profil` | Membaca profil sekolah & pengaturan beranda (kepala sekolah, sambutan, profil singkat, visi, misi, tujuan, sosmed, banner) |
+| `PUT` | `/api/profil/visi-misi` | Mengubah `visi`, `misi` (array), dan `tujuan` (array, opsional) |
+| `PATCH` / `POST` | `/api/profil/pengaturan` | Pembaruan parsial pengaturan beranda & `nama_kepala_sekolah` (JSON atau `multipart/form-data` untuk upload gambar) |
 
 ---
 
@@ -37,6 +40,7 @@ Dokumen ini menjelaskan cara mengirim postingan otomatis (**berita**, **pengumum
 - **Kompresi otomatis di server:**
   - `berita` / `pengumuman`: lebar maksimal **800 px** (folder `storage/web-artikel/`).
   - `galeri`: lebar maksimal **1200 px** (folder `storage/web-galeri/`).
+  - Pengaturan profil (`hero_image` maks 1920 px, `foto_kepsek` maks 600 px, `struktur_organisasi` maks 1600 px) di folder `storage/web-profil/`.
   - Semua gambar dikonversi ke **JPEG** mulai kualitas **80**. Jika hasil masih >= 1 MB, kualitas diturunkan bertahap (**70 → 60 → 50**); jika di kualitas 50 masih >= 1 MB, dimensi dikecilkan bertahap hingga ukuran akhir **di bawah 1 MB**.
 
 ---
@@ -217,7 +221,133 @@ Terjadi jika melebihi 30 request per menit dari IP yang sama. Tunggu hingga 1 me
 
 ---
 
-## 7. Cara Membuat & Mengganti Token (untuk Admin Server)
+## 7. API Profil Sekolah & Pengaturan Beranda (Tahap 1)
+
+Menggunakan Bearer token (`Authorization: Bearer <POSTING_API_TOKEN>`) dan rate limit yang sama (`30 request / menit`).
+
+### A. `GET /api/profil` — Baca Profil & Pengaturan Beranda
+Mengembalikan data profil yang tampil di beranda maupun halaman `/profil`.
+
+**Contoh `curl`:**
+```bash
+curl -X GET "https://smpn3kedungreja.sch.id/api/profil" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  -H "Accept: application/json"
+```
+
+**Contoh Respons (`200 OK`):**
+```json
+{
+  "status": "success",
+  "data": {
+    "nama_sekolah": "SMP Negeri 3 Kedungreja",
+    "nama_kepala_sekolah": "Anni Sulistyawati, S.Pd., M.Pd.",
+    "sambutan": "Assalamu'alaikum warahmatullahi wabarakatuh...",
+    "kutipan_kepsek": "Mewujudkan generasi berprestasi dan berkarakter.",
+    "profil_singkat": "SMP Negeri 3 Kedungreja adalah...",
+    "visi": "Terwujudnya Lulusan yang Beriman...",
+    "misi": [
+      "Melaksanakan pembelajaran yang aktif dan bermakna.",
+      "Mengembangkan karakter religius dan berwawasan lingkungan."
+    ],
+    "tujuan": [
+      "Meningkatkan prestasi akademik dan nonakademik."
+    ],
+    "running_text": "Penerimaan Murid Baru Tahun Ajaran 2026/2027 telah dibuka.",
+    "link_youtube": "https://youtube.com/@...",
+    "link_tiktok": null,
+    "link_ig": "https://instagram.com/...",
+    "link_fb": null,
+    "stat_tenaga_kependidikan": 12,
+    "posisi_foto_kepsek": "top",
+    "hero_image_url": "https://smpn3kedungreja.sch.id/storage/web-profil/hero.jpg",
+    "foto_kepsek_url": "https://smpn3kedungreja.sch.id/storage/web-profil/kepsek.jpg",
+    "struktur_organisasi_url": null,
+    "url_beranda": "https://smpn3kedungreja.sch.id",
+    "url_profil": "https://smpn3kedungreja.sch.id/profil"
+  }
+}
+```
+
+### B. `PUT /api/profil/visi-misi` — Ubah Visi, Misi & Tujuan
+- `Content-Type: application/json`
+- Field:
+  - `visi` (**wajib**, string, maks 2000 karakter) — satu kalimat visi sekolah.
+  - `misi` (**wajib**, array of string, minimal 1 butir, maks 1000 karakter per butir).
+  - `tujuan` (*opsional*, array of string) — jika tidak dikirim, tujuan lama dipertahankan; jika dikirim `[]`, tujuan dikosongkan.
+
+**Contoh `curl`:**
+```bash
+curl -X PUT "https://smpn3kedungreja.sch.id/api/profil/visi-misi" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "visi": "Terwujudnya Lulusan yang Beriman dan Bertakwa kepada Tuhan Yang Maha Esa, Unggul dalam Prestasi, Sehat, Kreatif, dan Berwawasan Lingkungan.",
+    "misi": [
+      "Menumbuhkan penghayatan terhadap ajaran agama sehingga menjadi sumber kearifan dalam bertindak.",
+      "Melaksanakan pembelajaran dan bimbingan secara efektif untuk mengoptimalkan potensi peserta didik.",
+      "Mengembangkan budaya bersih, sehat, kreatif, dan peduli lingkungan sekolah."
+    ],
+    "tujuan": [
+      "Terwujudnya peserta didik yang berakhlak mulia dan taat beribadah.",
+      "Meningkatnya capaian prestasi akademik maupun nonakademik siswa."
+    ]
+  }'
+```
+
+**Contoh Respons Sukses (`200 OK`):**
+```json
+{
+  "status": "success",
+  "message": "Visi dan misi sekolah berhasil diperbarui.",
+  "url": "https://smpn3kedungreja.sch.id#visi-misi",
+  "data": { "...": "struktur sama dengan GET /api/profil" }
+}
+```
+
+### C. `PATCH /api/profil/pengaturan` — Pembaruan Parsial Pengaturan Beranda & Kepala Sekolah
+Hanya field yang dikirim yang akan diubah (field lain tidak ikut berubah).
+
+- Untuk perubahan teks/JSON gunakan `PATCH /api/profil/pengaturan` dengan `Content-Type: application/json`.
+- Untuk upload gambar (`hero_image`, `foto_kepsek`, `struktur_organisasi`, maks 10 MB, otomatis dikompres `< 1 MB`), gunakan `POST /api/profil/pengaturan` dengan `multipart/form-data` *(karena keterbatasan PHP parsing `multipart` pada method `PATCH`)*.
+
+**Field yang didukung (semua opsional, minimal 1 field dikirim):**
+- `nama_kepala_sekolah` (string, mengubah `principal_name` di `school_settings`)
+- `sambutan` / `sambutan_kepsek` (string, plain text paragraf atau HTML)
+- `kutipan_kepsek` (string, maks 1000 karakter)
+- `profil_singkat` (string)
+- `visi` (string), `misi` (array of string), `tujuan` (array of string)
+- `running_text` (string)
+- `link_youtube`, `link_tiktok`, `link_ig`, `link_fb` (URL valid)
+- `stat_tenaga_kependidikan` (integer >= 0)
+- `posisi_foto_kepsek` (string, contoh `top`, `center`, `bottom`, atau persentase `25%`)
+- `hero_image`, `foto_kepsek`, `struktur_organisasi` (file gambar via `POST` multipart)
+
+**Contoh `curl` Update Nama Kepala Sekolah & Running Text:**
+```bash
+curl -X PATCH "https://smpn3kedungreja.sch.id/api/profil/pengaturan" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "nama_kepala_sekolah": "Anni Sulistyawati, S.Pd., M.Pd.",
+    "running_text": "Selamat datang di Portal Resmi SMP Negeri 3 Kedungreja."
+  }'
+```
+
+**Contoh `curl` Upload Foto Kepala Sekolah / Hero Banner (`POST` multipart):**
+```bash
+curl -X POST "https://smpn3kedungreja.sch.id/api/profil/pengaturan" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  -H "Accept: application/json" \
+  -F "foto_kepsek=@/path/to/foto-kepsek.jpg" \
+  -F "posisi_foto_kepsek=top"
+```
+
+---
+
+## 8. Cara Membuat & Mengganti Token (untuk Admin Server)
 
 1. **Generate token acak 64 karakter hex** di terminal server (atau komputer lokal):
    ```bash

@@ -1,6 +1,6 @@
-{{-- ══════════════════ PROFIL, VISI & MISI ══════════════════ --}}
-@if($setting->profil_singkat || $setting->visi || $setting->misi)
-<section class="mb-16">
+{{-- ══════════════════ PROFIL, VISI, MISI & TUJUAN ══════════════════ --}}
+@if($setting->profil_singkat || $setting->visi || $setting->misi || $setting->tujuan)
+<section id="visi-misi" class="mb-16">
     <div class="flex flex-col lg:flex-row gap-12 items-start">
         
         <!-- BAGIAN KIRI: PROFIL SINGKAT -->
@@ -47,7 +47,7 @@
             </button>
         </div>
 
-        <!-- BAGIAN KANAN: VISI & MISI -->
+        <!-- BAGIAN KANAN: VISI, MISI & TUJUAN -->
         <div class="lg:w-7/12 w-full space-y-8" data-aos="fade-left">
             
             <!-- Visi Card -->
@@ -56,7 +56,7 @@
                     <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center text-brand-primary text-2xl shadow-sm">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                     </div>
-                    <h3 class="text-2xl font-bold text-brand-primary-900">Visi Sekolah</h3>
+                    <h3 class="text-2xl font-bold text-brand-primary-900">Visi</h3>
                 </div>
                 @if($setting->visi)
                     @php
@@ -79,61 +79,68 @@
             </div>
 
             <!-- Misi -->
-            <div x-data="{ expanded: false }">
-                <div class="flex items-center gap-4 mb-6">
+            <div>
+                <div class="flex items-center gap-4 mb-5">
                     <div class="w-12 h-12 bg-brand-secondary-50 rounded-full flex items-center justify-center text-brand-secondary text-2xl shadow-sm">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
                     </div>
-                    <h3 class="text-2xl font-bold text-slate-900">Misi Sekolah</h3>
+                    <h3 class="text-2xl font-bold text-slate-900">Misi</h3>
                 </div>
                 
                 @if($setting->misi)
                     @php
-                        $isHtml = strip_tags($setting->misi) !== $setting->misi;
+                        $isHtmlMisi = strip_tags($setting->misi) !== $setting->misi;
                     @endphp
-                    <div class="relative">
-                        <div class="overflow-hidden transition-all duration-700 max-h-[180px]"
-                             :style="expanded ? 'max-height: 5000px' : 'max-height: 180px'">
-                            @if($isHtml)
-                                <div class="p-6 bg-white rounded-2xl border border-slate-100 shadow-sm text-slate-700 leading-relaxed text-base rich-content-misi">
-                                    {!! $setting->misi !!}
-                                </div>
-                            @else
-                                <div class="grid md:grid-cols-1 gap-4">
-                                    @foreach(explode("\n", $setting->misi) as $misi)
-                                        @if(trim($misi) != '')
-                                        <div class="flex items-start gap-3 p-4 bg-white rounded-xl border border-slate-100 shadow-sm hover:border-brand-primary-200 transition-colors">
-                                            <svg class="w-5 h-5 text-brand-secondary mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                            <span class="text-slate-700 leading-relaxed">{{ trim($misi) }}</span>
-                                        </div>
-                                        @endif
-                                    @endforeach
-                                </div>
-                            @endif
+                    @if($isHtmlMisi)
+                        <div class="p-6 bg-white rounded-2xl border border-slate-100 shadow-sm text-slate-700 leading-relaxed text-base rich-content-misi">
+                            {!! $setting->misi !!}
                         </div>
-
-                        <!-- Gradient overlay jika belum di-expand -->
-                        <div x-show="!expanded" x-cloak
-                             class="absolute bottom-0 left-0 w-full h-12 bg-gradient-to-t from-white to-transparent pointer-events-none rounded-b-2xl">
-                        </div>
-                    </div>
-
-                    <!-- Tombol Read More -->
-                    <button @click="expanded = !expanded"
-                            class="mt-3 flex items-center gap-2 text-brand-primary font-bold text-sm hover:text-brand-secondary transition-colors group">
-                        <span x-text="expanded ? 'Tampilkan Lebih Sedikit' : 'Baca Selengkapnya'">Baca Selengkapnya</span>
-                        <svg class="w-4 h-4 transition-transform duration-300 group-hover:translate-y-0.5"
-                             :class="expanded ? 'rotate-180' : ''"
-                             fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                        </svg>
-                    </button>
+                    @else
+                        @php
+                            $misiLines = array_values(array_filter(array_map('trim', explode("\n", $setting->misi)), fn ($line) => $line !== ''));
+                        @endphp
+                        <ol class="list-decimal pl-6 p-6 bg-white rounded-2xl border border-slate-100 shadow-sm text-slate-700 leading-relaxed text-base space-y-2.5">
+                            @foreach($misiLines as $misiItem)
+                                <li>{{ preg_replace('/^\d+[.)]\s*/', '', $misiItem) }}</li>
+                            @endforeach
+                        </ol>
+                    @endif
                 @else
                     <div class="flex items-start gap-3 p-4 bg-white rounded-xl border border-slate-100 shadow-sm">
                         <span class="text-slate-500">Belum ada misi yang diisi.</span>
                     </div>
                 @endif
             </div>
+
+            <!-- Tujuan (opsional, tampil jika sudah diisi) -->
+            @if($setting->tujuan)
+            <div>
+                <div class="flex items-center gap-4 mb-5">
+                    <div class="w-12 h-12 bg-brand-primary-50 rounded-full flex items-center justify-center text-brand-primary text-2xl shadow-sm">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                    <h3 class="text-2xl font-bold text-slate-900">Tujuan</h3>
+                </div>
+
+                @php
+                    $isHtmlTujuan = strip_tags($setting->tujuan) !== $setting->tujuan;
+                @endphp
+                @if($isHtmlTujuan)
+                    <div class="p-6 bg-white rounded-2xl border border-slate-100 shadow-sm text-slate-700 leading-relaxed text-base rich-content-misi">
+                        {!! $setting->tujuan !!}
+                    </div>
+                @else
+                    @php
+                        $tujuanLines = array_values(array_filter(array_map('trim', explode("\n", $setting->tujuan)), fn ($line) => $line !== ''));
+                    @endphp
+                    <ol class="list-decimal pl-6 p-6 bg-white rounded-2xl border border-slate-100 shadow-sm text-slate-700 leading-relaxed text-base space-y-2.5">
+                        @foreach($tujuanLines as $tujuanItem)
+                            <li>{{ preg_replace('/^\d+[.)]\s*/', '', $tujuanItem) }}</li>
+                        @endforeach
+                    </ol>
+                @endif
+            </div>
+            @endif
         </div>
         
     </div>

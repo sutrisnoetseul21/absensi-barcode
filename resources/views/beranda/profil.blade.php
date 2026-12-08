@@ -263,6 +263,36 @@
                                         <p class="text-slate-400 italic">Belum ada data misi sekolah yang ditambahkan.</p>
                                     @endif
                                 </div>
+
+                                @if($setting?->tujuan)
+                                {{-- Tujuan --}}
+                                <div class="space-y-3">
+                                    <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600 uppercase tracking-wider mb-1">
+                                        <i class="fas fa-bullseye text-xs text-brand-primary"></i> TUJUAN SEKOLAH
+                                    </div>
+                                    @php
+                                        $isHtmlTujuan = strip_tags($setting->tujuan) !== $setting->tujuan;
+                                    @endphp
+                                    @if($isHtmlTujuan)
+                                        <div class="p-5 rounded-2xl bg-slate-50 border border-slate-100 text-slate-700 text-sm leading-relaxed rich-content-misi">
+                                            {!! $setting->tujuan !!}
+                                        </div>
+                                    @else
+                                        <div class="space-y-2.5">
+                                            @foreach(explode("\n", $setting->tujuan) as $tujuan)
+                                                @if(trim($tujuan) != '')
+                                                <div class="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-100 hover:border-slate-200 transition-colors">
+                                                    <div class="w-6 h-6 rounded-full bg-brand-primary/10 text-brand-primary flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold">
+                                                        {{ $loop->iteration }}
+                                                    </div>
+                                                    <p class="text-slate-700 text-sm leading-relaxed">{{ preg_replace('/^\d+[.)]\s*/', '', trim($tujuan)) }}</p>
+                                                </div>
+                                                @endif
+                                            @endforeach
+                                        </div>
+                                    @endif
+                                </div>
+                                @endif
                             </div>
                             
                             <style>

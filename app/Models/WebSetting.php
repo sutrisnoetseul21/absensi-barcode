@@ -29,13 +29,17 @@ class WebSetting extends Model
         parent::boot();
 
         static::saved(function ($setting) {
-            // Cek menggunakan wasChanged karena event saved() dipanggil setelah data di-sync ke database
-            if ($setting->wasChanged('hero_image') && $setting->hero_image) {
-                $setting->resizeImage('public', 'hero_image', 1920, true, 80); // max 1920px, force JPEG 80
+            // Cek menggunakan wasRecentlyCreated / wasChanged karena event saved() dipanggil setelah data di-sync ke database
+            if (($setting->wasRecentlyCreated || $setting->wasChanged('hero_image')) && $setting->hero_image) {
+                $setting->resizeImage('public', 'hero_image', 1920, forceJpeg: true, quality: 80); // max 1920px, JPEG < 1MB
             }
 
-            if ($setting->wasChanged('foto_kepsek') && $setting->foto_kepsek) {
-                $setting->resizeImage('public', 'foto_kepsek', 600); // max 600px
+            if (($setting->wasRecentlyCreated || $setting->wasChanged('foto_kepsek')) && $setting->foto_kepsek) {
+                $setting->resizeImage('public', 'foto_kepsek', 600, forceJpeg: true, quality: 80); // max 600px, JPEG < 1MB
+            }
+
+            if (($setting->wasRecentlyCreated || $setting->wasChanged('struktur_organisasi')) && $setting->struktur_organisasi) {
+                $setting->resizeImage('public', 'struktur_organisasi', 1600, forceJpeg: true, quality: 80); // max 1600px, JPEG < 1MB
             }
         });
     }

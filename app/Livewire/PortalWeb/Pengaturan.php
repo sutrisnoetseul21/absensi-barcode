@@ -15,6 +15,7 @@ class Pengaturan extends Component
     public string $profil_singkat = '';
     public string $visi = '';
     public string $misi = '';
+    public string $tujuan = '';
     public string $kutipan_kepsek = '';
     public string $sambutan_kepsek = '';
     public string $link_youtube = '';
@@ -39,6 +40,7 @@ class Pengaturan extends Component
             'profil_singkat'           => 'nullable|string|max:65535',
             'visi'                     => 'nullable|string|max:65535',
             'misi'                     => 'nullable|string|max:65535',
+            'tujuan'                   => 'nullable|string|max:65535',
             'kutipan_kepsek'           => 'nullable|string|max:65535',
             'sambutan_kepsek'          => 'nullable|string|max:65535',
             'link_youtube'             => 'nullable|url|max:500',
@@ -60,6 +62,7 @@ class Pengaturan extends Component
         $this->profil_singkat               = $setting->profil_singkat ?? '';
         $this->visi                         = $setting->visi ?? '';
         $this->misi                         = $setting->misi ?? '';
+        $this->tujuan                       = $setting->tujuan ?? '';
         $this->kutipan_kepsek               = $setting->kutipan_kepsek ?? '';
         $this->sambutan_kepsek              = $setting->sambutan_kepsek ?? '';
         $this->link_youtube                 = $setting->link_youtube ?? '';
@@ -84,6 +87,7 @@ class Pengaturan extends Component
             'profil_singkat'           => $this->profil_singkat ?: null,
             'visi'                     => $this->visi ?: null,
             'misi'                     => $this->misi ?: null,
+            'tujuan'                   => $this->tujuan ?: null,
             'kutipan_kepsek'           => $this->kutipan_kepsek ?: null,
             'sambutan_kepsek'          => $this->sambutan_kepsek ?: null,
             'link_youtube'             => $this->link_youtube ?: null,
