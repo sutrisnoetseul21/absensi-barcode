@@ -37,6 +37,10 @@ Dokumen ini menjelaskan cara mengirim serta mengelola postingan otomatis (**beri
 | `GET/POST/PUT/PATCH/DELETE` | `/api/web/pilar-keunggulan` (+ `/{id}`) | CRUD pilar keunggulan beranda (`color_theme`, `icon`, `is_active`) |
 | `GET/POST/PUT/PATCH/DELETE` | `/api/web/statistik` (+ `/{id}`) | CRUD kartu angka statistik beranda (`value`, `label`, `icon`, `order`) |
 | `GET/POST/PUT/PATCH/DELETE` | `/api/web/akses-cepat` (+ `/{id}`) | CRUD tombol/kartu akses cepat (`title`, `url`, `color_class`, `is_active`) |
+| `GET/POST/PUT/PATCH/DELETE` | `/api/web/halaman-akademik` (+ `/{id}`) | CRUD halaman akademik (`/akademik/{slug}`, mendukung upload `file_pdf`) |
+| `GET/POST/PUT/PATCH/DELETE` | `/api/web/halaman-layanan` (+ `/{id}`) | CRUD halaman layanan publik (`/layanan-publik/{slug}`, `biaya`, `waktu_layanan`, `file_pdf`) |
+| `GET/POST/PUT/PATCH/DELETE` | `/api/web/faq` (+ `/{id}`) | CRUD daftar pertanyaan umum (`/faq`, filter `?kategori=`) |
+| `GET/POST/PUT/PATCH/DELETE` | `/api/web/microsite` (+ `/{id}`) | CRUD tautan microsite sekolah (`/akademik/microsite`) |
 
 ---
 
@@ -464,7 +468,62 @@ curl -X POST "https://smpn3kedungreja.sch.id/api/web/pilar-keunggulan" \
 
 ---
 
-## 9. Cara Membuat & Mengganti Token (untuk Admin Server)
+## 9. API Halaman Statis/Dinamis & Layanan (Tahap 4)
+
+Semua endpoint memakai header `Authorization: Bearer <POSTING_API_TOKEN>`, `Accept: application/json`, dan rate limit `30 request / menit`.
+
+### A. Halaman Akademik (`/api/web/halaman-akademik`)
+- `GET /api/web/halaman-akademik` *(opsional `?active_only=1&kategori=...&search=`)*
+- `POST /api/web/halaman-akademik` *(JSON atau `multipart/form-data` jika kirim `file_pdf`)*
+- `GET /api/web/halaman-akademik/{id}` *(ID integer)*
+- `PUT` / `PATCH` / `POST /api/web/halaman-akademik/{id}` *(gunakan `POST` multipart jika mengganti `file_pdf`)*
+- `DELETE /api/web/halaman-akademik/{id}`
+
+**Field:** `judul` (**wajib**), `slug` (*opsional*, dibuat otomatis & unik dari `judul` jika kosong), `kategori` (*opsional*), `deskripsi_singkat` (*opsional*), `konten` (*opsional*, teks polos otomatis diformat ke `<p>`, HTML diterima), `file_pdf` (*opsional*, berkas `.pdf` maks 10 MB), `urutan` (integer >= 0), `is_active` (boolean, default `true`).
+
+### B. Halaman Layanan Publik (`/api/web/halaman-layanan`)
+- `GET /api/web/halaman-layanan` *(opsional `?active_only=1&kategori=...&search=`)*
+- `POST /api/web/halaman-layanan` *(JSON atau `multipart/form-data` jika kirim `file_pdf`)*
+- `GET /api/web/halaman-layanan/{id}` *(ID integer)*
+- `PUT` / `PATCH` / `POST /api/web/halaman-layanan/{id}`
+- `DELETE /api/web/halaman-layanan/{id}`
+
+**Field:** sama seperti Halaman Akademik, ditambah `biaya` (*opsional*, default `"Gratis (Rp 0)"`) dan `waktu_layanan` (*opsional*, default `"15 - 30 Menit"`).
+
+```bash
+curl -X POST "https://smpn3kedungreja.sch.id/api/web/halaman-layanan" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  -H "Accept: application/json" \
+  -F "judul=Legalisir Ijazah & SKL" \
+  -F "kategori=Kesiswaan" \
+  -F "deskripsi_singkat=Prosedur pengurusan legalisir ijazah bagi alumni." \
+  -F "biaya=Gratis (Rp 0)" \
+  -F "waktu_layanan=1 Hari Kerja" \
+  -F "konten=Bawa ijazah asli beserta fotokopi rangkap 5 ke loket Tata Usaha." \
+  -F "file_pdf=@/path/to/formulir.pdf"
+```
+
+### C. FAQ (`/api/web/faq`)
+- `GET /api/web/faq` *(opsional `?active_only=1&kategori=...&search=`)*
+- `POST /api/web/faq`
+- `GET /api/web/faq/{id}` *(UUID)*
+- `PUT` / `PATCH /api/web/faq/{id}`
+- `DELETE /api/web/faq/{id}`
+
+**Field:** `pertanyaan` (**wajib**, maks 500), `jawaban` (**wajib**, maks 5000), `kategori` (*opsional*, default `"Umum"`), `urutan` (integer >= 0), `is_active` (boolean, default `true`).
+
+### D. Microsite Sekolah (`/api/web/microsite`)
+- `GET /api/web/microsite` *(opsional `?active_only=1&kategori=...&search=`)*
+- `POST /api/web/microsite`
+- `GET /api/web/microsite/{id}` *(ID integer)*
+- `PUT` / `PATCH /api/web/microsite/{id}`
+- `DELETE /api/web/microsite/{id}`
+
+**Field:** `judul` (**wajib**), `url` (**wajib**, URL valid maks 500), `deskripsi` (*opsional*, maks 1000), `kategori` (*opsional*, default `"Utama"`), `icon` (*opsional*, default `"fas fa-globe"`), `button_text` (*opsional*, default `"Kunjungi Microsite"`), `urutan` (integer >= 0), `is_active` (boolean, default `true`).
+
+---
+
+## 10. Cara Membuat & Mengganti Token (untuk Admin Server)
 
 1. **Generate token acak 64 karakter hex** di terminal server (atau komputer lokal):
    ```bash

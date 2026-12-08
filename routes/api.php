@@ -33,6 +33,7 @@ use App\Http\Controllers\Api\Mobile\Siswa\SiswaProfilController;
 use App\Http\Controllers\Api\PostingApiController;
 use App\Http\Controllers\Api\ProfilApiController;
 use App\Http\Controllers\Api\WebComponentApiController;
+use App\Http\Controllers\Api\WebPageApiController;
 
 /*
 |--------------------------------------------------------------------------
@@ -305,5 +306,33 @@ Route::prefix('web')
         Route::get('/akses-cepat/{id}', [WebComponentApiController::class, 'showAksesCepat'])->name('api.web.akses-cepat.show');
         Route::match(['put', 'patch'], '/akses-cepat/{id}', [WebComponentApiController::class, 'updateAksesCepat'])->name('api.web.akses-cepat.update');
         Route::delete('/akses-cepat/{id}', [WebComponentApiController::class, 'destroyAksesCepat'])->name('api.web.akses-cepat.destroy');
+
+        // Halaman Akademik (WebHalamanAkademik — Tahap 4)
+        Route::get('/halaman-akademik', [WebPageApiController::class, 'indexAkademik'])->name('api.web.halaman-akademik.index');
+        Route::post('/halaman-akademik', [WebPageApiController::class, 'storeAkademik'])->name('api.web.halaman-akademik.store');
+        Route::get('/halaman-akademik/{id}', [WebPageApiController::class, 'showAkademik'])->name('api.web.halaman-akademik.show');
+        Route::match(['put', 'patch', 'post'], '/halaman-akademik/{id}', [WebPageApiController::class, 'updateAkademik'])->name('api.web.halaman-akademik.update');
+        Route::delete('/halaman-akademik/{id}', [WebPageApiController::class, 'destroyAkademik'])->name('api.web.halaman-akademik.destroy');
+
+        // Halaman Layanan Publik (WebHalamanLayanan — Tahap 4)
+        Route::get('/halaman-layanan', [WebPageApiController::class, 'indexLayanan'])->name('api.web.halaman-layanan.index');
+        Route::post('/halaman-layanan', [WebPageApiController::class, 'storeLayanan'])->name('api.web.halaman-layanan.store');
+        Route::get('/halaman-layanan/{id}', [WebPageApiController::class, 'showLayanan'])->name('api.web.halaman-layanan.show');
+        Route::match(['put', 'patch', 'post'], '/halaman-layanan/{id}', [WebPageApiController::class, 'updateLayanan'])->name('api.web.halaman-layanan.update');
+        Route::delete('/halaman-layanan/{id}', [WebPageApiController::class, 'destroyLayanan'])->name('api.web.halaman-layanan.destroy');
+
+        // FAQ (WebFaq — Tahap 4)
+        Route::get('/faq', [WebPageApiController::class, 'indexFaq'])->name('api.web.faq.index');
+        Route::post('/faq', [WebPageApiController::class, 'storeFaq'])->name('api.web.faq.store');
+        Route::get('/faq/{id}', [WebPageApiController::class, 'showFaq'])->name('api.web.faq.show');
+        Route::match(['put', 'patch'], '/faq/{id}', [WebPageApiController::class, 'updateFaq'])->name('api.web.faq.update');
+        Route::delete('/faq/{id}', [WebPageApiController::class, 'destroyFaq'])->name('api.web.faq.destroy');
+
+        // Microsite Sekolah (WebMicrosite — Tahap 4)
+        Route::get('/microsite', [WebPageApiController::class, 'indexMicrosite'])->name('api.web.microsite.index');
+        Route::post('/microsite', [WebPageApiController::class, 'storeMicrosite'])->name('api.web.microsite.store');
+        Route::get('/microsite/{id}', [WebPageApiController::class, 'showMicrosite'])->name('api.web.microsite.show');
+        Route::match(['put', 'patch'], '/microsite/{id}', [WebPageApiController::class, 'updateMicrosite'])->name('api.web.microsite.update');
+        Route::delete('/microsite/{id}', [WebPageApiController::class, 'destroyMicrosite'])->name('api.web.microsite.destroy');
     });
 
