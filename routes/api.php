@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\Mobile\Siswa\SiswaSpikapController;
 use App\Http\Controllers\Api\Mobile\Siswa\SiswaPerpustakaanController;
 use App\Http\Controllers\Api\Mobile\Siswa\SiswaKartuController;
 use App\Http\Controllers\Api\Mobile\Siswa\SiswaProfilController;
+use App\Http\Controllers\Api\PostingApiController;
 
 /*
 |--------------------------------------------------------------------------
@@ -249,3 +250,12 @@ Route::prefix('v1')->group(function () {
         Route::post('/notifications/read-all', [\App\Http\Controllers\Api\Mobile\NotificationInboxController::class, 'markAllAsRead']);
     });
 });
+
+// External Posting API (Muse Auto-Post: berita, pengumuman, galeri)
+Route::prefix('posts')
+    ->middleware(['auth.posting-api', 'throttle:30,1'])
+    ->group(function () {
+        Route::get('/ping', [PostingApiController::class, 'ping'])->name('api.posts.ping');
+        Route::post('/', [PostingApiController::class, 'store'])->name('api.posts.store');
+    });
+

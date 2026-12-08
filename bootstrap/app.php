@@ -38,6 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'auth.setup'       => \App\Http\Middleware\EnsureCanAccessSetup::class,
             'maintenance'      => \App\Http\Middleware\CheckPortalMaintenance::class,
             'auth.mobile'      => \App\Http\Middleware\AuthenticateMobileToken::class,
+            'auth.posting-api' => \App\Http\Middleware\AuthenticatePostingApiToken::class,
         ]);
 
         $middleware->redirectUsersTo(function (Request $request) {

@@ -46,4 +46,8 @@ return [
         'api_key'          => env('WA_API_KEY'),
     ],
 
+    'posting_api' => [
+        'token' => env('POSTING_API_TOKEN'),
+    ],
+
 ];
