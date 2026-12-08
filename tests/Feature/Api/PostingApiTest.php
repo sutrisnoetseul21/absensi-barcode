@@ -224,5 +224,174 @@ class PostingApiTest extends TestCase
             ->assertStatus(422)
             ->assertJsonStructure(['status', 'message', 'errors' => ['image']]);
     }
+
+    public function test_store_prestasi_saves_and_publishes_correctly(): void
+    {
+        $file = UploadedFile::fake()->image('piala.png', 1600, 1200);
+
+        $response = $this->withToken($this->token)
+            ->post('/api/posts', [
+                'type'    => 'prestasi',
+                'title'   => 'Juara 1 OSN IPA Tingkat Kabupaten',
+                'content' => 'Prestasi membanggakan diraih siswa kelas VIII.',
+                'image'   => $file,
+            ], ['Accept' => 'application/json']);
+
+        $response->assertCreated()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('type', 'prestasi')
+            ->assertJsonPath('slug', 'juara-1-osn-ipa-tingkat-kabupaten')
+            ->assertJsonPath('url', route('beranda.artikel', 'juara-1-osn-ipa-tingkat-kabupaten'));
+
+        $artikel = WebArtikel::find($response->json('id'));
+        $this->assertNotNull($artikel);
+        $this->assertSame('prestasi', $artikel->tipe);
+        $this->assertTrue($artikel->is_published);
+        $this->assertStringEndsWith('.jpg', $artikel->thumbnail);
+        $this->assertLessThan(1024 * 1024, Storage::disk('public')->size($artikel->thumbnail));
+    }
+
+    public function test_index_posts_supports_filtering_search_and_pagination(): void
+    {
+        WebArtikel::create([
+            'judul'        => 'Berita Lomba Pramuka',
+            'tipe'         => 'berita',
+            'konten'       => '<p>Isi lomba pramuka.</p>',
+            'is_published' => true,
+            'published_at' => now()->subMinutes(10),
+        ]);
+        WebArtikel::create([
+            'judul'        => 'Juara Olimpiade Matematika',
+            'tipe'         => 'prestasi',
+            'konten'       => '<p>Juara 1 kabupaten.</p>',
+            'is_published' => true,
+            'published_at' => now()->subMinutes(5),
+        ]);
+        WebGaleri::create([
+            'judul'      => 'Foto Upacara',
+            'keterangan' => 'Dokumentasi upacara Senin.',
+            'foto_path'  => 'web-galeri/upacara.jpg',
+            'urutan'     => 0,
+        ]);
+
+        // Tanpa filter -> semua (3 item)
+        $this->withToken($this->token)
+            ->getJson('/api/posts?per_page=2&page=1')
+            ->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('meta.total', 3)
+            ->assertJsonPath('meta.last_page', 2);
+
+        // Filter type=prestasi
+        $this->withToken($this->token)
+            ->getJson('/api/posts?type=prestasi')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.title', 'Juara Olimpiade Matematika');
+
+        // Search
+        $this->withToken($this->token)
+            ->getJson('/api/posts?search=Pramuka')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.type', 'berita');
+
+        // Filter type invalid -> 422
+        $this->withToken($this->token)
+            ->getJson('/api/posts?type=salah')
+            ->assertStatus(422);
+    }
+
+    public function test_show_update_and_delete_artikel_and_galeri(): void
+    {
+        $artikelRes = $this->withToken($this->token)
+            ->post('/api/posts', [
+                'type'    => 'berita',
+                'title'   => 'Judul Awal Typo',
+                'content' => 'Isi awal berita.',
+                'image'   => UploadedFile::fake()->image('awal.png', 1200, 900),
+            ], ['Accept' => 'application/json'])
+            ->assertCreated();
+
+        $artikelId = $artikelRes->json('id');
+        $oldThumb = WebArtikel::find($artikelId)->thumbnail;
+
+        // Show detail
+        $this->withToken($this->token)
+            ->getJson("/api/posts/{$artikelId}")
+            ->assertOk()
+            ->assertJsonPath('data.id', $artikelId)
+            ->assertJsonPath('data.title', 'Judul Awal Typo');
+
+        // Edit via PATCH JSON
+        $this->withToken($this->token)
+            ->patchJson("/api/posts/{$artikelId}", [
+                'title'   => 'Judul Sudah Diperbaiki',
+                'content' => 'Konten revisi terbaru.',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('title', 'Judul Sudah Diperbaiki');
+
+        // Ganti gambar via POST multipart -> file lama terhapus, baru < 1 MB
+        $this->withToken($this->token)
+            ->post("/api/posts/{$artikelId}", [
+                'image' => UploadedFile::fake()->image('pengganti.png', 1600, 1200),
+            ], ['Accept' => 'application/json'])
+            ->assertOk();
+
+        $updatedArtikel = WebArtikel::find($artikelId);
+        $this->assertNotSame($oldThumb, $updatedArtikel->thumbnail);
+        $this->assertFalse(Storage::disk('public')->exists($oldThumb));
+        $this->assertTrue(Storage::disk('public')->exists($updatedArtikel->thumbnail));
+        $this->assertLessThan(1024 * 1024, Storage::disk('public')->size($updatedArtikel->thumbnail));
+
+        // Guard lintas tabel (artikel tidak boleh diubah jadi galeri)
+        $this->withToken($this->token)
+            ->patchJson("/api/posts/{$artikelId}", ['type' => 'galeri'])
+            ->assertStatus(422);
+
+        // Delete (soft-delete)
+        $this->withToken($this->token)
+            ->deleteJson("/api/posts/{$artikelId}")
+            ->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('id', $artikelId);
+
+        $this->assertSoftDeleted('web_artikels', ['id' => $artikelId]);
+
+        $this->withToken($this->token)
+            ->getJson("/api/posts/{$artikelId}")
+            ->assertStatus(404);
+
+        // Galeri edit + delete
+        $galeriRes = $this->withToken($this->token)
+            ->post('/api/posts', [
+                'type'    => 'galeri',
+                'title'   => 'Galeri Awal',
+                'caption' => 'Caption awal',
+                'image'   => UploadedFile::fake()->image('gal1.png', 1600, 1200),
+            ], ['Accept' => 'application/json'])
+            ->assertCreated();
+
+        $galeriId = $galeriRes->json('id');
+
+        $this->withToken($this->token)
+            ->putJson("/api/posts/{$galeriId}", [
+                'title'   => 'Galeri Revisi',
+                'caption' => 'Caption revisi',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.title', 'Galeri Revisi')
+            ->assertJsonPath('data.caption', 'Caption revisi');
+
+        $this->withToken($this->token)
+            ->deleteJson("/api/posts/{$galeriId}")
+            ->assertOk()
+            ->assertJsonPath('type', 'galeri');
+
+        $this->assertSoftDeleted('web_galeris', ['id' => $galeriId]);
+    }
 }
 

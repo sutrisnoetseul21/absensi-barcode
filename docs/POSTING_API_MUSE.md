@@ -1,6 +1,6 @@
 # Panduan Integrasi Posting API — SMPN 3 Kedungreja (untuk Muse)
 
-Dokumen ini menjelaskan cara mengirim postingan otomatis (**berita**, **pengumuman**, dan **galeri**) dari layanan eksternal (Muse) ke website `https://smpn3kedungreja.sch.id`.
+Dokumen ini menjelaskan cara mengirim serta mengelola postingan otomatis (**berita**, **pengumuman**, **prestasi**, dan **galeri**) serta profil beranda dari layanan eksternal (Muse) ke website `https://smpn3kedungreja.sch.id`.
 
 > **Catatan Keamanan:** Dokumen ini sengaja tidak mencantumkan token asli. Token hanya disimpan di file `.env` server dan dikirim melalui saluran aman terpisah.
 
@@ -16,7 +16,7 @@ Dokumen ini menjelaskan cara mengirim postingan otomatis (**berita**, **pengumum
 | **Accept Header** | `Accept: application/json` |
 | **Rate Limit** | Maksimal **30 request / menit** per IP |
 | **Status Publikasi** | Langsung **published** (`is_published = true`, `published_at = now()`) |
-| **Slug** | Dibuat otomatis & unik dari `title` (untuk `berita` dan `pengumuman`) |
+| **Slug** | Dibuat otomatis & unik dari `title` (untuk `berita`, `pengumuman`, dan `prestasi`) |
 
 ---
 
@@ -25,7 +25,11 @@ Dokumen ini menjelaskan cara mengirim postingan otomatis (**berita**, **pengumum
 | Method | Endpoint | Fungsi |
 | :--- | :--- | :--- |
 | `GET` | `/api/posts/ping` | Cek konektivitas dan validitas Bearer token |
-| `POST` | `/api/posts` | Membuat postingan baru (`berita`, `pengumuman`, atau `galeri`) |
+| `GET` | `/api/posts` | Daftar postingan (filter `type`, `search`, `per_page`, `page`) |
+| `GET` | `/api/posts/{id}` | Detail satu postingan berdasarkan UUID |
+| `POST` | `/api/posts` | Membuat postingan baru (`berita`, `pengumuman`, `prestasi`, atau `galeri`) |
+| `PUT` / `PATCH` / `POST` | `/api/posts/{id}` | Mengedit postingan (judul, konten/caption, gambar, atau status publikasi) |
+| `DELETE` | `/api/posts/{id}` | Menghapus (soft-delete) satu postingan berdasarkan UUID |
 | `GET` | `/api/profil` | Membaca profil sekolah & pengaturan beranda (kepala sekolah, sambutan, profil singkat, visi, misi, tujuan, sosmed, banner) |
 | `PUT` | `/api/profil/visi-misi` | Mengubah `visi`, `misi` (array), dan `tujuan` (array, opsional) |
 | `PATCH` / `POST` | `/api/profil/pengaturan` | Pembaruan parsial pengaturan beranda & `nama_kepala_sekolah` (JSON atau `multipart/form-data` untuk upload gambar) |
@@ -38,7 +42,7 @@ Dokumen ini menjelaskan cara mengirim postingan otomatis (**berita**, **pengumum
 - **Batas ukuran upload:** maksimal **10 MB** per gambar.
 - **Jumlah gambar galeri:** maksimal **20 gambar** dalam satu request.
 - **Kompresi otomatis di server:**
-  - `berita` / `pengumuman`: lebar maksimal **800 px** (folder `storage/web-artikel/`).
+  - `berita` / `pengumuman` / `prestasi`: lebar maksimal **800 px** (folder `storage/web-artikel/`).
   - `galeri`: lebar maksimal **1200 px** (folder `storage/web-galeri/`).
   - Pengaturan profil (`hero_image` maks 1920 px, `foto_kepsek` maks 600 px, `struktur_organisasi` maks 1600 px) di folder `storage/web-profil/`.
   - Semua gambar dikonversi ke **JPEG** mulai kualitas **80**. Jika hasil masih >= 1 MB, kualitas diturunkan bertahap (**70 → 60 → 50**); jika di kualitas 50 masih >= 1 MB, dimensi dikecilkan bertahap hingga ukuran akhir **di bawah 1 MB**.
@@ -69,9 +73,12 @@ Menyimpan ke tabel `web_artikels` dengan `tipe = pengumuman`.
 | `image` | Tidak | file | Gambar/poster pengumuman (maks 10 MB) |
 | `meta_description` | Tidak | string | Ringkasan SEO maks 160 karakter (opsional) |
 
-> **Catatan URL Pengumuman:** Di website `smpn3kedungreja.sch.id`, daftar pengumuman tampil di `/pengumuman`, sedangkan halaman detail berita maupun pengumuman sama-sama menggunakan pola `/berita/{slug}`. URL yang dikembalikan API pada field `url` dapat langsung dibuka di browser.
+> **Catatan URL Pengumuman & Prestasi:** Di website `smpn3kedungreja.sch.id`, daftar pengumuman tampil di `/pengumuman` dan daftar prestasi di `/prestasi`, sedangkan halaman detail berita, pengumuman, maupun prestasi sama-sama menggunakan pola `/berita/{slug}`. URL yang dikembalikan API pada field `url` dapat langsung dibuka di browser.
 
-### C. `type = galeri`
+### C. `type = prestasi`
+Menyimpan ke tabel `web_artikels` dengan `tipe = prestasi`. Field sama dengan `berita` (`title`, `content` atau `caption`, `image` opsional, `meta_description` opsional).
+
+### D. `type = galeri`
 Menyimpan ke tabel `web_galeris` (1 gambar = 1 baris foto galeri).
 
 | Field | Wajib? | Tipe | Keterangan |
@@ -136,6 +143,44 @@ curl -X POST "https://smpn3kedungreja.sch.id/api/posts" \
   -F "images[]=@/path/to/foto1.jpg" \
   -F "images[]=@/path/to/foto2.jpg" \
   -F "images[]=@/path/to/foto3.jpg"
+```
+
+### 6) Kirim Prestasi (`POST /api/posts`)
+```bash
+curl -X POST "https://smpn3kedungreja.sch.id/api/posts" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  -H "Accept: application/json" \
+  -F "type=prestasi" \
+  -F "title=Juara 1 Lomba OSN IPA Tingkat Kabupaten" \
+  -F "content=Selamat kepada ananda atas diraihnya Juara 1 OSN IPA tingkat kabupaten tahun 2026." \
+  -F "image=@/path/to/piala-osn.jpg"
+```
+
+### 7) Lihat Daftar, Edit & Hapus Postingan (`GET`, `PUT`/`PATCH`/`POST`, `DELETE`)
+```bash
+# Daftar postingan (filter opsional: ?type=berita|pengumuman|prestasi|galeri&search=...&per_page=15&page=1)
+curl -X GET "https://smpn3kedungreja.sch.id/api/posts?type=berita&per_page=10" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  -H "Accept: application/json"
+
+# Edit teks/judul lewat PATCH JSON
+curl -X PATCH "https://smpn3kedungreja.sch.id/api/posts/{id}" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"title": "Judul Revisi Terbaru", "content": "Isi artikel yang sudah diperbaiki."}'
+
+# Edit + ganti gambar (pakai POST multipart ke /api/posts/{id})
+curl -X POST "https://smpn3kedungreja.sch.id/api/posts/{id}" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  -H "Accept: application/json" \
+  -F "title=Judul Revisi dengan Foto Baru" \
+  -F "image=@/path/to/foto-baru.jpg"
+
+# Hapus postingan (soft-delete)
+curl -X DELETE "https://smpn3kedungreja.sch.id/api/posts/{id}" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  -H "Accept: application/json"
 ```
 
 ---

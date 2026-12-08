@@ -19,7 +19,7 @@ class StoreExternalPostRequest extends FormRequest
         $type = $this->input('type');
 
         $rules = [
-            'type'             => ['required', 'string', 'in:berita,pengumuman,galeri'],
+            'type'             => ['required', 'string', 'in:berita,pengumuman,prestasi,galeri'],
             'title'            => ['required', 'string', 'max:255'],
             'content'          => ['nullable', 'string'],
             'caption'          => ['nullable', 'string'],
@@ -49,8 +49,8 @@ class StoreExternalPostRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'type.required'   => 'Field type wajib diisi (berita, pengumuman, atau galeri).',
-            'type.in'         => 'Nilai type tidak valid. Pilihan yang tersedia: berita, pengumuman, galeri.',
+            'type.required'   => 'Field type wajib diisi (berita, pengumuman, prestasi, atau galeri).',
+            'type.in'         => 'Nilai type tidak valid. Pilihan yang tersedia: berita, pengumuman, prestasi, galeri.',
             'title.required'  => 'Field title wajib diisi.',
             'title.max'       => 'Field title maksimal 255 karakter.',
             'image.image'     => 'File image harus berupa gambar yang valid.',
@@ -71,7 +71,7 @@ class StoreExternalPostRequest extends FormRequest
             function (Validator $validator): void {
                 $type = $this->input('type');
 
-                if (in_array($type, ['berita', 'pengumuman'], true)) {
+                if (in_array($type, ['berita', 'pengumuman', 'prestasi'], true)) {
                     $body = trim((string) ($this->input('content') ?? $this->input('caption') ?? ''));
                     if ($body === '') {
                         $validator->errors()->add(

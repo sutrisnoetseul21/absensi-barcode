@@ -252,12 +252,16 @@ Route::prefix('v1')->group(function () {
     });
 });
 
-// External Posting API (Muse Auto-Post: berita, pengumuman, galeri)
+// External Posting API (Muse Auto-Post: berita, pengumuman, prestasi, galeri — Tahap 0 & Tahap 2)
 Route::prefix('posts')
     ->middleware(['auth.posting-api', 'throttle:30,1'])
     ->group(function () {
         Route::get('/ping', [PostingApiController::class, 'ping'])->name('api.posts.ping');
+        Route::get('/', [PostingApiController::class, 'index'])->name('api.posts.index');
         Route::post('/', [PostingApiController::class, 'store'])->name('api.posts.store');
+        Route::get('/{id}', [PostingApiController::class, 'show'])->name('api.posts.show');
+        Route::match(['put', 'patch', 'post'], '/{id}', [PostingApiController::class, 'update'])->name('api.posts.update');
+        Route::delete('/{id}', [PostingApiController::class, 'destroy'])->name('api.posts.destroy');
     });
 
 // External Profil & Pengaturan Web API (Tahap 1 — Muse)
