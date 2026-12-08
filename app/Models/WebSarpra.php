@@ -19,8 +19,8 @@ class WebSarpra extends Model
         parent::boot();
 
         static::saved(function ($sarpra) {
-            if ($sarpra->wasChanged('foto') && $sarpra->foto) {
-                $sarpra->resizeImage('public', 'foto', 800); // max 800px
+            if (($sarpra->wasRecentlyCreated || $sarpra->wasChanged('foto')) && $sarpra->foto) {
+                $sarpra->resizeImage('public', 'foto', 800, forceJpeg: true, quality: 80); // max 800px, JPEG < 1MB
             }
         });
     }

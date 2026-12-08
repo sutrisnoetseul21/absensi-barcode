@@ -33,6 +33,10 @@ Dokumen ini menjelaskan cara mengirim serta mengelola postingan otomatis (**beri
 | `GET` | `/api/profil` | Membaca profil sekolah & pengaturan beranda (kepala sekolah, sambutan, profil singkat, visi, misi, tujuan, sosmed, banner) |
 | `PUT` | `/api/profil/visi-misi` | Mengubah `visi`, `misi` (array), dan `tujuan` (array, opsional) |
 | `PATCH` / `POST` | `/api/profil/pengaturan` | Pembaruan parsial pengaturan beranda & `nama_kepala_sekolah` (JSON atau `multipart/form-data` untuk upload gambar) |
+| `GET/POST/PUT/PATCH/DELETE` | `/api/web/sarpras` (+ `/{id}`) | CRUD sarana & prasarana sekolah (mendukung upload `foto` < 1 MB) |
+| `GET/POST/PUT/PATCH/DELETE` | `/api/web/pilar-keunggulan` (+ `/{id}`) | CRUD pilar keunggulan beranda (`color_theme`, `icon`, `is_active`) |
+| `GET/POST/PUT/PATCH/DELETE` | `/api/web/statistik` (+ `/{id}`) | CRUD kartu angka statistik beranda (`value`, `label`, `icon`, `order`) |
+| `GET/POST/PUT/PATCH/DELETE` | `/api/web/akses-cepat` (+ `/{id}`) | CRUD tombol/kartu akses cepat (`title`, `url`, `color_class`, `is_active`) |
 
 ---
 
@@ -45,6 +49,7 @@ Dokumen ini menjelaskan cara mengirim serta mengelola postingan otomatis (**beri
   - `berita` / `pengumuman` / `prestasi`: lebar maksimal **800 px** (folder `storage/web-artikel/`).
   - `galeri`: lebar maksimal **1200 px** (folder `storage/web-galeri/`).
   - Pengaturan profil (`hero_image` maks 1920 px, `foto_kepsek` maks 600 px, `struktur_organisasi` maks 1600 px) di folder `storage/web-profil/`.
+  - `sarpras`: lebar maksimal **800 px** (folder `storage/web-sarpras/`).
   - Semua gambar dikonversi ke **JPEG** mulai kualitas **80**. Jika hasil masih >= 1 MB, kualitas diturunkan bertahap (**70 → 60 → 50**); jika di kualitas 50 masih >= 1 MB, dimensi dikecilkan bertahap hingga ukuran akhir **di bawah 1 MB**.
 
 ---
@@ -392,7 +397,74 @@ curl -X POST "https://smpn3kedungreja.sch.id/api/profil/pengaturan" \
 
 ---
 
-## 8. Cara Membuat & Mengganti Token (untuk Admin Server)
+## 8. API Komponen Beranda Dinamis (Tahap 3)
+
+Semua endpoint di bawah prefix `/api/web` memakai header `Authorization: Bearer <POSTING_API_TOKEN>`, `Accept: application/json`, dan rate limit `30 request / menit`.
+
+### A. Sarana Prasarana (`/api/web/sarpras`)
+- `GET /api/web/sarpras` *(opsional `?search=`)*
+- `POST /api/web/sarpras` *(JSON atau `multipart/form-data` jika kirim `foto`)*
+- `GET /api/web/sarpras/{id}` *(UUID)*
+- `PUT` / `PATCH` / `POST /api/web/sarpras/{id}` *(gunakan `POST` multipart jika mengganti `foto`)*
+- `DELETE /api/web/sarpras/{id}` *(soft-delete)*
+
+**Field:** `nama_fasilitas` (**wajib**), `deskripsi` (*opsional*, maks 255), `icon` (*opsional*, default `fas fa-check-circle`), `color` (*opsional*, default `text-slate-500`), `urutan` (*opsional*, integer >= 0), `foto` (*opsional*, gambar maks 10 MB, otomatis dikompres `< 1 MB`).
+
+```bash
+curl -X POST "https://smpn3kedungreja.sch.id/api/web/sarpras" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  -H "Accept: application/json" \
+  -F "nama_fasilitas=Laboratorium Komputer" \
+  -F "deskripsi=Dilengkapi 32 unit PC dan jaringan internet berkecepatan tinggi." \
+  -F "icon=fas fa-desktop" \
+  -F "foto=@/path/to/lab-komputer.jpg"
+```
+
+### B. Pilar Keunggulan (`/api/web/pilar-keunggulan`)
+- `GET /api/web/pilar-keunggulan` *(opsional `?active_only=1&search=`)*
+- `POST /api/web/pilar-keunggulan`
+- `GET /api/web/pilar-keunggulan/{id}` *(UUID)*
+- `PUT` / `PATCH /api/web/pilar-keunggulan/{id}`
+- `DELETE /api/web/pilar-keunggulan/{id}`
+
+**Field:** `title` (**wajib**), `tag` (*opsional*), `desc` (*opsional*, maks 1000), `icon` (*opsional*, default `fas fa-star`), `color_theme` (`blue`, `emerald`, `amber`, `teal`, `purple`, `rose`, `indigo`, default `blue`), `link` (*opsional* URL), `urutan` (integer >= 0), `is_active` (boolean, default `true`).
+
+```bash
+curl -X POST "https://smpn3kedungreja.sch.id/api/web/pilar-keunggulan" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "title": "Sekolah Adiwiyata",
+    "tag": "Lingkungan",
+    "desc": "Membudayakan sekolah hijau, bersih, dan peduli lingkungan.",
+    "icon": "fas fa-leaf",
+    "color_theme": "emerald",
+    "is_active": true
+  }'
+```
+
+### C. Statistik Beranda (`/api/web/statistik`)
+- `GET /api/web/statistik` *(opsional `?search=`)*
+- `POST /api/web/statistik`
+- `GET /api/web/statistik/{id}` *(ID integer)*
+- `PUT` / `PATCH /api/web/statistik/{id}`
+- `DELETE /api/web/statistik/{id}`
+
+**Field:** `value` (**wajib**, misal `"850+"` atau `"A"`), `label` (**wajib**, misal `"Siswa Aktif"`), `icon` (*opsional*, default `fas fa-chart-bar`), `order` (integer >= 0).
+
+### D. Akses Cepat (`/api/web/akses-cepat`)
+- `GET /api/web/akses-cepat` *(opsional `?active_only=1&search=`)*
+- `POST /api/web/akses-cepat`
+- `GET /api/web/akses-cepat/{id}` *(ID integer)*
+- `PUT` / `PATCH /api/web/akses-cepat/{id}`
+- `DELETE /api/web/akses-cepat/{id}`
+
+**Field:** `title` (**wajib**), `url` (**wajib**, URL valid), `description` (*opsional*, maks 500), `icon` (*opsional*, default `fas fa-link`), `color_class` (*opsional*, default `bg-blue-500`), `is_active` (boolean, default `true`), `order` (integer >= 0).
+
+---
+
+## 9. Cara Membuat & Mengganti Token (untuk Admin Server)
 
 1. **Generate token acak 64 karakter hex** di terminal server (atau komputer lokal):
    ```bash

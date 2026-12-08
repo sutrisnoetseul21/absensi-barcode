@@ -32,6 +32,7 @@ use App\Http\Controllers\Api\Mobile\Siswa\SiswaKartuController;
 use App\Http\Controllers\Api\Mobile\Siswa\SiswaProfilController;
 use App\Http\Controllers\Api\PostingApiController;
 use App\Http\Controllers\Api\ProfilApiController;
+use App\Http\Controllers\Api\WebComponentApiController;
 
 /*
 |--------------------------------------------------------------------------
@@ -271,5 +272,38 @@ Route::prefix('profil')
         Route::get('/', [ProfilApiController::class, 'show'])->name('api.profil.show');
         Route::put('/visi-misi', [ProfilApiController::class, 'updateVisiMisi'])->name('api.profil.visi-misi.update');
         Route::match(['patch', 'post'], '/pengaturan', [ProfilApiController::class, 'updatePengaturan'])->name('api.profil.pengaturan.update');
+    });
+
+// External Web Beranda Dinamis API (Tahap 3 — Muse)
+Route::prefix('web')
+    ->middleware(['auth.posting-api', 'throttle:30,1'])
+    ->group(function () {
+        // Sarana Prasarana (WebSarpra)
+        Route::get('/sarpras', [WebComponentApiController::class, 'indexSarpras'])->name('api.web.sarpras.index');
+        Route::post('/sarpras', [WebComponentApiController::class, 'storeSarpras'])->name('api.web.sarpras.store');
+        Route::get('/sarpras/{id}', [WebComponentApiController::class, 'showSarpras'])->name('api.web.sarpras.show');
+        Route::match(['put', 'patch', 'post'], '/sarpras/{id}', [WebComponentApiController::class, 'updateSarpras'])->name('api.web.sarpras.update');
+        Route::delete('/sarpras/{id}', [WebComponentApiController::class, 'destroySarpras'])->name('api.web.sarpras.destroy');
+
+        // Pilar Keunggulan (WebPillar)
+        Route::get('/pilar-keunggulan', [WebComponentApiController::class, 'indexPilar'])->name('api.web.pilar.index');
+        Route::post('/pilar-keunggulan', [WebComponentApiController::class, 'storePilar'])->name('api.web.pilar.store');
+        Route::get('/pilar-keunggulan/{id}', [WebComponentApiController::class, 'showPilar'])->name('api.web.pilar.show');
+        Route::match(['put', 'patch'], '/pilar-keunggulan/{id}', [WebComponentApiController::class, 'updatePilar'])->name('api.web.pilar.update');
+        Route::delete('/pilar-keunggulan/{id}', [WebComponentApiController::class, 'destroyPilar'])->name('api.web.pilar.destroy');
+
+        // Statistik Beranda (WebStatistic)
+        Route::get('/statistik', [WebComponentApiController::class, 'indexStatistik'])->name('api.web.statistik.index');
+        Route::post('/statistik', [WebComponentApiController::class, 'storeStatistik'])->name('api.web.statistik.store');
+        Route::get('/statistik/{id}', [WebComponentApiController::class, 'showStatistik'])->name('api.web.statistik.show');
+        Route::match(['put', 'patch'], '/statistik/{id}', [WebComponentApiController::class, 'updateStatistik'])->name('api.web.statistik.update');
+        Route::delete('/statistik/{id}', [WebComponentApiController::class, 'destroyStatistik'])->name('api.web.statistik.destroy');
+
+        // Akses Cepat (WebQuickLink)
+        Route::get('/akses-cepat', [WebComponentApiController::class, 'indexAksesCepat'])->name('api.web.akses-cepat.index');
+        Route::post('/akses-cepat', [WebComponentApiController::class, 'storeAksesCepat'])->name('api.web.akses-cepat.store');
+        Route::get('/akses-cepat/{id}', [WebComponentApiController::class, 'showAksesCepat'])->name('api.web.akses-cepat.show');
+        Route::match(['put', 'patch'], '/akses-cepat/{id}', [WebComponentApiController::class, 'updateAksesCepat'])->name('api.web.akses-cepat.update');
+        Route::delete('/akses-cepat/{id}', [WebComponentApiController::class, 'destroyAksesCepat'])->name('api.web.akses-cepat.destroy');
     });
 
