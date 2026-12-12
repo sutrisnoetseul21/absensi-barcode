@@ -61,6 +61,21 @@
                     <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Running Text Pengumuman</label>
                     <textarea wire:model="running_text" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-violet-400 outline-none resize-none" placeholder="Teks pengumuman berjalan di beranda..."></textarea>
                     @error('running_text') <span class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">Durasi Running Text Web/Desktop (detik)</label>
+                            <input type="number" min="5" max="180" wire:model="running_text_speed" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-violet-400 outline-none">
+                            <p class="text-[11px] text-slate-400 mt-1">5–180 detik (makin besar makin pelan, default 20).</p>
+                            @error('running_text_speed') <span class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">Durasi Running Text Mode HP (detik)</label>
+                            <input type="number" min="5" max="180" wire:model="running_text_speed_mobile" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-violet-400 outline-none">
+                            <p class="text-[11px] text-slate-400 mt-1">Khusus layar HP &lt; 768px (5–180 detik, default 30).</p>
+                            @error('running_text_speed_mobile') <span class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
+                        </div>
+                    </div>
                 </div>
 
                 {{-- Foto & Kutipan Kepsek --}}

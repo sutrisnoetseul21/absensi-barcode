@@ -12,6 +12,8 @@ class Pengaturan extends Component
     use WithFileUploads;
 
     public string $running_text = '';
+    public int $running_text_speed = 20;
+    public int $running_text_speed_mobile = 30;
     public string $profil_singkat = '';
     public string $visi = '';
     public string $misi = '';
@@ -36,8 +38,10 @@ class Pengaturan extends Component
     protected function rules(): array
     {
         return [
-            'running_text'             => 'nullable|string|max:65535',
-            'profil_singkat'           => 'nullable|string|max:65535',
+            'running_text'              => 'nullable|string|max:65535',
+            'running_text_speed'        => 'required|integer|min:5|max:180',
+            'running_text_speed_mobile' => 'required|integer|min:5|max:180',
+            'profil_singkat'            => 'nullable|string|max:65535',
             'visi'                     => 'nullable|string|max:65535',
             'misi'                     => 'nullable|string|max:65535',
             'tujuan'                   => 'nullable|string|max:65535',
@@ -59,6 +63,8 @@ class Pengaturan extends Component
     {
         $setting = WebSetting::instance();
         $this->running_text                 = $setting->running_text ?? '';
+        $this->running_text_speed           = (int) ($setting->running_text_speed ?? 20);
+        $this->running_text_speed_mobile    = (int) ($setting->running_text_speed_mobile ?? 30);
         $this->profil_singkat               = $setting->profil_singkat ?? '';
         $this->visi                         = $setting->visi ?? '';
         $this->misi                         = $setting->misi ?? '';
@@ -83,8 +89,10 @@ class Pengaturan extends Component
         $setting = WebSetting::instance();
 
         $data = [
-            'running_text'             => $this->running_text ?: null,
-            'profil_singkat'           => $this->profil_singkat ?: null,
+            'running_text'              => $this->running_text ?: null,
+            'running_text_speed'        => $this->running_text_speed,
+            'running_text_speed_mobile' => $this->running_text_speed_mobile,
+            'profil_singkat'            => $this->profil_singkat ?: null,
             'visi'                     => $this->visi ?: null,
             'misi'                     => $this->misi ?: null,
             'tujuan'                   => $this->tujuan ?: null,

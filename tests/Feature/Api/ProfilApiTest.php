@@ -216,5 +216,45 @@ class ProfilApiTest extends TestCase
         $this->assertLessThan(1024 * 1024, Storage::disk('public')->size($setting->hero_image));
         $this->assertLessThan(1024 * 1024, Storage::disk('public')->size($setting->foto_kepsek));
     }
+
+    public function test_running_text_speed_desktop_and_mobile_via_api_and_homepage_render(): void
+    {
+        PengaturanSekolah::create([
+            'school_name'    => 'SMP Negeri 3 Kedungreja',
+            'principal_name' => 'Anni Sulistyawati, S.Pd., M.Pd.',
+        ]);
+
+        // Out of range -> 422
+        $this->withToken($this->token)
+            ->patchJson('/api/profil/pengaturan', [
+                'running_text_speed'        => 2,
+                'running_text_speed_mobile' => 999,
+            ])
+            ->assertStatus(422)
+            ->assertJsonStructure(['errors' => ['running_text_speed', 'running_text_speed_mobile']]);
+
+        // Valid update
+        $this->withToken($this->token)
+            ->patchJson('/api/profil/pengaturan', [
+                'running_text'              => 'Informasi penting sekolah.',
+                'running_text_speed'        => 28,
+                'running_text_speed_mobile' => 45,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.running_text_speed', 28)
+            ->assertJsonPath('data.running_text_speed_mobile', 45);
+
+        // Verify GET /api/profil returns both speeds
+        $this->withToken($this->token)
+            ->getJson('/api/profil')
+            ->assertOk()
+            ->assertJsonPath('data.running_text_speed', 28)
+            ->assertJsonPath('data.running_text_speed_mobile', 45);
+
+        // Verify beranda renders separate CSS variables for mobile and desktop
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('--marquee-speed-mobile: 45s; --marquee-speed-desktop: 28s;', false);
+    }
 }
 

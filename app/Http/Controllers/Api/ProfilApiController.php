@@ -95,6 +95,16 @@ class ProfilApiController extends Controller
                 $webData['stat_tenaga_kependidikan'] = ($val === null || $val === '') ? 0 : (int) $val;
             }
 
+            if ($request->exists('running_text_speed')) {
+                $val = $request->input('running_text_speed');
+                $webData['running_text_speed'] = ($val === null || $val === '') ? 20 : (int) $val;
+            }
+
+            if ($request->exists('running_text_speed_mobile')) {
+                $val = $request->input('running_text_speed_mobile');
+                $webData['running_text_speed_mobile'] = ($val === null || $val === '') ? 30 : (int) $val;
+            }
+
             // Sambutan kepala sekolah (mendukung alias 'sambutan' atau 'sambutan_kepsek')
             if ($request->exists('sambutan_kepsek') || $request->exists('sambutan')) {
                 $rawSambutan = $request->exists('sambutan_kepsek')
@@ -203,8 +213,10 @@ class ProfilApiController extends Controller
             'visi'                     => $this->htmlToPlainText($setting->visi),
             'misi'                     => $this->parseListItems($setting->misi),
             'tujuan'                   => $this->parseListItems($setting->tujuan),
-            'running_text'             => $setting->running_text,
-            'link_youtube'             => $setting->link_youtube,
+            'running_text'              => $setting->running_text,
+            'running_text_speed'        => (int) ($setting->running_text_speed ?? 20),
+            'running_text_speed_mobile' => (int) ($setting->running_text_speed_mobile ?? 30),
+            'link_youtube'              => $setting->link_youtube,
             'link_tiktok'              => $setting->link_tiktok,
             'link_ig'                  => $setting->link_ig,
             'link_fb'                  => $setting->link_fb,

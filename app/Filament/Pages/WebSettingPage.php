@@ -55,6 +55,20 @@ class WebSettingPage extends Page implements HasForms
                                     ->placeholder('Teks berjalan yang tampil di bawah navbar beranda...')
                                     ->maxLength(65535)
                                     ->columnSpanFull(),
+                                Forms\Components\TextInput::make('running_text_speed')
+                                    ->label('Durasi Running Text Web/Desktop (detik)')
+                                    ->numeric()
+                                    ->minValue(5)
+                                    ->maxValue(180)
+                                    ->default(20)
+                                    ->helperText('Makin besar angkanya, makin pelan jalannya (5–180 detik).'),
+                                Forms\Components\TextInput::make('running_text_speed_mobile')
+                                    ->label('Durasi Running Text Mode HP (detik)')
+                                    ->numeric()
+                                    ->minValue(5)
+                                    ->maxValue(180)
+                                    ->default(30)
+                                    ->helperText('Khusus layar HP (< 768px). Default 30 detik agar nyaman dibaca.'),
                                 Forms\Components\FileUpload::make('foto_kepsek')
                                     ->label('Foto Kepala Sekolah')
                                     ->image()

@@ -308,6 +308,8 @@ curl -X GET "https://smpn3kedungreja.sch.id/api/profil" \
       "Meningkatkan prestasi akademik dan nonakademik."
     ],
     "running_text": "Penerimaan Murid Baru Tahun Ajaran 2026/2027 telah dibuka.",
+    "running_text_speed": 20,
+    "running_text_speed_mobile": 30,
     "link_youtube": "https://youtube.com/@...",
     "link_tiktok": null,
     "link_ig": "https://instagram.com/...",
@@ -373,6 +375,8 @@ Hanya field yang dikirim yang akan diubah (field lain tidak ikut berubah).
 - `profil_singkat` (string)
 - `visi` (string), `misi` (array of string), `tujuan` (array of string)
 - `running_text` (string)
+- `running_text_speed` (integer `5`–`180` detik, kecepatan running text di tampilan web/desktop; makin besar angkanya makin pelan, default `20`)
+- `running_text_speed_mobile` (integer `5`–`180` detik, kecepatan running text khusus layar HP `< 768px`; makin besar angkanya makin pelan, default `30`)
 - `link_youtube`, `link_tiktok`, `link_ig`, `link_fb` (URL valid)
 - `stat_tenaga_kependidikan` (integer >= 0)
 - `posisi_foto_kepsek` (string, contoh `top`, `center`, `bottom`, atau persentase `25%`)
@@ -386,7 +390,9 @@ curl -X PATCH "https://smpn3kedungreja.sch.id/api/profil/pengaturan" \
   -H "Accept: application/json" \
   -d '{
     "nama_kepala_sekolah": "Anni Sulistyawati, S.Pd., M.Pd.",
-    "running_text": "Selamat datang di Portal Resmi SMP Negeri 3 Kedungreja."
+    "running_text": "Selamat datang di Portal Resmi SMP Negeri 3 Kedungreja.",
+    "running_text_speed": 25,
+    "running_text_speed_mobile": 40
   }'
 ```
 
