@@ -170,9 +170,9 @@
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
                         Cetak Kartu Semua
                     </button>
-                    <button wire:click="cetakBiodataSemua" class="flex items-center gap-2 bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-xl font-bold text-sm shadow-sm transition-all ml-2">
+                    <button wire:click="openCetakBiodataModal" class="flex items-center gap-2 bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-xl font-bold text-sm shadow-sm transition-all ml-2">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
-                        Cetak Biodata Kelas
+                        Cetak Biodata Raport
                     </button>
                 </div>
             </div>
@@ -257,9 +257,9 @@
                                             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
                                             Kartu
                                         </button>
-                                        <button wire:click="cetakBiodata('{{ $student->id }}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 rounded-lg text-[10px] sm:text-xs font-bold transition-colors" title="Cetak Biodata">
+                                        <button wire:click="openCetakBiodataModal('{{ $student->id }}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 rounded-lg text-[10px] sm:text-xs font-bold transition-colors" title="Cetak Biodata Raport">
                                             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
-                                            Biodata
+                                            Biodata Raport
                                         </button>
                                     </div>
                                 </td>
@@ -787,6 +787,104 @@
                             <span wire:loading wire:target="saveNewPassword">Menyimpan...</span>
                         </button>
                         <button type="button" wire:click="closeChangePasswordModal" class="mt-3 w-full inline-flex justify-center rounded-xl border border-slate-300 shadow-sm px-4 py-2 bg-white text-base font-bold text-slate-700 hover:bg-slate-50 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm transition-all">
+                            Batal
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    @endif
+
+    <!-- Modal Cetak Biodata Raport (Override Sementara Tanpa Ubah DB) -->
+    @if($showCetakBiodataModal)
+    <div class="fixed inset-0 z-[9999] overflow-y-auto" aria-labelledby="cetak-biodata-modal-title" role="dialog" aria-modal="true">
+        <div class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center">
+            <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" aria-hidden="true" wire:click="closeCetakBiodataModal"></div>
+            <div class="relative bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all my-8 max-w-lg w-full border border-slate-200 z-10">
+                <form wire:submit.prevent="prosesCetakBiodata">
+                    <div class="bg-white px-5 pt-5 pb-4 sm:p-6">
+                        <div class="sm:flex sm:items-start mb-4 border-b border-slate-100 pb-4">
+                            <div class="mx-auto flex-shrink-0 flex items-center justify-center h-11 w-11 rounded-full bg-blue-50 text-blue-600 sm:mx-0 sm:h-10 sm:w-10">
+                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+                            </div>
+                            <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
+                                <h3 class="text-lg leading-6 font-bold text-slate-900" id="cetak-biodata-modal-title">
+                                    Cetak Biodata Raport
+                                </h3>
+                                <p class="mt-0.5 text-xs sm:text-sm text-slate-500">
+                                    @if($cetakBiodataMode === 'single')
+                                        Siswa: <span class="font-semibold text-slate-700">{{ $cetakBiodataTargetLabel }}</span>
+                                    @else
+                                        Cetak Massal Kelas: <span class="font-semibold text-slate-700">{{ $cetakBiodataTargetLabel }}</span>
+                                    @endif
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="mb-4 p-3 rounded-xl bg-blue-50 border border-blue-200/80 text-xs text-blue-800 leading-relaxed">
+                            Perubahan di bawah ini <strong>hanya berlaku untuk file PDF yang dicetak</strong> dan tidak mengubah data Kepala Sekolah maupun data siswa di aplikasi.
+                        </div>
+
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-1">
+                                    Nama Kepala Sekolah <span class="text-rose-500">*</span>
+                                </label>
+                                <input type="text" wire:model="cetakNamaKepsek" required placeholder="Nama lengkap & gelar Kepala Sekolah" class="block w-full rounded-xl border border-slate-300 bg-white text-slate-900 px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 outline-none transition-all">
+                                <p class="text-[11px] text-slate-400 mt-1">Default diambil dari Kepala Sekolah aktif saat ini. Dapat diedit bila perlu.</p>
+                                @error('cetakNamaKepsek') <span class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-1">
+                                    NIP Kepala Sekolah
+                                </label>
+                                <input type="text" wire:model="cetakNipKepsek" placeholder="Contoh: 197001011998022001" class="block w-full rounded-xl border border-slate-300 bg-white text-slate-900 px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 outline-none transition-all">
+                                @error('cetakNipKepsek') <span class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 mb-1">
+                                        Tempat / Kota TTD <span class="text-rose-500">*</span>
+                                    </label>
+                                    <input type="text" wire:model="cetakTempatRapor" required placeholder="Contoh: Cilacap" class="block w-full rounded-xl border border-slate-300 bg-white text-slate-900 px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 outline-none transition-all">
+                                    @error('cetakTempatRapor') <span class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 mb-1">
+                                        Tanggal Rapor / TTD <span class="text-rose-500">*</span>
+                                    </label>
+                                    <input type="date" wire:model="cetakTanggalRapor" required class="block w-full rounded-xl border border-slate-300 bg-white text-slate-900 px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 outline-none transition-all">
+                                    @error('cetakTanggalRapor') <span class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-1">
+                                    Tanggal Masuk / Diterima <span class="text-xs font-normal text-slate-400">(Opsional)</span>
+                                </label>
+                                <input type="date" wire:model="cetakTanggalMasuk" class="block w-full rounded-xl border border-slate-300 bg-white text-slate-900 px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 outline-none transition-all">
+                                <p class="text-[11px] text-slate-500 mt-1">
+                                    Kosongkan jika ingin tetap memakai tanggal masuk masing-masing siswa di aplikasi.
+                                    @if($cetakBiodataMode === 'single' && $cetakBiodataExistingAdmissionDate)
+                                        <span class="block text-blue-600 font-medium mt-0.5">Tanggal masuk siswa saat ini: {{ tanggal_indonesia($cetakBiodataExistingAdmissionDate) }}</span>
+                                    @endif
+                                </p>
+                                @error('cetakTanggalMasuk') <span class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 px-5 py-3.5 sm:px-6 sm:flex sm:flex-row-reverse rounded-b-2xl border-t border-slate-200">
+                        <button type="submit" wire:loading.attr="disabled" class="w-full inline-flex items-center justify-center rounded-xl border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-sm font-bold text-white hover:bg-blue-700 sm:ml-3 sm:w-auto disabled:opacity-50 transition-all">
+                            <svg wire:loading wire:target="prosesCetakBiodata" class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                            <span wire:loading.remove wire:target="prosesCetakBiodata">Cetak PDF Biodata Raport</span>
+                            <span wire:loading wire:target="prosesCetakBiodata">Membuat PDF...</span>
+                        </button>
+                        <button type="button" wire:click="closeCetakBiodataModal" class="mt-3 w-full inline-flex justify-center rounded-xl border border-slate-300 shadow-sm px-4 py-2 bg-white text-sm font-bold text-slate-700 hover:bg-slate-50 sm:mt-0 sm:ml-3 sm:w-auto transition-all">
                             Batal
                         </button>
                     </div>

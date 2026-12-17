@@ -93,6 +93,18 @@ class DataSiswaList extends Component
     // Upload Foto Massal (ZIP)
     public $showUploadFotoModal = false;
     public $uploadFotoZip = null;
+
+    // Pop-up Cetak Biodata Raport (override sementara, tidak mengubah DB)
+    public bool $showCetakBiodataModal = false;
+    public string $cetakBiodataMode = 'batch';
+    public ?string $cetakBiodataStudentId = null;
+    public string $cetakBiodataTargetLabel = '';
+    public ?string $cetakBiodataExistingAdmissionDate = null;
+    public string $cetakNamaKepsek = '';
+    public string $cetakNipKepsek = '';
+    public string $cetakTempatRapor = '';
+    public string $cetakTanggalRapor = '';
+    public ?string $cetakTanggalMasuk = null;
     public $uploadFotoError = '';
     public $isProcessingFoto = false;
     public $uploadFotoReport = null;
@@ -278,26 +290,20 @@ class DataSiswaList extends Component
             return;
         }
 
-        $settings = \App\Models\PengaturanSekolah::first();
-        $kepsek = \App\Models\Guru::whereHas('jabatans', function ($q) {
-            $q->where('nama_jabatan', 'like', '%Kepala Sekolah%')
-              ->where(function ($q2) {
-                  $q2->whereNull('teacher_jabatan.tanggal_selesai')
-                     ->orWhere('teacher_jabatan.tanggal_selesai', '>=', now()->toDateString());
-              });
-        })->first();
+        $defaults = $this->resolveDefaultBiodataPrintMeta();
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.biodata-siswa', [
             'siswa' => $siswa,
-            'namaKepsek' => $kepsek ? $kepsek->name : ($settings?->principal_name ?? config('school.kepala_sekolah_nama')),
-            'nipKepsek' => $kepsek ? $kepsek->nip : ($settings?->principal_nip ?? config('school.kepala_sekolah_nip')),
-            'namaKota' => $settings?->tempat_rapor ?? ($settings?->kota ?? config('school.kota')),
-            'tanggalRapor' => $settings?->tanggal_rapor ? $settings->tanggal_rapor->format('Y-m-d') : now()->format('Y-m-d'),
+            'namaKepsek' => $defaults['namaKepsek'],
+            'nipKepsek' => $defaults['nipKepsek'],
+            'namaKota' => $defaults['namaKota'],
+            'tanggalRapor' => $defaults['tanggalRapor'],
+            'tanggalMasukOverride' => null,
         ]);
 
         return response()->streamDownload(
             fn () => print($pdf->output()),
-            'Biodata-' . \Illuminate\Support\Str::slug($siswa->name) . '.pdf'
+            'Biodata-Raport-' . \Illuminate\Support\Str::slug($siswa->name) . '.pdf'
         );
     }
 
@@ -309,6 +315,143 @@ class DataSiswaList extends Component
             return;
         }
 
+        $defaults = $this->resolveDefaultBiodataPrintMeta();
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.biodata-siswa-batch', [
+            'siswas' => $siswas,
+            'namaKepsek' => $defaults['namaKepsek'],
+            'nipKepsek' => $defaults['nipKepsek'],
+            'namaKota' => $defaults['namaKota'],
+            'tanggalRapor' => $defaults['tanggalRapor'],
+            'tanggalMasukOverride' => null,
+        ]);
+
+        $kelasName = \App\Models\Kelas::find($this->selectedClassId)?->name ?? 'Kelas';
+        return response()->streamDownload(
+            fn () => print($pdf->output()),
+            'Biodata-Raport-Kelas-' . \Illuminate\Support\Str::slug($kelasName) . '.pdf'
+        );
+    }
+
+    public function openCetakBiodataModal(?string $studentId = null): void
+    {
+        $this->resetValidation();
+
+        if ($studentId !== null) {
+            $siswa = Siswa::find($studentId);
+            if (!$siswa) {
+                session()->flash('error', 'Data siswa tidak ditemukan.');
+                return;
+            }
+            $this->cetakBiodataMode = 'single';
+            $this->cetakBiodataStudentId = $siswa->id;
+            $this->cetakBiodataTargetLabel = $siswa->name;
+            $this->cetakBiodataExistingAdmissionDate = $siswa->admission_date
+                ? \Carbon\Carbon::parse($siswa->admission_date)->format('Y-m-d')
+                : null;
+        } else {
+            if (!$this->getStudentsQuery()->exists()) {
+                session()->flash('error', 'Tidak ada data siswa aktif di kelas ini.');
+                return;
+            }
+            $this->cetakBiodataMode = 'batch';
+            $this->cetakBiodataStudentId = null;
+            $this->cetakBiodataTargetLabel = \App\Models\Kelas::find($this->selectedClassId)?->name ?? 'Kelas';
+            $this->cetakBiodataExistingAdmissionDate = null;
+        }
+
+        $defaults = $this->resolveDefaultBiodataPrintMeta();
+        $this->cetakNamaKepsek = $defaults['namaKepsek'];
+        $this->cetakNipKepsek = $defaults['nipKepsek'];
+        $this->cetakTempatRapor = $defaults['namaKota'];
+        $this->cetakTanggalRapor = $defaults['tanggalRapor'];
+        $this->cetakTanggalMasuk = null;
+
+        $this->showCetakBiodataModal = true;
+        $this->dispatch('modal-open');
+    }
+
+    public function closeCetakBiodataModal(): void
+    {
+        $this->showCetakBiodataModal = false;
+        $this->resetValidation();
+        $this->dispatch('modal-close');
+    }
+
+    public function prosesCetakBiodata()
+    {
+        $this->validate([
+            'cetakNamaKepsek'   => 'required|string|max:255',
+            'cetakNipKepsek'    => 'nullable|string|max:100',
+            'cetakTempatRapor'  => 'required|string|max:100',
+            'cetakTanggalRapor' => 'required|date',
+            'cetakTanggalMasuk' => 'nullable|date',
+        ], [
+            'cetakNamaKepsek.required'   => 'Nama Kepala Sekolah wajib diisi.',
+            'cetakTempatRapor.required'  => 'Tempat / Kota TTD wajib diisi.',
+            'cetakTanggalRapor.required' => 'Tanggal Rapor wajib diisi.',
+            'cetakTanggalRapor.date'     => 'Format Tanggal Rapor tidak valid.',
+            'cetakTanggalMasuk.date'     => 'Format Tanggal Masuk tidak valid.',
+        ]);
+
+        $namaKepsek = trim($this->cetakNamaKepsek);
+        $nipKepsek = trim((string) $this->cetakNipKepsek);
+        $namaKota = trim($this->cetakTempatRapor);
+        $tanggalRapor = $this->cetakTanggalRapor;
+        $tanggalMasukOverride = !empty($this->cetakTanggalMasuk) ? $this->cetakTanggalMasuk : null;
+
+        if ($this->cetakBiodataMode === 'single') {
+            $siswa = Siswa::find($this->cetakBiodataStudentId);
+            if (!$siswa) {
+                $this->closeCetakBiodataModal();
+                session()->flash('error', 'Data siswa tidak ditemukan.');
+                return;
+            }
+
+            $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.biodata-siswa', [
+                'siswa' => $siswa,
+                'namaKepsek' => $namaKepsek,
+                'nipKepsek' => $nipKepsek,
+                'namaKota' => $namaKota,
+                'tanggalRapor' => $tanggalRapor,
+                'tanggalMasukOverride' => $tanggalMasukOverride,
+            ]);
+
+            $this->closeCetakBiodataModal();
+
+            return response()->streamDownload(
+                fn () => print($pdf->output()),
+                'Biodata-Raport-' . \Illuminate\Support\Str::slug($siswa->name) . '.pdf'
+            );
+        }
+
+        $siswas = $this->getStudentsQuery()->get();
+        if ($siswas->isEmpty()) {
+            $this->closeCetakBiodataModal();
+            session()->flash('error', 'Tidak ada data siswa aktif di kelas ini.');
+            return;
+        }
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.biodata-siswa-batch', [
+            'siswas' => $siswas,
+            'namaKepsek' => $namaKepsek,
+            'nipKepsek' => $nipKepsek,
+            'namaKota' => $namaKota,
+            'tanggalRapor' => $tanggalRapor,
+            'tanggalMasukOverride' => $tanggalMasukOverride,
+        ]);
+
+        $kelasName = \App\Models\Kelas::find($this->selectedClassId)?->name ?? 'Kelas';
+        $this->closeCetakBiodataModal();
+
+        return response()->streamDownload(
+            fn () => print($pdf->output()),
+            'Biodata-Raport-Kelas-' . \Illuminate\Support\Str::slug($kelasName) . '.pdf'
+        );
+    }
+
+    private function resolveDefaultBiodataPrintMeta(): array
+    {
         $settings = \App\Models\PengaturanSekolah::first();
         $kepsek = \App\Models\Guru::whereHas('jabatans', function ($q) {
             $q->where('nama_jabatan', 'like', '%Kepala Sekolah%')
@@ -318,19 +461,12 @@ class DataSiswaList extends Component
               });
         })->first();
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.biodata-siswa-batch', [
-            'siswas' => $siswas,
-            'namaKepsek' => $kepsek ? $kepsek->name : ($settings?->principal_name ?? config('school.kepala_sekolah_nama')),
-            'nipKepsek' => $kepsek ? $kepsek->nip : ($settings?->principal_nip ?? config('school.kepala_sekolah_nip')),
-            'namaKota' => $settings?->tempat_rapor ?? ($settings?->kota ?? config('school.kota')),
+        return [
+            'namaKepsek'   => (string) ($kepsek ? $kepsek->name : ($settings?->principal_name ?? config('school.kepala_sekolah_nama', ''))),
+            'nipKepsek'    => (string) ($kepsek ? ($kepsek->nip ?? '') : ($settings?->principal_nip ?? config('school.kepala_sekolah_nip', ''))),
+            'namaKota'     => (string) ($settings?->tempat_rapor ?? ($settings?->kota ?? config('school.kota', ''))),
             'tanggalRapor' => $settings?->tanggal_rapor ? $settings->tanggal_rapor->format('Y-m-d') : now()->format('Y-m-d'),
-        ]);
-
-        $kelasName = \App\Models\Kelas::find($this->selectedClassId)?->name ?? 'Kelas';
-        return response()->streamDownload(
-            fn () => print($pdf->output()),
-            'Biodata-Kelas-' . \Illuminate\Support\Str::slug($kelasName) . '.pdf'
-        );
+        ];
     }
 
     // --- FITUR EXPORT / UPDATE EXCEL ---

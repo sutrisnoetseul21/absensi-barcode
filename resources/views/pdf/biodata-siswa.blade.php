@@ -170,7 +170,7 @@
         <tr>
             <td class="col-no"></td>
             <td class="col-label" style="padding-left: 15px;">Pada tanggal</td>
-            <td class="col-isi">: {{ tanggal_indonesia($siswa->admission_date) }}</td>
+            <td class="col-isi">: {{ tanggal_indonesia(!empty($tanggalMasukOverride) ? $tanggalMasukOverride : $siswa->admission_date) }}</td>
         </tr>
         <tr>
             <td class="col-no">12.</td>
