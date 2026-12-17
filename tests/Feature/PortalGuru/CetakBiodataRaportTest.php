@@ -169,4 +169,43 @@ class CetakBiodataRaportTest extends TestCase
 
         $this->assertStringContainsString(tanggal_indonesia('2024-07-15'), $htmlFallback);
     }
+
+    public function test_portal_akademik_siswa_actions_print_with_override_without_mutating_db(): void
+    {
+        [$user, $settings, , $kelas, $siswa] = $this->seedPortalData();
+
+        $this->actingAs($user);
+        \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('akademik'));
+
+        // 1. Page header action: Cetak Biodata Raport (per kelas)
+        Livewire::test(\App\Filament\Akademik\Resources\Siswa\Pages\ListSiswas::class)
+            ->callAction('cetakBiodataPerKelas', data: [
+                'class_id'      => $kelas->id,
+                'nama_kepsek'   => 'Kepala Sekolah Override Akademik',
+                'nip_kepsek'    => '196501011990011001',
+                'tempat_rapor'  => 'Cilacap',
+                'tanggal_rapor' => '2024-07-20',
+                'tanggal_masuk' => '2024-07-10',
+            ])
+            ->assertHasNoFormErrors()
+            ->assertFileDownloaded('Biodata-Raport-Kelas-vii-a.pdf');
+
+        // 2. Row action: Biodata Raport (per siswa)
+        Livewire::test(\App\Filament\Akademik\Resources\Siswa\Pages\ListSiswas::class)
+            ->callAction(\Filament\Actions\Testing\TestAction::make('cetakBiodata')->table($siswa), data: [
+                'nama_kepsek'   => 'Kepala Sekolah Override Single',
+                'nip_kepsek'    => '196501011990011001',
+                'tempat_rapor'  => 'Cilacap',
+                'tanggal_rapor' => '2025-07-14',
+                'tanggal_masuk' => null,
+            ])
+            ->assertHasNoFormErrors()
+            ->assertFileDownloaded('Biodata-Raport-budi-santoso.pdf');
+
+        // 3. Pastikan database tidak berubah
+        $settings->refresh();
+        $siswa->refresh();
+        $this->assertSame('Anni Sulistyawati, S.Pd., M.Pd.', $settings->principal_name);
+        $this->assertSame('2024-07-15', $siswa->admission_date->format('Y-m-d'));
+    }
 }
