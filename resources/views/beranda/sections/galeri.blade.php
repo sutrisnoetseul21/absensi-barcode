@@ -79,11 +79,11 @@
         <p class="text-slate-500 mt-3">Momen-momen berharga dari berbagai aktivitas sekolah.</p>
     </div>
 
-    {{-- Grid Rapi 8 Foto per Halaman (2 baris x 4 kolom di desktop) --}}
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+    {{-- Masonry Grid 8 Foto per Halaman (menjaga rasio asli: potret, kotak, maupun landscape) --}}
+    <div class="columns-2 md:columns-3 lg:columns-4 gap-4">
         <template x-for="g in pagedItems" :key="g.id">
             <a :href="g.src"
-               class="glightbox-galeri block aspect-[4/3] rounded-2xl overflow-hidden group relative cursor-pointer shadow-md hover:shadow-xl transition-all duration-300 bg-slate-100"
+               class="glightbox-galeri block break-inside-avoid mb-4 rounded-2xl overflow-hidden group relative cursor-pointer shadow-md hover:shadow-xl transition-all duration-500 bg-slate-100"
                :data-title="g.judul">
 
                 {{-- Gambar --}}
@@ -91,7 +91,7 @@
                      :alt="g.judul"
                      loading="lazy"
                      x-on:error="$el.parentElement.style.display='none'"
-                     class="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-500">
+                     class="w-full h-auto block transform group-hover:scale-105 transition-all duration-700">
 
                 {{-- Overlay Hover --}}
                 <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4">

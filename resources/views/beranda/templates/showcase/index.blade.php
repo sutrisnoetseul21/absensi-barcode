@@ -345,16 +345,17 @@
             </a>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        {{-- Masonry Grid 6 Foto per Halaman (menjaga rasio asli: potret, kotak, maupun landscape) --}}
+        <div class="columns-1 sm:columns-2 lg:columns-3 gap-5">
             <template x-for="g in pagedItems" :key="g.id">
                 <a :href="g.src"
-                   class="glightbox-galeri group relative block aspect-[16/10] rounded-3xl overflow-hidden bg-slate-200 shadow-sm hover:shadow-xl transition-all"
+                   class="glightbox-galeri group relative block break-inside-avoid mb-5 rounded-3xl overflow-hidden bg-slate-200 shadow-sm hover:shadow-xl transition-all"
                    :data-title="g.judul">
                     <img :src="g.src"
                          :alt="g.judul"
                          loading="lazy"
                          x-on:error="$el.parentElement.style.display='none'"
-                         class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
+                         class="w-full h-auto block transition-transform duration-700 group-hover:scale-105">
                     <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/10 to-transparent opacity-85 group-hover:opacity-100 transition-opacity flex items-end p-5">
                         <h3 class="text-white font-bold text-sm sm:text-base line-clamp-2" x-text="g.judul"></h3>
                     </div>
