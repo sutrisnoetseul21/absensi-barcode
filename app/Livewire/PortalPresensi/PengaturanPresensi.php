@@ -32,6 +32,7 @@ class PengaturanPresensi extends Component
     public bool $enable_sholat_jumat = false;
     public ?string $sholat_dhuhur_start_time = null;
     public ?string $sholat_dhuhur_end_time = null;
+    public string $sholat_dhuhur_sync_time = '11:00';
     public bool $enable_sholat_dhuha = false;
     public array $sholat_dhuha_days = [];
     public string $sholat_dhuha_sync_time = '09:00';
@@ -93,6 +94,7 @@ class PengaturanPresensi extends Component
         $this->sholat_dhuhur_end_time = $settings?->sholat_dhuhur_end_time
             ? substr((string) $settings->sholat_dhuhur_end_time, 0, 5)
             : null;
+        $this->sholat_dhuhur_sync_time = $this->formatTimeForInput($settings?->sholat_dhuhur_sync_time, '11:00');
         $this->enable_sholat_dhuha    = (bool) ($settings?->enable_sholat_dhuha ?? false);
         $this->sholat_dhuha_days      = $settings
             ? array_map('strval', $settings->getSholatDhuhaDaysNormalized())
@@ -168,6 +170,7 @@ class PengaturanPresensi extends Component
             'enable_sholat_jumat'    => ['boolean'],
             'sholat_dhuhur_start_time' => ['nullable', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
             'sholat_dhuhur_end_time'   => ['nullable', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
+            'sholat_dhuhur_sync_time'  => ['nullable', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
             'enable_sholat_dhuha'    => ['boolean'],
             'sholat_dhuha_days'      => ['nullable', 'array'],
             'sholat_dhuha_days.*'    => ['integer', 'between:1,6'],
@@ -188,6 +191,10 @@ class PengaturanPresensi extends Component
             $rules['auto_alpa_time'] = ['required', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'];
         }
 
+        if ($this->enable_sholat_dhuhur) {
+            $rules['sholat_dhuhur_sync_time'] = ['required', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'];
+        }
+
         if ($this->enable_sholat_dhuha) {
             $rules['sholat_dhuha_days'] = ['required', 'array', 'min:1'];
             $rules['sholat_dhuha_sync_time'] = ['required', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'];
@@ -202,6 +209,8 @@ class PengaturanPresensi extends Component
             'sholat_dhuha_days.required'      => 'Pilih minimal 1 hari pelaksanaan Sholat Dhuha.',
             'sholat_dhuha_days.min'           => 'Pilih minimal 1 hari pelaksanaan Sholat Dhuha.',
             'sholat_dhuha_days.*.between'     => 'Hari pelaksanaan Sholat Dhuha harus antara Senin hingga Sabtu.',
+            'sholat_dhuhur_sync_time.required' => 'Jam sinkronisasi otomatis Sholat Dhuhur wajib diisi saat fitur aktif.',
+            'sholat_dhuhur_sync_time.regex'    => 'Format jam sinkronisasi otomatis Sholat Dhuhur harus HH:MM (WIB).',
             'sholat_dhuha_sync_time.required' => 'Jam sinkronisasi otomatis Sholat Dhuha wajib diisi saat fitur aktif.',
             'sholat_dhuha_sync_time.regex'    => 'Format jam sinkronisasi otomatis Sholat Dhuha harus HH:MM (WIB).',
             'sholat_dhuhur_start_time.regex'  => 'Format jam mulai scan Sholat Dhuhur harus HH:MM (WIB).',
@@ -250,6 +259,7 @@ class PengaturanPresensi extends Component
             'enable_sholat_jumat'      => $this->enable_sholat_dhuhur ? $this->enable_sholat_jumat : false,
             'sholat_dhuhur_start_time' => $this->formatTimeForDb($this->sholat_dhuhur_start_time),
             'sholat_dhuhur_end_time'   => $this->formatTimeForDb($this->sholat_dhuhur_end_time),
+            'sholat_dhuhur_sync_time'  => $this->formatTimeForDb($this->sholat_dhuhur_sync_time ?: '11:00'),
             'enable_sholat_dhuha'      => $this->enable_sholat_dhuha,
             'sholat_dhuha_days'        => ! empty($normalizedDhuhaDays) ? $normalizedDhuhaDays : null,
             'sholat_dhuha_sync_time'   => $this->formatTimeForDb($this->sholat_dhuha_sync_time ?: '09:00'),

@@ -154,6 +154,19 @@
                                         @error('sholat_dhuhur_end_time') <p class="text-xs font-bold text-rose-600 mt-1">{{ $message }}</p> @enderror
                                     </div>
                                 </div>
+
+                                <div class="pt-3 border-t border-slate-200/70">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                                        Jam Sinkronisasi Otomatis dari Presensi Pagi (WIB)
+                                    </label>
+                                    <div class="max-w-xs">
+                                        <x-portal-presensi.time-24-wib model="sholat_dhuhur_sync_time" :value="$sholat_dhuhur_sync_time" bgClass="bg-white" />
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 mt-1">
+                                        Scheduler otomatis menyalin siswa berstatus Alpa/Izin/Sakit dari presensi pagi ke Sholat Dhuhur pada jam ini (hanya di hari pelaksanaan &amp; bukan hari libur).
+                                    </p>
+                                    @error('sholat_dhuhur_sync_time') <p class="text-xs font-bold text-rose-600 mt-1">{{ $message }}</p> @enderror
+                                </div>
                             @endif
                         </div>
 

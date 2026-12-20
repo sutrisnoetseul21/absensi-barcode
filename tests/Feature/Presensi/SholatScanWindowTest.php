@@ -13,6 +13,7 @@ use App\Models\Kelas;
 use App\Models\KelasAjaran;
 use App\Models\LogScan;
 use App\Models\PengaturanSekolah;
+use App\Models\Presensi;
 use App\Models\PresensiSholatDhuha;
 use App\Models\PresensiSholatDhuhur;
 use App\Models\Siswa;
@@ -104,6 +105,7 @@ class SholatScanWindowTest extends TestCase
         Livewire::test(PengaturanPresensi::class)
             ->set('sholat_dhuhur_start_time', '11:30')
             ->set('sholat_dhuhur_end_time', '13:30')
+            ->set('sholat_dhuhur_sync_time', '10:45')
             ->set('sholat_dhuha_start_time', '07:00')
             ->set('sholat_dhuha_end_time', '10:00')
             ->call('savePresensiSettings')
@@ -112,6 +114,7 @@ class SholatScanWindowTest extends TestCase
         $settings->refresh();
         $this->assertSame('11:30:00', $settings->sholat_dhuhur_start_time);
         $this->assertSame('13:30:00', $settings->sholat_dhuhur_end_time);
+        $this->assertSame('10:45:00', $settings->sholat_dhuhur_sync_time);
         $this->assertSame('07:00:00', $settings->sholat_dhuha_start_time);
         $this->assertSame('10:00:00', $settings->sholat_dhuha_end_time);
 
@@ -153,6 +156,7 @@ class SholatScanWindowTest extends TestCase
         Livewire::test(PengaturanPresensiPage::class)
             ->set('data.sholat_dhuhur_start_time', '11:45')
             ->set('data.sholat_dhuhur_end_time', '13:15')
+            ->set('data.sholat_dhuhur_sync_time', '11:15')
             ->set('data.sholat_dhuha_start_time', '07:15')
             ->set('data.sholat_dhuha_end_time', '09:45')
             ->call('save')
@@ -161,6 +165,7 @@ class SholatScanWindowTest extends TestCase
         $settings->refresh();
         $this->assertSame('11:45:00', $settings->sholat_dhuhur_start_time);
         $this->assertSame('13:15:00', $settings->sholat_dhuhur_end_time);
+        $this->assertSame('11:15:00', $settings->sholat_dhuhur_sync_time);
         $this->assertSame('07:15:00', $settings->sholat_dhuha_start_time);
         $this->assertSame('09:45:00', $settings->sholat_dhuha_end_time);
     }
@@ -269,6 +274,94 @@ class SholatScanWindowTest extends TestCase
         $resOnlyEnd = $action->execute($siswa->nisn, '127.0.0.1');
         $this->assertSame('outside_window', $resOnlyEnd['status']);
         $this->assertStringContainsString('09:30 WIB', $resOnlyEnd['message']);
+
+        Carbon::setTestNow();
+    }
+
+    public function test_dhuhur_sync_command_uses_configured_time_and_copies_alpa_izin_sakit(): void
+    {
+        [, $settings, $siswa] = $this->seedEnvironment([
+            'sholat_dhuhur_sync_time' => '09:30:00',
+        ]);
+
+        $enrollment = EnrollmentSiswa::where('student_id', $siswa->id)->firstOrFail();
+
+        $siswaIzin = Siswa::create([
+            'nis'      => '26902',
+            'nisn'     => '9999999902',
+            'name'     => 'Izin Muslim',
+            'gender'   => 'P',
+            'religion' => 'Islam',
+            'status'   => 'aktif',
+        ]);
+        $enrollmentIzin = EnrollmentSiswa::create([
+            'student_id'       => $siswaIzin->id,
+            'class_id'         => $enrollment->class_id,
+            'academic_year_id' => $enrollment->academic_year_id,
+            'status'           => 'aktif',
+        ]);
+
+        $siswaSakit = Siswa::create([
+            'nis'      => '26903',
+            'nisn'     => '9999999903',
+            'name'     => 'Sakit Muslim',
+            'gender'   => 'L',
+            'religion' => 'Islam',
+            'status'   => 'aktif',
+        ]);
+        $enrollmentSakit = EnrollmentSiswa::create([
+            'student_id'       => $siswaSakit->id,
+            'class_id'         => $enrollment->class_id,
+            'academic_year_id' => $enrollment->academic_year_id,
+            'status'           => 'aktif',
+        ]);
+
+        $date = '2026-12-21'; // Senin
+        Presensi::create([
+            'student_id'       => $siswa->id,
+            'class_id'         => $enrollment->class_id,
+            'academic_year_id' => $enrollment->academic_year_id,
+            'enrollment_id'    => $enrollment->id,
+            'date'             => $date,
+            'status'           => 'alpa',
+        ]);
+        Presensi::create([
+            'student_id'       => $siswaIzin->id,
+            'class_id'         => $enrollmentIzin->class_id,
+            'academic_year_id' => $enrollmentIzin->academic_year_id,
+            'enrollment_id'    => $enrollmentIzin->id,
+            'date'             => $date,
+            'status'           => 'izin',
+        ]);
+        Presensi::create([
+            'student_id'       => $siswaSakit->id,
+            'class_id'         => $enrollmentSakit->class_id,
+            'academic_year_id' => $enrollmentSakit->academic_year_id,
+            'enrollment_id'    => $enrollmentSakit->id,
+            'date'             => $date,
+            'status'           => 'sakit',
+        ]);
+
+        // 09:20 -> belum waktunya (setting 09:30)
+        Carbon::setTestNow(Carbon::parse("{$date} 09:20:00", 'Asia/Jakarta'));
+        $this->artisan('presensi:sync-sholat-dhuhur')->assertSuccessful();
+        $this->assertSame(0, PresensiSholatDhuhur::count());
+
+        // 09:35 -> berjalan fleksibel sebelum jam 11:00 dan menyalin alpa, izin, sakit
+        Carbon::setTestNow(Carbon::parse("{$date} 09:35:00", 'Asia/Jakarta'));
+        $this->artisan('presensi:sync-sholat-dhuhur')->assertSuccessful();
+        $this->assertSame('tidak_hadir', PresensiSholatDhuhur::whereDate('date', $date)->where('student_id', $siswa->id)->value('status'));
+        $this->assertSame('ijin', PresensiSholatDhuhur::whereDate('date', $date)->where('student_id', $siswaIzin->id)->value('status'));
+        $this->assertSame('ijin', PresensiSholatDhuhur::whereDate('date', $date)->where('student_id', $siswaSakit->id)->value('status'));
+
+        // Ubah ke 12:15 -> di jam 11:30 tidak boleh berjalan
+        PresensiSholatDhuhur::query()->delete();
+        Cache::forget("sholat_dhuhur_auto_sync_{$date}");
+        $settings->update(['sholat_dhuhur_sync_time' => '12:15:00']);
+
+        Carbon::setTestNow(Carbon::parse("{$date} 11:30:00", 'Asia/Jakarta'));
+        $this->artisan('presensi:sync-sholat-dhuhur')->assertSuccessful();
+        $this->assertSame(0, PresensiSholatDhuhur::count());
 
         Carbon::setTestNow();
     }

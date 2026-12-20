@@ -18,7 +18,7 @@ class SyncSholatDhuhurCommand extends Command
      * @var string
      */
     protected $signature = 'presensi:sync-sholat-dhuhur
-                            {--force : Jalankan paksa tanpa mengecek threshold jam 11:00 atau guard cache}
+                            {--force : Jalankan paksa tanpa mengecek jam sinkronisasi atau guard cache}
                             {--date= : Tanggal spesifik yang ingin disinkronkan (format Y-m-d)}';
 
     /**
@@ -26,7 +26,7 @@ class SyncSholatDhuhurCommand extends Command
      *
      * @var string
      */
-    protected $description = 'Sinkronisasi otomatis presensi pagi (Alpa, Izin, Sakit) ke presensi sholat dhuhur untuk semua kelas pada jam 11:00 siang hari kerja.';
+    protected $description = 'Sinkronisasi otomatis presensi pagi (Alpa, Izin, Sakit) ke presensi sholat dhuhur sesuai jam yang diatur di Pengaturan Presensi.';
 
     /**
      * Execute the console command.
@@ -52,11 +52,12 @@ class SyncSholatDhuhurCommand extends Command
             return self::SUCCESS;
         }
 
-        // 2. Jika bukan mode force, cek threshold jam 11:00 siang & guard idempotency
+        // 2. Jika bukan mode force, cek jam sinkronisasi dari pengaturan sekolah & guard idempotency
+        $syncTime = substr((string) ($settings?->sholat_dhuhur_sync_time ?: '11:00:00'), 0, 5);
         if (!$isForce) {
             $currentTimeStr = $now->format('H:i');
-            if ($currentTimeStr < '11:00') {
-                // Belum jam 11:00, diam saja agar log scheduler tidak berisik
+            if ($currentTimeStr < $syncTime) {
+                // Belum waktunya sinkronisasi, diam saja agar log scheduler tidak berisik
                 return self::SUCCESS;
             }
 
@@ -67,7 +68,7 @@ class SyncSholatDhuhurCommand extends Command
             }
         }
 
-        Log::info("SyncSholatDhuhurCommand: Memulai sinkronisasi presensi pagi ke sholat dhuhur untuk tanggal {$todayStr} (Force: " . ($isForce ? 'YES' : 'NO') . ")");
+        Log::info("SyncSholatDhuhurCommand: Memulai sinkronisasi presensi pagi ke sholat dhuhur untuk tanggal {$todayStr} (Jam setting: {$syncTime}, Force: " . ($isForce ? 'YES' : 'NO') . ")");
 
         $result = $sholatService->syncAllClassesFromMorning($todayStr);
 

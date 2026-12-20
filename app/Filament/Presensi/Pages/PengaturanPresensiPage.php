@@ -64,6 +64,7 @@ class PengaturanPresensiPage extends Page implements HasForms
         $data['sholat_dhuhur_end_time'] = $settings?->sholat_dhuhur_end_time
             ? substr((string) $settings->sholat_dhuhur_end_time, 0, 5)
             : null;
+        $data['sholat_dhuhur_sync_time'] = substr((string) ($settings?->sholat_dhuhur_sync_time ?? '11:00:00'), 0, 5);
         $data['enable_sholat_dhuha'] = $settings ? (bool)($settings->enable_sholat_dhuha ?? false) : false;
         $data['sholat_dhuha_days'] = $settings
             ? array_map('strval', $settings->getSholatDhuhaDaysNormalized())
@@ -156,6 +157,14 @@ class PengaturanPresensiPage extends Page implements HasForms
                             ->helperText('Kosongkan jika bebas jam akhir. Contoh: 13:30 WIB.')
                             ->seconds(false)
                             ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get) => (bool) $get('enable_sholat_dhuhur')),
+
+                        TimePicker::make('sholat_dhuhur_sync_time')
+                            ->label('Jam Sinkronisasi Otomatis Sholat Dhuhur (WIB)')
+                            ->helperText('Scheduler otomatis menyalin Alpa/Izin/Sakit dari presensi pagi ke Sholat Dhuhur pada jam ini di hari pelaksanaan aktif.')
+                            ->seconds(false)
+                            ->default('11:00')
+                            ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get) => (bool) $get('enable_sholat_dhuhur'))
+                            ->required(fn (\Filament\Schemas\Components\Utilities\Get $get) => (bool) $get('enable_sholat_dhuhur')),
 
                         Toggle::make('enable_sholat_dhuha')
                             ->label('Aktifkan Presensi Sholat Dhuha')
@@ -361,6 +370,13 @@ class PengaturanPresensiPage extends Page implements HasForms
                 }
                 ksort($normalizedDays);
                 $data['sholat_dhuha_days'] = ! empty($normalizedDays) ? array_values($normalizedDays) : null;
+            }
+
+            if (! empty($data['sholat_dhuhur_sync_time'])) {
+                $dhuhurSync = (string) $data['sholat_dhuhur_sync_time'];
+                $data['sholat_dhuhur_sync_time'] = strlen($dhuhurSync) === 5 ? $dhuhurSync . ':00' : $dhuhurSync;
+            } else {
+                $data['sholat_dhuhur_sync_time'] = '11:00:00';
             }
 
             if (! empty($data['sholat_dhuha_sync_time'])) {
