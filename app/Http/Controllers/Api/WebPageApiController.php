@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Guru;
 use App\Models\WebFaq;
 use App\Models\WebHalamanAkademik;
 use App\Models\WebHalamanLayanan;
@@ -720,6 +721,77 @@ class WebPageApiController extends Controller
             'status'  => 'success',
             'message' => 'Microsite berhasil dihapus.',
             'id'      => (int) $id,
+        ]);
+    }
+
+    // =========================================================================
+    // 5. DIREKTORI MICROSITE GURU (teachers.microsite_url)
+    // =========================================================================
+
+    public function indexDirektoriGuru(Request $request): JsonResponse
+    {
+        $search = trim((string) $request->query('search', ''));
+        $hasMicrosite = $request->query('has_microsite');
+
+        $items = Guru::query()
+            ->when($search !== '', fn ($q) => $q->where('name', 'like', "%{$search}%"))
+            ->when($hasMicrosite !== null && $hasMicrosite !== '', function ($q) use ($hasMicrosite): void {
+                if (filter_var($hasMicrosite, FILTER_VALIDATE_BOOLEAN)) {
+                    $q->whereNotNull('microsite_url')->where('microsite_url', '!=', '');
+                } else {
+                    $q->where(function ($inner): void {
+                        $inner->whereNull('microsite_url')->orWhere('microsite_url', '');
+                    });
+                }
+            })
+            ->orderBy('name')
+            ->get(['id', 'name', 'microsite_url'])
+            ->map(fn (Guru $guru): array => [
+                'id'            => $guru->id,
+                'nama'          => $guru->name,
+                'microsite_url' => $guru->microsite_url ?: null,
+            ])
+            ->values();
+
+        return $this->listResponse($items->all());
+    }
+
+    public function updateDirektoriGuru(Request $request, string $id): JsonResponse
+    {
+        $guru = Guru::find($id);
+        if (!$guru) {
+            return $this->notFoundResponse('Data guru tidak ditemukan.');
+        }
+
+        if (!$request->exists('microsite_url')) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Field microsite_url wajib disertakan (isi URL valid atau null untuk mengosongkan).',
+                'errors'  => ['microsite_url' => ['Field microsite_url wajib disertakan.']],
+            ], 422);
+        }
+
+        $validated = $this->validateOrFail($request->all(), [
+            'microsite_url' => ['nullable', 'url', 'max:500'],
+        ]);
+        if ($validated instanceof JsonResponse) {
+            return $validated;
+        }
+
+        $guru->update([
+            'microsite_url' => $this->nullableTrimmed($validated['microsite_url'] ?? null),
+        ]);
+        $guru->refresh();
+
+        return response()->json([
+            'status'  => 'success',
+            'message' => 'Tautan microsite guru berhasil diperbarui.',
+            'id'      => $guru->id,
+            'data'    => [
+                'id'            => $guru->id,
+                'nama'          => $guru->name,
+                'microsite_url' => $guru->microsite_url ?: null,
+            ],
         ]);
     }
 

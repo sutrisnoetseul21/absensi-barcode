@@ -1,8 +1,10 @@
-# Panduan Integrasi Posting API — SMPN 3 Kedungreja (untuk Muse)
+# Panduan Integrasi Posting & Web API (untuk Muse — Multi-Website)
 
-Dokumen ini menjelaskan cara mengirim serta mengelola postingan otomatis (**berita**, **pengumuman**, **prestasi**, dan **galeri**) serta profil beranda dari layanan eksternal (Muse) ke website `https://smpn3kedungreja.sch.id`.
+Dokumen ini menjelaskan cara mengirim serta mengelola postingan otomatis (**berita**, **pengumuman**, **prestasi**, dan **galeri**), profil beranda, serta konten website sekolah dari **satu layanan Muse ke banyak website sekolah** berbasis aplikasi ini.
 
-> **Catatan Keamanan:** Dokumen ini sengaja tidak mencantumkan token asli. Token hanya disimpan di file `.env` server dan dikirim melalui saluran aman terpisah.
+> **Konsep Multi-Website:** Setiap website sekolah memiliki `BASE_URL` dan `POSTING_API_TOKEN` masing-masing di file `.env` server-nya. Di sisi Muse, cukup simpan daftar konfigurasi `(base_url, token)` per sekolah target — seluruh endpoint, format request, dan responsnya identik di semua website.
+>
+> **Catatan Keamanan:** Dokumen ini sengaja tidak mencantumkan token asli. Token hanya disimpan di file `.env` masing-masing server dan dikirim melalui saluran aman terpisah.
 
 ---
 
@@ -10,13 +12,21 @@ Dokumen ini menjelaskan cara mengirim serta mengelola postingan otomatis (**beri
 
 | Parameter | Nilai |
 | :--- | :--- |
-| **Base URL** | `https://smpn3kedungreja.sch.id` |
-| **Autentikasi** | Header `Authorization: Bearer <POSTING_API_TOKEN>` |
-| **Content-Type** | `multipart/form-data` (wajib saat mengirim file gambar) |
+| **Base URL** | `https://{DOMAIN_SEKOLAH}` *(contoh: `https://sekolah-anda.sch.id`, sesuai domain tiap website)* |
+| **Autentikasi** | Header `Authorization: Bearer <POSTING_API_TOKEN>` *(token unik per website)* |
+| **Content-Type** | `multipart/form-data` (wajib saat mengirim file gambar/PDF) |
 | **Accept Header** | `Accept: application/json` |
-| **Rate Limit** | Maksimal **30 request / menit** per IP |
+| **Rate Limit** | Maksimal **30 request / menit** per IP per website |
 | **Status Publikasi** | Langsung **published** (`is_published = true`, `published_at = now()`) |
 | **Slug** | Dibuat otomatis & unik dari `title` (untuk `berita`, `pengumuman`, dan `prestasi`) |
+
+Contoh pemetaan multi-website di sisi Muse:
+```json
+{
+  "sekolah_1": { "base_url": "https://smpn-satu.sch.id", "token": "<TOKEN_SEKOLAH_1>" },
+  "sekolah_2": { "base_url": "https://smpn-dua.sch.id", "token": "<TOKEN_SEKOLAH_2>" }
+}
+```
 
 ---
 
@@ -41,6 +51,7 @@ Dokumen ini menjelaskan cara mengirim serta mengelola postingan otomatis (**beri
 | `GET/POST/PUT/PATCH/DELETE` | `/api/web/halaman-layanan` (+ `/{id}`) | CRUD halaman layanan publik (`/layanan-publik/{slug}`, `biaya`, `waktu_layanan`, `file_pdf`) |
 | `GET/POST/PUT/PATCH/DELETE` | `/api/web/faq` (+ `/{id}`) | CRUD daftar pertanyaan umum (`/faq`, filter `?kategori=`) |
 | `GET/POST/PUT/PATCH/DELETE` | `/api/web/microsite` (+ `/{id}`) | CRUD tautan microsite sekolah (`/akademik/microsite`) |
+| `GET` / `PATCH` | `/api/web/direktori-guru` (+ `/{id}`) | Lihat daftar guru (`id`, `nama`, `microsite_url`) & isi/ubah/kosongkan `microsite_url` guru |
 
 ---
 
@@ -82,7 +93,7 @@ Menyimpan ke tabel `web_artikels` dengan `tipe = pengumuman`.
 | `image` | Tidak | file | Gambar/poster pengumuman (maks 10 MB) |
 | `meta_description` | Tidak | string | Ringkasan SEO maks 160 karakter (opsional) |
 
-> **Catatan URL Pengumuman & Prestasi:** Di website `smpn3kedungreja.sch.id`, daftar pengumuman tampil di `/pengumuman` dan daftar prestasi di `/prestasi`, sedangkan halaman detail berita, pengumuman, maupun prestasi sama-sama menggunakan pola `/berita/{slug}`. URL yang dikembalikan API pada field `url` dapat langsung dibuka di browser.
+> **Catatan URL Pengumuman & Prestasi:** Di setiap website sekolah, daftar pengumuman tampil di `/pengumuman` dan daftar prestasi di `/prestasi`, sedangkan halaman detail berita, pengumuman, maupun prestasi sama-sama menggunakan pola `/berita/{slug}`. URL yang dikembalikan API pada field `url` dapat langsung dibuka di browser.
 
 ### C. `type = prestasi`
 Menyimpan ke tabel `web_artikels` dengan `tipe = prestasi`. Field sama dengan `berita` (`title`, `content` atau `caption`, `image` opsional, `meta_description` opsional).
@@ -103,25 +114,25 @@ Menyimpan ke tabel `web_galeris` (1 gambar = 1 baris foto galeri).
 
 ### 1) Tes Token (`GET /api/posts/ping`)
 ```bash
-curl -X GET "https://smpn3kedungreja.sch.id/api/posts/ping" \
+curl -X GET "https://domain-sekolah.sch.id/api/posts/ping" \
   -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
   -H "Accept: application/json"
 ```
 
 ### 2) Kirim Berita (`POST /api/posts`)
 ```bash
-curl -X POST "https://smpn3kedungreja.sch.id/api/posts" \
+curl -X POST "https://domain-sekolah.sch.id/api/posts" \
   -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
   -H "Accept: application/json" \
   -F "type=berita" \
   -F "title=Upacara Hari Pendidikan Nasional 2026" \
-  -F "content=SMPN 3 Kedungreja melaksanakan upacara bendera dalam rangka memperingati Hari Pendidikan Nasional dengan penuh khidmat." \
+  -F "content=Sekolah melaksanakan upacara bendera dalam rangka memperingati Hari Pendidikan Nasional dengan penuh khidmat." \
   -F "image=@/path/to/foto-berita.jpg"
 ```
 
 ### 3) Kirim Pengumuman (`POST /api/posts`)
 ```bash
-curl -X POST "https://smpn3kedungreja.sch.id/api/posts" \
+curl -X POST "https://domain-sekolah.sch.id/api/posts" \
   -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
   -H "Accept: application/json" \
   -F "type=pengumuman" \
@@ -132,7 +143,7 @@ curl -X POST "https://smpn3kedungreja.sch.id/api/posts" \
 
 ### 4) Kirim Galeri — 1 Foto (`POST /api/posts`)
 ```bash
-curl -X POST "https://smpn3kedungreja.sch.id/api/posts" \
+curl -X POST "https://domain-sekolah.sch.id/api/posts" \
   -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
   -H "Accept: application/json" \
   -F "type=galeri" \
@@ -143,7 +154,7 @@ curl -X POST "https://smpn3kedungreja.sch.id/api/posts" \
 
 ### 5) Kirim Galeri — Banyak Foto (`POST /api/posts`)
 ```bash
-curl -X POST "https://smpn3kedungreja.sch.id/api/posts" \
+curl -X POST "https://domain-sekolah.sch.id/api/posts" \
   -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
   -H "Accept: application/json" \
   -F "type=galeri" \
@@ -156,7 +167,7 @@ curl -X POST "https://smpn3kedungreja.sch.id/api/posts" \
 
 ### 6) Kirim Prestasi (`POST /api/posts`)
 ```bash
-curl -X POST "https://smpn3kedungreja.sch.id/api/posts" \
+curl -X POST "https://domain-sekolah.sch.id/api/posts" \
   -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
   -H "Accept: application/json" \
   -F "type=prestasi" \
@@ -168,26 +179,26 @@ curl -X POST "https://smpn3kedungreja.sch.id/api/posts" \
 ### 7) Lihat Daftar, Edit & Hapus Postingan (`GET`, `PUT`/`PATCH`/`POST`, `DELETE`)
 ```bash
 # Daftar postingan (filter opsional: ?type=berita|pengumuman|prestasi|galeri&search=...&per_page=15&page=1)
-curl -X GET "https://smpn3kedungreja.sch.id/api/posts?type=berita&per_page=10" \
+curl -X GET "https://domain-sekolah.sch.id/api/posts?type=berita&per_page=10" \
   -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
   -H "Accept: application/json"
 
 # Edit teks/judul lewat PATCH JSON
-curl -X PATCH "https://smpn3kedungreja.sch.id/api/posts/{id}" \
+curl -X PATCH "https://domain-sekolah.sch.id/api/posts/{id}" \
   -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
   -H "Content-Type: application/json" \
   -H "Accept: application/json" \
   -d '{"title": "Judul Revisi Terbaru", "content": "Isi artikel yang sudah diperbaiki."}'
 
 # Edit + ganti gambar (pakai POST multipart ke /api/posts/{id})
-curl -X POST "https://smpn3kedungreja.sch.id/api/posts/{id}" \
+curl -X POST "https://domain-sekolah.sch.id/api/posts/{id}" \
   -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
   -H "Accept: application/json" \
   -F "title=Judul Revisi dengan Foto Baru" \
   -F "image=@/path/to/foto-baru.jpg"
 
 # Hapus postingan (soft-delete)
-curl -X DELETE "https://smpn3kedungreja.sch.id/api/posts/{id}" \
+curl -X DELETE "https://domain-sekolah.sch.id/api/posts/{id}" \
   -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
   -H "Accept: application/json"
 ```
@@ -213,8 +224,8 @@ curl -X DELETE "https://smpn3kedungreja.sch.id/api/posts/{id}" \
   "type": "berita",
   "slug": "upacara-hari-pendidikan-nasional-2026",
   "title": "Upacara Hari Pendidikan Nasional 2026",
-  "url": "https://smpn3kedungreja.sch.id/berita/upacara-hari-pendidikan-nasional-2026",
-  "image_url": "https://smpn3kedungreja.sch.id/storage/web-artikel/abc123.jpg"
+  "url": "https://domain-sekolah.sch.id/berita/upacara-hari-pendidikan-nasional-2026",
+  "image_url": "https://domain-sekolah.sch.id/storage/web-artikel/abc123.jpg"
 }
 ```
 
@@ -224,18 +235,18 @@ curl -X DELETE "https://smpn3kedungreja.sch.id/api/posts/{id}" \
   "status": "success",
   "id": "9d8f3b01-1234-4abc-9def-0123456789ab",
   "type": "galeri",
-  "url": "https://smpn3kedungreja.sch.id/galeri",
+  "url": "https://domain-sekolah.sch.id/galeri",
   "count": 2,
   "items": [
     {
       "id": "9d8f3b01-1234-4abc-9def-0123456789ab",
       "title": "Lomba Kebersihan Kelas",
-      "image_url": "https://smpn3kedungreja.sch.id/storage/web-galeri/foto1.jpg"
+      "image_url": "https://domain-sekolah.sch.id/storage/web-galeri/foto1.jpg"
     },
     {
       "id": "9d8f3b02-1234-4abc-9def-0123456789ab",
       "title": "Lomba Kebersihan Kelas",
-      "image_url": "https://smpn3kedungreja.sch.id/storage/web-galeri/foto2.jpg"
+      "image_url": "https://domain-sekolah.sch.id/storage/web-galeri/foto2.jpg"
     }
   ]
 }
@@ -284,7 +295,7 @@ Mengembalikan data profil yang tampil di beranda maupun halaman `/profil`.
 
 **Contoh `curl`:**
 ```bash
-curl -X GET "https://smpn3kedungreja.sch.id/api/profil" \
+curl -X GET "https://domain-sekolah.sch.id/api/profil" \
   -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
   -H "Accept: application/json"
 ```
@@ -294,11 +305,11 @@ curl -X GET "https://smpn3kedungreja.sch.id/api/profil" \
 {
   "status": "success",
   "data": {
-    "nama_sekolah": "SMP Negeri 3 Kedungreja",
-    "nama_kepala_sekolah": "Anni Sulistyawati, S.Pd., M.Pd.",
+    "nama_sekolah": "SMP Negeri Contoh",
+    "nama_kepala_sekolah": "Nama Kepala Sekolah, S.Pd., M.Pd.",
     "sambutan": "Assalamu'alaikum warahmatullahi wabarakatuh...",
     "kutipan_kepsek": "Mewujudkan generasi berprestasi dan berkarakter.",
-    "profil_singkat": "SMP Negeri 3 Kedungreja adalah...",
+    "profil_singkat": "SMP Negeri Contoh adalah...",
     "visi": "Terwujudnya Lulusan yang Beriman...",
     "misi": [
       "Melaksanakan pembelajaran yang aktif dan bermakna.",
@@ -316,11 +327,11 @@ curl -X GET "https://smpn3kedungreja.sch.id/api/profil" \
     "link_fb": null,
     "stat_tenaga_kependidikan": 12,
     "posisi_foto_kepsek": "top",
-    "hero_image_url": "https://smpn3kedungreja.sch.id/storage/web-profil/hero.jpg",
-    "foto_kepsek_url": "https://smpn3kedungreja.sch.id/storage/web-profil/kepsek.jpg",
+    "hero_image_url": "https://domain-sekolah.sch.id/storage/web-profil/hero.jpg",
+    "foto_kepsek_url": "https://domain-sekolah.sch.id/storage/web-profil/kepsek.jpg",
     "struktur_organisasi_url": null,
-    "url_beranda": "https://smpn3kedungreja.sch.id",
-    "url_profil": "https://smpn3kedungreja.sch.id/profil"
+    "url_beranda": "https://domain-sekolah.sch.id",
+    "url_profil": "https://domain-sekolah.sch.id/profil"
   }
 }
 ```
@@ -334,7 +345,7 @@ curl -X GET "https://smpn3kedungreja.sch.id/api/profil" \
 
 **Contoh `curl`:**
 ```bash
-curl -X PUT "https://smpn3kedungreja.sch.id/api/profil/visi-misi" \
+curl -X PUT "https://domain-sekolah.sch.id/api/profil/visi-misi" \
   -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
   -H "Content-Type: application/json" \
   -H "Accept: application/json" \
@@ -357,7 +368,7 @@ curl -X PUT "https://smpn3kedungreja.sch.id/api/profil/visi-misi" \
 {
   "status": "success",
   "message": "Visi dan misi sekolah berhasil diperbarui.",
-  "url": "https://smpn3kedungreja.sch.id#visi-misi",
+  "url": "https://domain-sekolah.sch.id#visi-misi",
   "data": { "...": "struktur sama dengan GET /api/profil" }
 }
 ```
@@ -384,13 +395,13 @@ Hanya field yang dikirim yang akan diubah (field lain tidak ikut berubah).
 
 **Contoh `curl` Update Nama Kepala Sekolah & Running Text:**
 ```bash
-curl -X PATCH "https://smpn3kedungreja.sch.id/api/profil/pengaturan" \
+curl -X PATCH "https://domain-sekolah.sch.id/api/profil/pengaturan" \
   -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
   -H "Content-Type: application/json" \
   -H "Accept: application/json" \
   -d '{
-    "nama_kepala_sekolah": "Anni Sulistyawati, S.Pd., M.Pd.",
-    "running_text": "Selamat datang di Portal Resmi SMP Negeri 3 Kedungreja.",
+    "nama_kepala_sekolah": "Nama Kepala Sekolah, S.Pd., M.Pd.",
+    "running_text": "Selamat datang di Portal Resmi Sekolah.",
     "running_text_speed": 25,
     "running_text_speed_mobile": 40
   }'
@@ -398,7 +409,7 @@ curl -X PATCH "https://smpn3kedungreja.sch.id/api/profil/pengaturan" \
 
 **Contoh `curl` Upload Foto Kepala Sekolah / Hero Banner (`POST` multipart):**
 ```bash
-curl -X POST "https://smpn3kedungreja.sch.id/api/profil/pengaturan" \
+curl -X POST "https://domain-sekolah.sch.id/api/profil/pengaturan" \
   -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
   -H "Accept: application/json" \
   -F "foto_kepsek=@/path/to/foto-kepsek.jpg" \
@@ -421,7 +432,7 @@ Semua endpoint di bawah prefix `/api/web` memakai header `Authorization: Bearer 
 **Field:** `nama_fasilitas` (**wajib**), `deskripsi` (*opsional*, maks 255), `icon` (*opsional*, default `fas fa-check-circle`), `color` (*opsional*, default `text-slate-500`), `urutan` (*opsional*, integer >= 0), `foto` (*opsional*, gambar maks 10 MB, otomatis dikompres `< 1 MB`).
 
 ```bash
-curl -X POST "https://smpn3kedungreja.sch.id/api/web/sarpras" \
+curl -X POST "https://domain-sekolah.sch.id/api/web/sarpras" \
   -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
   -H "Accept: application/json" \
   -F "nama_fasilitas=Laboratorium Komputer" \
@@ -440,7 +451,7 @@ curl -X POST "https://smpn3kedungreja.sch.id/api/web/sarpras" \
 **Field:** `title` (**wajib**), `tag` (*opsional*), `desc` (*opsional*, maks 1000), `icon` (*opsional*, default `fas fa-star`), `color_theme` (`blue`, `emerald`, `amber`, `teal`, `purple`, `rose`, `indigo`, default `blue`), `link` (*opsional* URL), `urutan` (integer >= 0), `is_active` (boolean, default `true`).
 
 ```bash
-curl -X POST "https://smpn3kedungreja.sch.id/api/web/pilar-keunggulan" \
+curl -X POST "https://domain-sekolah.sch.id/api/web/pilar-keunggulan" \
   -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
   -H "Content-Type: application/json" \
   -H "Accept: application/json" \
@@ -497,7 +508,7 @@ Semua endpoint memakai header `Authorization: Bearer <POSTING_API_TOKEN>`, `Acce
 **Field:** sama seperti Halaman Akademik, ditambah `biaya` (*opsional*, default `"Gratis (Rp 0)"`) dan `waktu_layanan` (*opsional*, default `"15 - 30 Menit"`).
 
 ```bash
-curl -X POST "https://smpn3kedungreja.sch.id/api/web/halaman-layanan" \
+curl -X POST "https://domain-sekolah.sch.id/api/web/halaman-layanan" \
   -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
   -H "Accept: application/json" \
   -F "judul=Legalisir Ijazah & SKL" \
@@ -526,6 +537,32 @@ curl -X POST "https://smpn3kedungreja.sch.id/api/web/halaman-layanan" \
 - `DELETE /api/web/microsite/{id}`
 
 **Field:** `judul` (**wajib**), `url` (**wajib**, URL valid maks 500), `deskripsi` (*opsional*, maks 1000), `kategori` (*opsional*, default `"Utama"`), `icon` (*opsional*, default `"fas fa-globe"`), `button_text` (*opsional*, default `"Kunjungi Microsite"`), `urutan` (integer >= 0), `is_active` (boolean, default `true`).
+
+### E. Direktori Microsite Guru (`/api/web/direktori-guru`)
+- `GET /api/web/direktori-guru` *(mengembalikan daftar seluruh guru berisi `id`, `nama`, `microsite_url`; opsional `?search=` & `?has_microsite=1|0`)*
+- `PATCH /api/web/direktori-guru/{id}` *(mengubah hanya `microsite_url` guru tanpa menyentuh data guru lain; kirim `null` untuk mengosongkan)*
+
+**Contoh `curl`:**
+```bash
+# Ambil daftar semua guru (id, nama, microsite_url)
+curl -X GET "https://domain-sekolah.sch.id/api/web/direktori-guru" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  -H "Accept: application/json"
+
+# Isi atau ganti link microsite guru
+curl -X PATCH "https://domain-sekolah.sch.id/api/web/direktori-guru/{id}" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"microsite_url": "https://sites.google.com/view/profil-guru"}'
+
+# Kosongkan link microsite guru
+curl -X PATCH "https://domain-sekolah.sch.id/api/web/direktori-guru/{id}" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"microsite_url": null}'
+```
 
 ---
 

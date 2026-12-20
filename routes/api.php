@@ -334,5 +334,9 @@ Route::prefix('web')
         Route::get('/microsite/{id}', [WebPageApiController::class, 'showMicrosite'])->name('api.web.microsite.show');
         Route::match(['put', 'patch'], '/microsite/{id}', [WebPageApiController::class, 'updateMicrosite'])->name('api.web.microsite.update');
         Route::delete('/microsite/{id}', [WebPageApiController::class, 'destroyMicrosite'])->name('api.web.microsite.destroy');
+
+        // Direktori Microsite Guru (teachers.microsite_url)
+        Route::get('/direktori-guru', [WebPageApiController::class, 'indexDirektoriGuru'])->name('api.web.direktori-guru.index');
+        Route::match(['put', 'patch'], '/direktori-guru/{id}', [WebPageApiController::class, 'updateDirektoriGuru'])->name('api.web.direktori-guru.update');
     });
 

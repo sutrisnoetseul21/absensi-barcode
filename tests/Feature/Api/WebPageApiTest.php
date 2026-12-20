@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\Guru;
 use App\Models\WebFaq;
 use App\Models\WebHalamanAkademik;
 use App\Models\WebHalamanLayanan;
@@ -31,6 +32,8 @@ class WebPageApiTest extends TestCase
         $this->getJson('/api/web/halaman-layanan')->assertStatus(401);
         $this->getJson('/api/web/faq')->assertStatus(401);
         $this->getJson('/api/web/microsite')->assertStatus(401);
+        $this->getJson('/api/web/direktori-guru')->assertStatus(401);
+        $this->patchJson('/api/web/direktori-guru/fake-id', ['microsite_url' => 'https://example.com'])->assertStatus(401);
     }
 
     public function test_halaman_akademik_crud_with_auto_slug_and_pdf_upload(): void
@@ -218,6 +221,80 @@ class WebPageApiTest extends TestCase
             ->assertOk();
 
         $this->assertNull(WebMicrosite::find($id));
+    }
+
+    public function test_direktori_guru_index_and_patch_microsite_url_only(): void
+    {
+        $guru1 = Guru::create([
+            'name'          => 'Ahmad Fauzi, S.Pd.',
+            'nip'           => '198001012010011001',
+            'no_hp'         => '081234567890',
+            'microsite_url' => null,
+        ]);
+
+        $guru2 = Guru::create([
+            'name'          => 'Budi Hartono, S.Pd.',
+            'nip'           => '198102022011011002',
+            'microsite_url' => 'https://sites.google.com/view/budi-lama',
+        ]);
+
+        // List all teachers
+        $this->withToken($this->token)
+            ->getJson('/api/web/direktori-guru')
+            ->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('data.0.id', $guru1->id)
+            ->assertJsonPath('data.0.nama', 'Ahmad Fauzi, S.Pd.')
+            ->assertJsonPath('data.0.microsite_url', null)
+            ->assertJsonPath('data.1.id', $guru2->id)
+            ->assertJsonPath('data.1.microsite_url', 'https://sites.google.com/view/budi-lama');
+
+        // Validation: missing key or invalid URL -> 422
+        $this->withToken($this->token)
+            ->patchJson("/api/web/direktori-guru/{$guru1->id}", [])
+            ->assertStatus(422)
+            ->assertJsonStructure(['errors' => ['microsite_url']]);
+
+        $this->withToken($this->token)
+            ->patchJson("/api/web/direktori-guru/{$guru1->id}", ['microsite_url' => 'bukan-url'])
+            ->assertStatus(422)
+            ->assertJsonStructure(['errors' => ['microsite_url']]);
+
+        // Set link
+        $this->withToken($this->token)
+            ->patchJson("/api/web/direktori-guru/{$guru1->id}", [
+                'microsite_url' => 'https://sites.google.com/view/ahmad-fauzi',
+                'name'          => 'Percobaan Ubah Nama',
+                'nip'           => '0000000',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.id', $guru1->id)
+            ->assertJsonPath('data.nama', 'Ahmad Fauzi, S.Pd.')
+            ->assertJsonPath('data.microsite_url', 'https://sites.google.com/view/ahmad-fauzi');
+
+        // Pastikan data guru lain tidak berubah
+        $guru1->refresh();
+        $this->assertSame('Ahmad Fauzi, S.Pd.', $guru1->name);
+        $this->assertSame('198001012010011001', $guru1->nip);
+        $this->assertSame('6281234567890', $guru1->no_hp);
+        $this->assertSame('https://sites.google.com/view/ahmad-fauzi', $guru1->microsite_url);
+
+        // Clear link with null
+        $this->withToken($this->token)
+            ->patchJson("/api/web/direktori-guru/{$guru2->id}", [
+                'microsite_url' => null,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.microsite_url', null);
+
+        $this->assertNull($guru2->fresh()->microsite_url);
+
+        // 404 when teacher not found
+        $this->withToken($this->token)
+            ->patchJson('/api/web/direktori-guru/tidak-ada', ['microsite_url' => null])
+            ->assertStatus(404);
     }
 }
 
