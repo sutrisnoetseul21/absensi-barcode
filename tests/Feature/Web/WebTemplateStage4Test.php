@@ -226,4 +226,40 @@ class WebTemplateStage4Test extends TestCase
             ->assertSee('SMA Negeri Uji Nusantara')
             ->assertSee('Belum ada pengumuman terbaru saat ini');
     }
+
+    public function test_gallery_pagination_controls_render_in_beranda_safely(): void
+    {
+        $this->seedBase('classic', withContent: true);
+
+        // Tambah 9 foto lagi (total 10 foto) termasuk judul bertanda kutip
+        for ($i = 1; $i <= 9; $i++) {
+            WebGaleri::create([
+                'judul'     => $i === 1 ? "Kegiatan Jum'at Berkah" : "Dokumentasi Kegiatan {$i}",
+                'foto_path' => "galeri/foto-{$i}.jpg",
+                'urutan'    => $i,
+            ]);
+        }
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('perPage: 8', false)
+            ->assertSee('Sebelumnya')
+            ->assertSee('Berikutnya')
+            ->assertSee('Lihat Semua Galeri Foto')
+            ->assertSee('Berka');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Navigasi galeri kegiatan', false);
+
+        // Showcase juga memiliki pagination inline (6 foto per halaman)
+        PengaturanSekolah::first()->update(['web_template' => 'showcase']);
+        Cache::forget('public_pengaturan_sekolah');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertViewIs('beranda.templates.showcase.index')
+            ->assertSee('perPage: 6', false)
+            ->assertSee('Navigasi galeri kegiatan', false);
+    }
 }

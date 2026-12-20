@@ -264,7 +264,77 @@
 
     {{-- GALERI VISUAL BESAR --}}
     @if($galeris->count() > 0)
-    <section id="galeri" class="scroll-mt-28">
+    @php
+        $showcaseGaleriItems = $galeris->map(fn ($g) => [
+            'id'    => (string) $g->id,
+            'judul' => $g->judul ?: 'Foto Kegiatan',
+            'src'   => asset('storage/' . $g->foto_path),
+        ])->values();
+    @endphp
+    <section id="galeri" class="scroll-mt-28"
+        x-data="{
+            items: @js($showcaseGaleriItems),
+            page: 1,
+            perPage: 6,
+            lightbox: null,
+            get totalPages() {
+                return Math.max(1, Math.ceil(this.items.length / this.perPage));
+            },
+            get pagedItems() {
+                const start = (this.page - 1) * this.perPage;
+                return this.items.slice(start, start + this.perPage);
+            },
+            get startItem() {
+                return this.items.length ? (this.page - 1) * this.perPage + 1 : 0;
+            },
+            get endItem() {
+                return Math.min(this.page * this.perPage, this.items.length);
+            },
+            get visiblePages() {
+                const total = this.totalPages;
+                const current = this.page;
+                if (total <= 5) {
+                    return Array.from({ length: total }, (_, i) => i + 1);
+                }
+                const pages = [1];
+                const start = Math.max(2, current - 1);
+                const end = Math.min(total - 1, current + 1);
+                if (start > 2) pages.push('...');
+                for (let i = start; i <= end; i++) pages.push(i);
+                if (end < total - 1) pages.push('...');
+                pages.push(total);
+                return pages;
+            },
+            init() {
+                this.initLightbox();
+            },
+            goTo(nextPage) {
+                const target = Math.min(Math.max(1, nextPage), this.totalPages);
+                if (target === this.page) return;
+                this.page = target;
+                this.$nextTick(() => {
+                    this.initLightbox();
+                    const rect = this.$el.getBoundingClientRect();
+                    if (rect.top < 0) {
+                        this.$el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                });
+            },
+            initLightbox() {
+                if (typeof GLightbox === 'undefined') return;
+                if (this.lightbox && typeof this.lightbox.destroy === 'function') {
+                    this.lightbox.destroy();
+                }
+                this.lightbox = GLightbox({
+                    selector: '#galeri .glightbox-galeri',
+                    touchNavigation: true,
+                    loop: true,
+                    zoomable: true,
+                    openEffect: 'zoom',
+                    closeEffect: 'zoom',
+                });
+            }
+        }">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7">
             <div>
                 <span class="text-xs font-extrabold uppercase tracking-[0.2em] text-brand-primary">Momen &amp; Dokumentasi</span>
@@ -276,19 +346,59 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            @foreach($galeris->take(6) as $g)
-                <a href="{{ asset('storage/' . $g->foto_path) }}"
-                   class="glightbox group relative block aspect-[16/10] rounded-3xl overflow-hidden bg-slate-200 shadow-sm hover:shadow-xl transition-all"
-                   data-title="{{ $g->judul ?? 'Foto Kegiatan' }}">
-                    <img src="{{ asset('storage/' . $g->foto_path) }}"
-                         alt="{{ $g->judul ?? 'Galeri Foto' }}"
-                         onerror="this.parentElement.style.display='none'"
+            <template x-for="g in pagedItems" :key="g.id">
+                <a :href="g.src"
+                   class="glightbox-galeri group relative block aspect-[16/10] rounded-3xl overflow-hidden bg-slate-200 shadow-sm hover:shadow-xl transition-all"
+                   :data-title="g.judul">
+                    <img :src="g.src"
+                         :alt="g.judul"
+                         loading="lazy"
+                         x-on:error="$el.parentElement.style.display='none'"
                          class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
                     <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/10 to-transparent opacity-85 group-hover:opacity-100 transition-opacity flex items-end p-5">
-                        <h3 class="text-white font-bold text-sm sm:text-base line-clamp-2">{{ $g->judul ?? 'Foto Kegiatan' }}</h3>
+                        <h3 class="text-white font-bold text-sm sm:text-base line-clamp-2" x-text="g.judul"></h3>
                     </div>
                 </a>
-            @endforeach
+            </template>
+        </div>
+
+        {{-- Navigasi Pagination di Dalam Beranda --}}
+        <div x-show="totalPages > 1" x-cloak class="mt-8 flex flex-col items-center gap-3">
+            <nav aria-label="Navigasi galeri kegiatan" class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+                <button type="button"
+                        @click="goTo(page - 1)"
+                        :disabled="page === 1"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:border-brand-primary hover:text-brand-primary disabled:opacity-40 disabled:cursor-not-allowed shadow-sm transition-all">
+                    <i class="fas fa-chevron-left text-[10px]"></i>
+                    <span>Sebelumnya</span>
+                </button>
+
+                <template x-for="(p, idx) in visiblePages" :key="`${p}-${idx}`">
+                    <span class="inline-flex">
+                        <span x-show="p === '...'" class="px-2 py-2 text-xs font-bold text-slate-400 select-none">...</span>
+                        <button type="button"
+                                x-show="p !== '...'"
+                                @click="goTo(p)"
+                                :class="page === p
+                                    ? 'bg-brand-primary border-brand-primary text-white shadow-md'
+                                    : 'bg-white border-slate-200 text-slate-700 hover:border-brand-primary hover:text-brand-primary'"
+                                class="min-w-[36px] h-9 px-2.5 rounded-xl border text-xs font-bold transition-all"
+                                x-text="p"></button>
+                    </span>
+                </template>
+
+                <button type="button"
+                        @click="goTo(page + 1)"
+                        :disabled="page === totalPages"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:border-brand-primary hover:text-brand-primary disabled:opacity-40 disabled:cursor-not-allowed shadow-sm transition-all">
+                    <span>Berikutnya</span>
+                    <i class="fas fa-chevron-right text-[10px]"></i>
+                </button>
+            </nav>
+
+            <p class="text-xs text-slate-500">
+                Menampilkan <span class="font-bold text-slate-700" x-text="`${startItem}–${endItem}`"></span> dari <span class="font-bold text-slate-700" x-text="items.length"></span> foto
+            </p>
         </div>
     </section>
     @endif

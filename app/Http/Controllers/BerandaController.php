@@ -30,7 +30,7 @@ class BerandaController extends Controller
         $sekolah      = PengaturanSekolah::current();
         $setting      = WebSetting::instance();
         $sarpras      = WebSarpra::orderBy('urutan')->get();
-        $galeris      = WebGaleri::orderBy('urutan')->get();
+        $galeris      = WebGaleri::orderBy('urutan')->latest()->get();
         $pillars      = WebPillar::active()->get();
 
         $artikels     = WebArtikel::published()->where('tipe', 'berita')->latest('published_at')->take(6)->get();
