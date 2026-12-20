@@ -45,12 +45,14 @@
 <x-public-dashboard.navbar :pengaturanSekolah="$sekolah" />
 
 {{-- ══════════════════ FULL-BLEED CINEMATIC HERO ══════════════════ --}}
-<section class="relative min-h-[78vh] flex items-center pt-24 pb-16 overflow-hidden bg-slate-950">
+<section class="relative min-h-[78vh] flex items-center pt-24 pb-16 overflow-hidden bg-brand-primary-dark">
     <img src="{{ $heroSrc }}" alt="{{ $sekolah?->school_name ?? 'Sekolah' }}"
-         class="absolute inset-0 w-full h-full object-cover object-top scale-105 opacity-70">
-    <div class="absolute inset-0 bg-gradient-to-tr from-slate-950 via-slate-950/60 to-transparent"></div>
-    <div class="absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-brand-primary/30 blur-3xl pointer-events-none"></div>
-    <div class="absolute top-1/4 -left-24 w-80 h-80 rounded-full bg-brand-secondary/25 blur-3xl pointer-events-none"></div>
+         class="absolute inset-0 w-full h-full object-cover object-top">
+    <div class="absolute inset-0 bg-gradient-to-r from-black/65 via-black/35 to-transparent"></div>
+    <div class="absolute inset-0 opacity-30 pointer-events-none"
+         style="background: linear-gradient(135deg, var(--color-brand-primary, #0284c7), transparent 65%);"></div>
+    <div class="absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-brand-primary/25 blur-3xl pointer-events-none"></div>
+    <div class="absolute top-1/4 -left-24 w-80 h-80 rounded-full bg-brand-secondary/20 blur-3xl pointer-events-none"></div>
 
     <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="max-w-3xl">
@@ -87,9 +89,9 @@
 
         {{-- Floating Pill Running Text di dalam area hero bawah --}}
         @if(!empty($setting?->running_text))
-            <div class="mt-12 rounded-2xl overflow-hidden shadow-2xl border border-white/15">
+            <div class="mt-12 rounded-2xl overflow-hidden shadow-xl border border-white/25">
                 @include('beranda.partials.running-text', [
-                    'wrapperClass' => 'bg-slate-950/75 backdrop-blur-md text-white py-3',
+                    'wrapperClass' => 'bg-brand-primary/95 backdrop-blur-md text-white py-3',
                 ])
             </div>
         @endif
@@ -161,29 +163,28 @@
             </div>
 
             {{-- Bento Sedang (5 col): Sambutan Kepala Sekolah --}}
-            <div class="lg:col-span-5 bg-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col justify-between relative overflow-hidden" x-data="{ expanded: false }">
-                <div class="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-brand-primary/25 blur-3xl pointer-events-none"></div>
+            <div class="lg:col-span-5 bg-white text-slate-800 rounded-3xl border border-slate-200/80 border-t-4 border-t-brand-primary p-6 sm:p-8 shadow-sm flex flex-col justify-between relative overflow-hidden" x-data="{ expanded: false }">
                 <div class="relative z-10">
                     <div class="flex items-center gap-4 mb-5">
                         @if(!empty($setting?->foto_kepsek))
                             <img src="{{ asset('storage/' . $setting->foto_kepsek) }}" alt="Kepala Sekolah"
-                                 class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-white/30 shrink-0 shadow-lg"
+                                 class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-brand-primary/20 shrink-0 shadow-sm"
                                  style="object-position: center {{ $setting->posisi_foto_kepsek ?? 'top' }};">
                         @else
-                            <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/10 border border-white/20 text-white/80 flex items-center justify-center text-2xl shrink-0">
+                            <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-brand-primary/10 border border-brand-primary/20 text-brand-primary flex items-center justify-center text-2xl shrink-0">
                                 <i class="fas fa-user-tie"></i>
                             </div>
                         @endif
                         <div class="min-w-0">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Sambutan Kepala Sekolah</span>
-                            <h3 class="text-lg font-extrabold text-white leading-snug truncate">
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-brand-primary">Sambutan Kepala Sekolah</span>
+                            <h3 class="text-lg font-extrabold text-slate-900 leading-snug truncate">
                                 {{ $sekolah?->principal_name ?? 'Kepala Sekolah' }}
                             </h3>
                         </div>
                     </div>
 
                     <div class="relative">
-                        <div class="text-xs sm:text-sm text-slate-200 leading-relaxed overflow-hidden transition-all duration-500"
+                        <div class="text-xs sm:text-sm text-slate-600 leading-relaxed overflow-hidden transition-all duration-500"
                              :style="expanded ? 'max-height: 4000px' : 'max-height: 170px'">
                             @if(!empty($setting?->sambutan_kepsek))
                                 {!! $setting->sambutan_kepsek !!}
@@ -191,11 +192,11 @@
                                 <p class="italic text-slate-400">Sambutan Kepala Sekolah belum ditambahkan.</p>
                             @endif
                         </div>
-                        <div x-show="!expanded" x-cloak class="absolute bottom-0 left-0 right-0 h-12 bg-gradient-to-t from-slate-900 to-transparent pointer-events-none"></div>
+                        <div x-show="!expanded" x-cloak class="absolute bottom-0 left-0 right-0 h-12 bg-gradient-to-t from-white to-transparent pointer-events-none"></div>
                     </div>
                 </div>
 
-                <button @click="expanded = !expanded" class="relative z-10 mt-5 w-fit text-xs font-extrabold text-amber-300 hover:text-amber-200 inline-flex items-center gap-1.5">
+                <button @click="expanded = !expanded" class="relative z-10 mt-5 w-fit text-xs font-extrabold text-brand-primary hover:underline inline-flex items-center gap-1.5">
                     <span x-text="expanded ? 'Tampilkan Lebih Sedikit' : 'Baca Selengkapnya'">Baca Selengkapnya</span>
                     <i class="fas fa-chevron-down text-[10px] transition-transform" :class="expanded ? 'rotate-180' : ''"></i>
                 </button>

@@ -47,31 +47,33 @@
 {{-- ══════════════════ NAVBAR ══════════════════ --}}
 <x-public-dashboard.navbar :pengaturanSekolah="$sekolah" />
 
-{{-- ══════════════════ MASTHEAD GELAP + RUNNING TEXT ══════════════════ --}}
-<section class="bg-slate-950 text-white pt-24 pb-8 border-b border-white/10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-white/10">
+{{-- ══════════════════ MASTHEAD BERWARNA TEMA SEKOLAH ══════════════════ --}}
+<section class="text-white pt-24 pb-8 border-b border-white/15 relative overflow-hidden"
+         style="background: linear-gradient(135deg, var(--color-brand-primary, #0284c7) 0%, var(--color-brand-secondary, #0369a1) 100%);">
+    <div class="absolute inset-0 bg-black/15 pointer-events-none"></div>
+    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-white/20">
             <div>
-                <div class="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300 mb-2">
-                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <div class="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-200 mb-2">
+                    <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
                     Portal Berita &amp; Informasi Resmi
                 </div>
-                <h1 class="text-2xl sm:text-4xl font-black tracking-tight leading-tight text-white">
+                <h1 class="text-2xl sm:text-4xl font-black tracking-tight leading-tight text-white drop-shadow-sm">
                     {{ $sekolah?->school_name ?? 'Portal Pendidikan' }}
                 </h1>
-                <p class="text-xs sm:text-sm text-slate-300 mt-1.5 max-w-2xl">
+                <p class="text-xs sm:text-sm text-white/85 mt-1.5 max-w-2xl">
                     Liputan terkini kegiatan, pengumuman penting, prestasi siswa, dan layanan informasi sekolah.
                 </p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-                <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 text-xs font-bold text-slate-100">
-                    <i class="far fa-clock text-amber-300"></i>
+                <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/15 backdrop-blur-sm border border-white/25 text-xs font-bold text-white">
+                    <i class="far fa-clock text-amber-200"></i>
                     <span id="jam-sekarang">--:--:--</span>
-                    <span class="text-slate-400">WIB</span>
+                    <span class="text-white/75">WIB</span>
                 </div>
                 <a href="{{ $portalUrl }}"
-                   class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-primary hover:bg-brand-primary-dark text-white text-xs font-bold shadow-md transition-colors">
+                   class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-brand-primary hover:bg-slate-100 text-xs font-extrabold shadow-md transition-colors">
                     <i class="fas fa-sign-in-alt"></i>
                     <span>{{ $portalLabel }}</span>
                 </a>
@@ -84,12 +86,12 @@
             <div class="lg:col-span-8">
                 @if($featuredBerita)
                     <a href="{{ route('beranda.artikel', $featuredBerita->slug) }}"
-                       class="group relative block h-full min-h-[300px] sm:min-h-[380px] rounded-3xl overflow-hidden border border-white/10 shadow-2xl">
+                       class="group relative block h-full min-h-[300px] sm:min-h-[380px] rounded-3xl overflow-hidden border border-white/20 shadow-2xl">
                         <img src="{{ $featuredBerita->thumbnail ? asset('storage/' . $featuredBerita->thumbnail) : $heroFallback }}"
                              alt="{{ $featuredBerita->judul }}"
                              onerror="this.src='{{ $heroFallback }}'"
                              class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105">
-                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/45 to-transparent"></div>
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent"></div>
                         <div class="relative z-10 h-full min-h-[300px] sm:min-h-[380px] flex flex-col justify-end p-5 sm:p-8">
                             <div class="flex flex-wrap items-center gap-2 mb-3">
                                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-primary text-white text-[11px] font-extrabold uppercase tracking-wider">
@@ -112,10 +114,10 @@
                         </div>
                     </a>
                 @else
-                    <div class="relative h-full min-h-[300px] sm:min-h-[380px] rounded-3xl overflow-hidden border border-white/10 shadow-2xl">
+                    <div class="relative h-full min-h-[300px] sm:min-h-[380px] rounded-3xl overflow-hidden border border-white/20 shadow-2xl">
                         <img src="{{ $heroFallback }}" alt="{{ $sekolah?->school_name ?? 'Sekolah' }}"
                              class="absolute inset-0 w-full h-full object-cover object-top">
-                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/50 to-transparent"></div>
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent"></div>
                         <div class="relative z-10 h-full min-h-[300px] sm:min-h-[380px] flex flex-col justify-end p-5 sm:p-8">
                             <span class="inline-flex w-fit items-center gap-1.5 px-3 py-1 rounded-full bg-brand-primary text-white text-[11px] font-extrabold uppercase tracking-wider mb-3">
                                 Portal Resmi
@@ -369,34 +371,35 @@
         </div>
 
         {{-- Ringkasan Visi & Misi --}}
-        <div id="visi-misi" class="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col justify-between">
+        <div id="visi-misi" class="text-white rounded-3xl p-6 sm:p-8 shadow-md flex flex-col justify-between"
+             style="background: linear-gradient(135deg, var(--color-brand-primary, #0284c7) 0%, var(--color-brand-secondary, #0369a1) 100%);">
             <div class="space-y-5">
                 <div>
-                    <span class="text-[11px] font-extrabold uppercase tracking-[0.18em] text-amber-300">Arah &amp; Komitmen</span>
+                    <span class="text-[11px] font-extrabold uppercase tracking-[0.18em] text-amber-200">Arah &amp; Komitmen</span>
                     <h3 class="text-xl sm:text-2xl font-black mt-1">Visi &amp; Misi Sekolah</h3>
                 </div>
 
-                <div class="bg-white/10 border border-white/15 rounded-2xl p-4">
-                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 mb-1.5">Visi</div>
+                <div class="bg-white/15 backdrop-blur-sm border border-white/25 rounded-2xl p-4">
+                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-200 mb-1.5">Visi</div>
                     @if(!empty($setting?->visi))
-                        <div class="text-sm sm:text-base italic leading-relaxed text-slate-100">
+                        <div class="text-sm sm:text-base italic leading-relaxed text-white">
                             {!! strip_tags($setting->visi) !== $setting->visi ? $setting->visi : e('"' . $setting->visi . '"') !!}
                         </div>
                     @else
-                        <p class="text-sm italic text-slate-300">Belum ada visi yang diisi.</p>
+                        <p class="text-sm italic text-white/80">Belum ada visi yang diisi.</p>
                     @endif
                 </div>
 
                 @if(!empty($setting?->misi))
                     <div>
-                        <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 mb-2">Misi</div>
+                        <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-200 mb-2">Misi</div>
                         @if(strip_tags($setting->misi) !== $setting->misi)
-                            <div class="text-xs sm:text-sm text-slate-200 leading-relaxed line-clamp-5">{!! $setting->misi !!}</div>
+                            <div class="text-xs sm:text-sm text-white/90 leading-relaxed line-clamp-5">{!! $setting->misi !!}</div>
                         @else
                             @php
                                 $misiLines = array_values(array_filter(array_map('trim', explode("\n", $setting->misi)), fn ($l) => $l !== ''));
                             @endphp
-                            <ol class="list-decimal pl-5 space-y-1.5 text-xs sm:text-sm text-slate-200">
+                            <ol class="list-decimal pl-5 space-y-1.5 text-xs sm:text-sm text-white/95">
                                 @foreach(array_slice($misiLines, 0, 4) as $line)
                                     <li>{{ preg_replace('/^\d+[.)]\s*/', '', $line) }}</li>
                                 @endforeach
@@ -407,7 +410,7 @@
             </div>
 
             <a href="{{ url('/profil') }}"
-               class="mt-6 w-fit inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-primary-dark text-white text-xs font-bold transition-colors">
+               class="mt-6 w-fit inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-brand-primary hover:bg-slate-100 text-xs font-extrabold shadow-sm transition-colors">
                 <span>Selengkapnya di Halaman Profil</span>
                 <i class="fas fa-arrow-right text-[10px]"></i>
             </a>

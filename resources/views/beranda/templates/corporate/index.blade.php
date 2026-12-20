@@ -38,24 +38,26 @@
 {{-- ══════════════════ NAVBAR ══════════════════ --}}
 <x-public-dashboard.navbar :pengaturanSekolah="$sekolah" />
 
-{{-- ══════════════════ HERO FORMAL & BERWIBAWA ══════════════════ --}}
-<section class="relative min-h-[64vh] flex items-center pt-24 pb-20 overflow-hidden bg-slate-950">
+{{-- ══════════════════ HERO FORMAL & CERAH ══════════════════ --}}
+<section class="relative min-h-[64vh] flex items-center pt-24 pb-20 overflow-hidden bg-brand-primary-dark">
     <img src="{{ $heroSrc }}" alt="{{ $sekolah?->school_name ?? 'Sekolah' }}"
-         class="absolute inset-0 w-full h-full object-cover object-top opacity-45">
-    <div class="absolute inset-0 bg-gradient-to-b from-slate-950/85 via-slate-900/75 to-slate-950/90"></div>
+         class="absolute inset-0 w-full h-full object-cover object-top">
+    <div class="absolute inset-0 bg-gradient-to-b from-black/50 via-black/35 to-black/55"></div>
+    <div class="absolute inset-0 opacity-35 pointer-events-none"
+         style="background: linear-gradient(135deg, var(--color-brand-primary, #0284c7), var(--color-brand-secondary, #0369a1));"></div>
     <div class="absolute bottom-0 inset-x-0 h-1 bg-gradient-to-r from-brand-primary via-amber-400 to-brand-secondary"></div>
 
     <div class="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-sm text-amber-300 text-[11px] font-bold uppercase tracking-[0.2em] mb-6">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/15 border border-white/25 backdrop-blur-md text-amber-200 text-[11px] font-bold uppercase tracking-[0.2em] mb-6 shadow-sm">
             <i class="fas fa-landmark text-[10px]"></i>
             <span>Website Resmi Instansi Pendidikan</span>
         </div>
 
-        <h1 class="text-3xl sm:text-5xl lg:text-6xl font-serif font-bold text-white tracking-tight leading-tight">
+        <h1 class="text-3xl sm:text-5xl lg:text-6xl font-serif font-bold text-white tracking-tight leading-tight drop-shadow-md">
             {{ $sekolah?->school_name ?? 'Portal Pendidikan' }}
         </h1>
 
-        <p class="mt-4 text-sm sm:text-base lg:text-lg text-slate-200 max-w-2xl mx-auto leading-relaxed">
+        <p class="mt-4 text-sm sm:text-base lg:text-lg text-white/95 max-w-2xl mx-auto leading-relaxed drop-shadow-sm">
             {{ $setting?->kutipan_kepsek ?: 'Menyelenggarakan pendidikan berkualitas, berintegritas, dan berdaya saing untuk membentuk generasi unggul dan berkarakter.' }}
         </p>
 
@@ -66,7 +68,7 @@
                 <i class="fas fa-arrow-right text-xs"></i>
             </a>
             <a href="{{ $portalUrl }}"
-               class="w-full sm:w-auto px-7 py-3 rounded-xl bg-white/10 hover:bg-white hover:text-slate-900 border border-white/30 text-white text-sm font-bold backdrop-blur-sm transition-all inline-flex items-center justify-center gap-2">
+               class="w-full sm:w-auto px-7 py-3 rounded-xl bg-white/15 hover:bg-white hover:text-slate-900 border border-white/40 text-white text-sm font-bold backdrop-blur-md transition-all inline-flex items-center justify-center gap-2">
                 <i class="fas fa-user-shield text-xs"></i>
                 <span>{{ $portalLabel }}</span>
             </a>
@@ -94,7 +96,7 @@
 {{-- ══════════════════ RUNNING TEXT BAR ══════════════════ --}}
 <div class="mt-8">
     @include('beranda.partials.running-text', [
-        'wrapperClass' => 'bg-slate-900 text-white py-2.5 border-y border-slate-800',
+        'wrapperClass' => 'bg-brand-primary text-white py-3 border-y border-brand-primary-dark',
     ])
 </div>
 
@@ -105,9 +107,10 @@
     <section id="tentang" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
         {{-- Kiri: Sambutan Kepala Sekolah Formal --}}
         <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col" x-data="{ expanded: false }">
-            <div class="bg-slate-900 px-6 py-4 text-white flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-widest text-amber-300">Pimpinan Sekolah</span>
-                <i class="fas fa-award text-amber-400"></i>
+            <div class="px-6 py-4 text-white flex items-center justify-between"
+                 style="background: linear-gradient(135deg, var(--color-brand-primary, #0284c7), var(--color-brand-secondary, #0369a1));">
+                <span class="text-xs font-bold uppercase tracking-widest text-white">Pimpinan Sekolah</span>
+                <i class="fas fa-award text-amber-200"></i>
             </div>
             <div class="p-6 flex-1 flex flex-col">
                 <div class="flex items-center gap-4 pb-5 mb-5 border-b border-slate-100">
@@ -214,20 +217,21 @@
     </section>
 
     {{-- LAYANAN PUBLIK & AKSES CEPAT --}}
-    <section class="bg-slate-900 text-white rounded-3xl p-6 sm:p-10 shadow-xl">
+    <section class="text-white rounded-3xl p-6 sm:p-10 shadow-xl"
+             style="background: linear-gradient(135deg, var(--color-brand-primary, #0284c7) 0%, var(--color-brand-secondary, #0369a1) 100%);">
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
             <div>
-                <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">Pelayanan Terpadu</span>
+                <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-amber-200">Pelayanan Terpadu</span>
                 <h2 class="text-2xl sm:text-3xl font-serif font-bold mt-1">Layanan Publik &amp; Akses Cepat</h2>
             </div>
             <div class="flex flex-wrap gap-2">
-                <a href="{{ route('beranda.layanan.index') }}" class="px-4 py-2 rounded-xl bg-brand-primary hover:bg-brand-primary-dark text-white text-xs font-bold transition-colors">
+                <a href="{{ route('beranda.layanan.index') }}" class="px-4 py-2 rounded-xl bg-white text-brand-primary hover:bg-slate-100 text-xs font-extrabold shadow-sm transition-colors">
                     Layanan Publik
                 </a>
-                <a href="{{ route('beranda.akademik.index') }}" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-colors">
+                <a href="{{ route('beranda.akademik.index') }}" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold transition-colors">
                     Akademik
                 </a>
-                <a href="{{ route('beranda.faq') }}" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-colors">
+                <a href="{{ route('beranda.faq') }}" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold transition-colors">
                     FAQ
                 </a>
             </div>
