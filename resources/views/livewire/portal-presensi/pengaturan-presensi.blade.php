@@ -138,6 +138,40 @@
                             @endif
                         </div>
 
+                        <!-- Toggle & Checklist Hari Sholat Dhuha -->
+                        <div class="p-4 rounded-2xl bg-amber-50/60 border border-amber-200/80 space-y-4">
+                            <label class="flex items-start justify-between gap-4 cursor-pointer">
+                                <div>
+                                    <span class="block text-sm font-bold text-slate-800">Aktifkan Presensi Sholat Dhuha</span>
+                                    <span class="block text-xs text-slate-500 mt-0.5">Jika diaktifkan, menu, halaman rekap, dan Kiosk Scanner Sholat Dhuha tampil sesuai jadwal hari mingguan yang dipilih.</span>
+                                </div>
+                                <input type="checkbox" wire:model.live="enable_sholat_dhuha"
+                                    class="mt-1 h-5 w-5 rounded border-amber-300 text-amber-600 focus:ring-amber-500 cursor-pointer shrink-0">
+                            </label>
+
+                            @if($enable_sholat_dhuha)
+                                <div class="pt-3 border-t border-amber-200/70 space-y-2.5">
+                                    <div>
+                                        <span class="block text-xs font-bold uppercase tracking-wider text-amber-800">Jadwal Hari Pelaksanaan Sholat Dhuha (Mingguan)</span>
+                                        <span class="block text-xs text-slate-500 mt-0.5">Centang hari pelaksanaan setiap minggu (bisa 1 hari, 2 hari, atau lebih). Hari yang tidak dicentang tidak dihitung alpa/belum presensi.</span>
+                                    </div>
+                                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+                                        @foreach(\App\Models\PengaturanSekolah::sholatDhuhaDayOptions() as $dayValue => $dayLabel)
+                                            <label class="flex items-center gap-2 px-3 py-2 rounded-xl border cursor-pointer transition-all {{ in_array((string) $dayValue, array_map('strval', $sholat_dhuha_days), true) ? 'bg-amber-600 text-white border-amber-600 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:border-amber-300' }}">
+                                                <input type="checkbox"
+                                                       wire:model.live="sholat_dhuha_days"
+                                                       value="{{ $dayValue }}"
+                                                       class="h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500 cursor-pointer">
+                                                <span class="text-xs font-bold">{{ $dayLabel }}</span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                    @error('sholat_dhuha_days') <p class="text-xs font-bold text-rose-600 mt-1">{{ $message }}</p> @enderror
+                                    @error('sholat_dhuha_days.*') <p class="text-xs font-bold text-rose-600 mt-1">{{ $message }}</p> @enderror
+                                </div>
+                            @endif
+                        </div>
+
                         <!-- Toggle Presensi KBM -->
                         <div class="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/70">
                             <label class="flex items-start justify-between gap-4 cursor-pointer">

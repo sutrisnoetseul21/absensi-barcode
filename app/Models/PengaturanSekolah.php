@@ -53,6 +53,8 @@ class PengaturanSekolah extends Model
         'theme_info',
         'enable_sholat_dhuhur',
         'enable_sholat_jumat',
+        'enable_sholat_dhuha',
+        'sholat_dhuha_days',
         'enable_presensi_kbm',
         'enable_ekstrakurikuler',
         // Portal Management
@@ -77,6 +79,8 @@ class PengaturanSekolah extends Model
         'enable_checkout'                 => 'boolean',
         'enable_sholat_dhuhur'            => 'boolean',
         'enable_sholat_jumat'             => 'boolean',
+        'enable_sholat_dhuha'             => 'boolean',
+        'sholat_dhuha_days'               => 'array',
         'enable_presensi_kbm'             => 'boolean',
         'enable_ekstrakurikuler'          => 'boolean',
         'auto_alpa_active'                => 'boolean',
@@ -115,6 +119,63 @@ class PengaturanSekolah extends Model
     public function getLogoPathAttribute(): ?string
     {
         return $this->school_logo_path;
+    }
+
+    /**
+     * Daftar opsi hari pelaksanaan Sholat Dhuha (ISO weekday 1=Senin .. 6=Sabtu).
+     *
+     * @return array<int, string>
+     */
+    public static function sholatDhuhaDayOptions(): array
+    {
+        return [
+            1 => 'Senin',
+            2 => 'Selasa',
+            3 => 'Rabu',
+            4 => 'Kamis',
+            5 => 'Jumat',
+            6 => 'Sabtu',
+        ];
+    }
+
+    /**
+     * Daftar hari pelaksanaan Sholat Dhuha yang tersimpan (dinormalisasi ke integer unik terurut).
+     *
+     * @return list<int>
+     */
+    public function getSholatDhuhaDaysNormalized(): array
+    {
+        $raw = $this->sholat_dhuha_days;
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        $days = [];
+        foreach ($raw as $val) {
+            $day = (int) $val;
+            if ($day >= 1 && $day <= 6) {
+                $days[$day] = $day;
+            }
+        }
+
+        ksort($days);
+
+        return array_values($days);
+    }
+
+    /**
+     * Label nama hari pelaksanaan Sholat Dhuha yang aktif (misal: ['Senin', 'Kamis']).
+     *
+     * @return list<string>
+     */
+    public function getSholatDhuhaDayLabels(): array
+    {
+        $options = self::sholatDhuhaDayOptions();
+
+        return array_values(array_map(
+            static fn (int $day): string => $options[$day],
+            $this->getSholatDhuhaDaysNormalized()
+        ));
     }
 
     /**

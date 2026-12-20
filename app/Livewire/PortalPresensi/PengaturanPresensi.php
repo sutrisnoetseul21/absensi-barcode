@@ -30,6 +30,8 @@ class PengaturanPresensi extends Component
     public string $start_scan_out_time = '13:00';
     public bool $enable_sholat_dhuhur = true;
     public bool $enable_sholat_jumat = false;
+    public bool $enable_sholat_dhuha = false;
+    public array $sholat_dhuha_days = [];
     public bool $enable_presensi_kbm = true;
     public bool $enable_ekstrakurikuler = true;
     public string $barcode_scan_mode = 'nisn';
@@ -80,6 +82,10 @@ class PengaturanPresensi extends Component
         $this->start_scan_out_time    = $this->formatTimeForInput($settings?->start_scan_out_time, '13:00');
         $this->enable_sholat_dhuhur   = (bool) ($settings?->enable_sholat_dhuhur ?? true);
         $this->enable_sholat_jumat    = (bool) ($settings?->enable_sholat_jumat ?? false);
+        $this->enable_sholat_dhuha    = (bool) ($settings?->enable_sholat_dhuha ?? false);
+        $this->sholat_dhuha_days      = $settings
+            ? array_map('strval', $settings->getSholatDhuhaDaysNormalized())
+            : [];
         $this->enable_presensi_kbm    = (bool) ($settings?->enable_presensi_kbm ?? true);
         $this->enable_ekstrakurikuler = (bool) ($settings?->enable_ekstrakurikuler ?? true);
         $this->barcode_scan_mode      = $settings?->barcode_scan_mode ?: 'nisn';
@@ -142,6 +148,9 @@ class PengaturanPresensi extends Component
             'enable_checkout'        => ['boolean'],
             'enable_sholat_dhuhur'   => ['boolean'],
             'enable_sholat_jumat'    => ['boolean'],
+            'enable_sholat_dhuha'    => ['boolean'],
+            'sholat_dhuha_days'      => ['nullable', 'array'],
+            'sholat_dhuha_days.*'    => ['integer', 'between:1,6'],
             'enable_presensi_kbm'    => ['boolean'],
             'enable_ekstrakurikuler' => ['boolean'],
             'barcode_scan_mode'      => ['required', 'in:nisn,nis'],
@@ -156,13 +165,30 @@ class PengaturanPresensi extends Component
             $rules['auto_alpa_time'] = ['required', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'];
         }
 
+        if ($this->enable_sholat_dhuha) {
+            $rules['sholat_dhuha_days'] = ['required', 'array', 'min:1'];
+        }
+
         $this->validate($rules, [
             'checkin_time.required'           => 'Jam masuk wajib diisi.',
             'late_threshold_minutes.required' => 'Batas toleransi terlambat wajib diisi.',
             'batas_scan_datang_time.required' => 'Batas jam absen datang wajib diisi.',
             'start_scan_out_time.required'    => 'Jam mulai absen pulang wajib diisi saat check-out aktif.',
             'auto_alpa_time.required'         => 'Jam proses otomatisasi alpa wajib diisi saat otomatisasi aktif.',
+            'sholat_dhuha_days.required'      => 'Pilih minimal 1 hari pelaksanaan Sholat Dhuha.',
+            'sholat_dhuha_days.min'           => 'Pilih minimal 1 hari pelaksanaan Sholat Dhuha.',
+            'sholat_dhuha_days.*.between'     => 'Hari pelaksanaan Sholat Dhuha harus antara Senin hingga Sabtu.',
         ]);
+
+        $normalizedDhuhaDays = [];
+        foreach ($this->sholat_dhuha_days as $dayVal) {
+            $dayInt = (int) $dayVal;
+            if ($dayInt >= 1 && $dayInt <= 6) {
+                $normalizedDhuhaDays[$dayInt] = $dayInt;
+            }
+        }
+        ksort($normalizedDhuhaDays);
+        $normalizedDhuhaDays = array_values($normalizedDhuhaDays);
 
         $payload = [
             'checkin_time'           => $this->formatTimeForDb($this->checkin_time),
@@ -174,6 +200,8 @@ class PengaturanPresensi extends Component
                 : $this->formatTimeForDb('13:00'),
             'enable_sholat_dhuhur'   => $this->enable_sholat_dhuhur,
             'enable_sholat_jumat'    => $this->enable_sholat_dhuhur ? $this->enable_sholat_jumat : false,
+            'enable_sholat_dhuha'    => $this->enable_sholat_dhuha,
+            'sholat_dhuha_days'      => ! empty($normalizedDhuhaDays) ? $normalizedDhuhaDays : null,
             'enable_presensi_kbm'    => $this->enable_presensi_kbm,
             'enable_ekstrakurikuler' => $this->enable_ekstrakurikuler,
             'barcode_scan_mode'      => $this->barcode_scan_mode,

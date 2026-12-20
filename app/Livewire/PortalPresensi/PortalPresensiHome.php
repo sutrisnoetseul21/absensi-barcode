@@ -11,9 +11,11 @@ use App\Models\HariLibur;
 use App\Models\Kelas;
 use App\Models\PengaturanSekolah;
 use App\Models\Presensi;
+use App\Models\PresensiSholatDhuha;
 use App\Models\PresensiSholatDhuhur;
 use App\Models\TahunAjaran;
 use App\Services\KalenderSekolahService;
+use App\Services\PresensiSholatDhuhaService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
@@ -57,6 +59,7 @@ class PortalPresensiHome extends Component
         ];
 
         $enableSholatDhuhur = (bool) ($settings?->enable_sholat_dhuhur ?? true);
+        $enableSholatDhuha = (bool) ($settings?->enable_sholat_dhuha ?? false);
         $enableEkstrakurikuler = (bool) ($settings?->enable_ekstrakurikuler ?? true);
         $dhuhurStats = [
             'wajib'          => 0,
@@ -66,6 +69,16 @@ class PortalPresensiHome extends Component
             'belum'          => 0,
             'persentase'     => 0,
         ];
+        $dhuhaStats = [
+            'wajib'          => 0,
+            'hadir'          => 0,
+            'izin_halangan'  => 0,
+            'tidak_hadir'    => 0,
+            'belum'          => 0,
+            'persentase'     => 0,
+            'is_scheduled'   => false,
+        ];
+        $dhuhaScheduleLabels = [];
         $ekskulStats = [
             'ekskul_aktif'   => 0,
             'total_anggota'  => 0,
@@ -136,6 +149,44 @@ class PortalPresensiHome extends Component
                 ];
             }
 
+            if ($enableSholatDhuha) {
+                $dhuhaService = app(PresensiSholatDhuhaService::class);
+                $dhuhaScheduleLabels = $dhuhaService->getScheduledDayLabels();
+                $isDhuhaScheduledToday = $dhuhaService->isHariSholatDhuha($today);
+
+                $totalWajibDhuha = EnrollmentSiswa::where('academic_year_id', $academicYearId)
+                    ->where('status', 'aktif')
+                    ->whereHas('siswa', function ($q) {
+                        $q->whereNull('religion')
+                            ->orWhere('religion', '')
+                            ->orWhereRaw("LOWER(TRIM(religion)) = 'islam'");
+                    })
+                    ->count();
+
+                $dhuhaCounts = PresensiSholatDhuha::where('academic_year_id', $academicYearId)
+                    ->whereDate('date', $todayStr)
+                    ->selectRaw('status, COUNT(*) as total')
+                    ->groupBy('status')
+                    ->pluck('total', 'status');
+
+                $dhHadir = (int) ($dhuhaCounts['hadir'] ?? 0);
+                $dhIzinHalangan = (int) ($dhuhaCounts['ijin'] ?? 0);
+                $dhTidakHadir = (int) ($dhuhaCounts['tidak_hadir'] ?? 0);
+                $dhBelum = $isDhuhaScheduledToday
+                    ? max(0, $totalWajibDhuha - ($dhHadir + $dhIzinHalangan + $dhTidakHadir))
+                    : 0;
+
+                $dhuhaStats = [
+                    'wajib'         => $totalWajibDhuha,
+                    'hadir'         => $dhHadir,
+                    'izin_halangan' => $dhIzinHalangan,
+                    'tidak_hadir'   => $dhTidakHadir,
+                    'belum'         => $dhBelum,
+                    'persentase'    => $totalWajibDhuha > 0 ? round(($dhHadir / $totalWajibDhuha) * 100) : 0,
+                    'is_scheduled'  => $isDhuhaScheduledToday,
+                ];
+            }
+
             if ($enableEkstrakurikuler) {
                 $activeEkskuls = Ekstrakurikuler::where('academic_year_id', $academicYearId)
                     ->where('status_aktif', true)
@@ -175,7 +226,10 @@ class PortalPresensiHome extends Component
             'holidayDesc'           => $holidayDesc,
             'kehadiranStats'        => $kehadiranStats,
             'dhuhurStats'           => $dhuhurStats,
+            'dhuhaStats'            => $dhuhaStats,
+            'dhuhaScheduleLabels'   => $dhuhaScheduleLabels,
             'enableSholatDhuhur'    => $enableSholatDhuhur,
+            'enableSholatDhuha'     => $enableSholatDhuha,
             'enableEkstrakurikuler' => $enableEkstrakurikuler,
             'ekskulStats'           => $ekskulStats,
             'activeEkskuls'         => $activeEkskuls,

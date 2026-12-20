@@ -44,6 +44,14 @@
                     </a>
                 @endif
 
+                @if($enableSholatDhuha)
+                    <a href="{{ route('kiosk.scan-sholat-dhuha') }}" target="_blank"
+                       class="inline-flex items-center gap-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-2xl text-xs font-bold transition-all shadow-md">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                        <span>Kiosk Sholat Dhuha</span>
+                    </a>
+                @endif
+
                 @if($enableEkstrakurikuler && $activeEkskuls->isNotEmpty())
                     <div x-data="{ openEkskulKiosk: false }" class="relative">
                         <button type="button" @click="openEkskulKiosk = !openEkskulKiosk"
@@ -205,6 +213,80 @@
                             Input Manual
                         </a>
                         <a href="{{ route('portal-presensi.sholat-dhuhur.laporan') }}"
+                           class="inline-flex items-center justify-center px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">
+                            Rekap dan Cetak Laporan
+                        </a>
+                    </div>
+                </div>
+            @endif
+
+            <!-- KARTU: PRESENSI SHOLAT DHUHA -->
+            @if($enableSholatDhuha)
+                <div class="bg-white rounded-3xl border border-amber-200/80 shadow-xs hover:shadow-md transition-all p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-200 shrink-0">
+                                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                                </div>
+                                <div>
+                                    <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Presensi Sholat Dhuha</h3>
+                                    <p class="text-xs text-slate-500">
+                                        @if(!empty($dhuhaScheduleLabels))
+                                            Jadwal: {{ implode(', ', $dhuhaScheduleLabels) }}
+                                        @else
+                                            Jadwal mingguan belum diatur
+                                        @endif
+                                    </p>
+                                </div>
+                            </div>
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-extrabold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                                {{ !empty($dhuhaStats['is_scheduled']) ? ($dhuhaStats['persentase'] . '% Hadir') : 'Libur Hari Ini' }}
+                            </span>
+                        </div>
+
+                        <!-- Rekapan Kecil Sholat Dhuha -->
+                        <div class="grid grid-cols-3 gap-2.5 mt-5">
+                            <div class="rounded-2xl bg-emerald-50/80 border border-emerald-200/70 p-3">
+                                <div class="text-[11px] font-bold text-emerald-700">Hadir Dhuha</div>
+                                <div class="text-xl font-black text-emerald-900 mt-0.5 tabular-nums">
+                                    {{ $dhuhaStats['hadir'] }}
+                                    <span class="text-xs font-semibold text-emerald-600">/ {{ $dhuhaStats['wajib'] }}</span>
+                                </div>
+                                <div class="text-[10px] text-emerald-700/80 mt-0.5">Pembiasaan pagi</div>
+                            </div>
+
+                            <div class="rounded-2xl bg-sky-50/80 border border-sky-200/70 p-3">
+                                <div class="text-[11px] font-bold text-sky-700">Ijin / Haid</div>
+                                <div class="text-xl font-black text-sky-900 mt-0.5 tabular-nums">
+                                    {{ $dhuhaStats['izin_halangan'] }}
+                                </div>
+                                <div class="text-[10px] text-sky-700/80 mt-0.5">Alpa: {{ $dhuhaStats['tidak_hadir'] }}</div>
+                            </div>
+
+                            <div class="rounded-2xl bg-amber-50/80 border border-amber-200/70 p-3">
+                                <div class="text-[11px] font-bold text-amber-700">Belum Absen</div>
+                                <div class="text-xl font-black text-amber-900 mt-0.5 tabular-nums">
+                                    {{ $dhuhaStats['belum'] }}
+                                </div>
+                                <div class="text-[10px] text-amber-700/80 mt-0.5">
+                                    {{ !empty($dhuhaStats['is_scheduled']) ? 'Wajib sholat' : 'Non-jadwal' }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                        <a href="{{ route('portal-presensi.sholat-dhuha.dashboard') }}"
+                           class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-extrabold text-white bg-amber-600 hover:bg-amber-700 shadow-sm shadow-amber-600/20 transition-all">
+                            <span>Buka Dashboard Dhuha</span>
+                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                        </a>
+                        <a href="{{ route('portal-presensi.sholat-dhuha.input-manual') }}"
+                           class="inline-flex items-center justify-center px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">
+                            Input Manual
+                        </a>
+                        <a href="{{ route('portal-presensi.sholat-dhuha.laporan') }}"
                            class="inline-flex items-center justify-center px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">
                             Rekap dan Cetak Laporan
                         </a>

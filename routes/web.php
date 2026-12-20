@@ -173,6 +173,13 @@ Route::prefix('portal-presensi')->group(function () {
             Route::get('/laporan', \App\Livewire\PortalPresensi\SholatDhuhur\LaporanSholatDhuhur::class)->name('portal-presensi.sholat-dhuhur.laporan');
         });
 
+        // Submodul Presensi Sholat Dhuha
+        Route::prefix('sholat-dhuha')->group(function () {
+            Route::get('/', \App\Livewire\PortalPresensi\SholatDhuha\DashboardSholatDhuha::class)->name('portal-presensi.sholat-dhuha.dashboard');
+            Route::get('/input-manual', \App\Livewire\PortalPresensi\SholatDhuha\InputManualSholatDhuha::class)->name('portal-presensi.sholat-dhuha.input-manual');
+            Route::get('/laporan', \App\Livewire\PortalPresensi\SholatDhuha\LaporanSholatDhuha::class)->name('portal-presensi.sholat-dhuha.laporan');
+        });
+
         // Submodul Presensi Ekstrakurikuler
         Route::prefix('ekstrakurikuler')->name('portal-presensi.ekstrakurikuler.')->group(function () {
             Route::get('/', \App\Livewire\PortalPresensi\Ekstrakurikuler\DashboardEkstrakurikuler::class)->name('dashboard');
@@ -213,6 +220,15 @@ Route::prefix('portal-presensi')->group(function () {
             }
             return response()->json($action->execute($barcode, $request->ip()));
         })->middleware('throttle:60,1')->name('kiosk.process-sholat-dhuhur');
+
+        Route::get('/scan-sholat-dhuha', \App\Livewire\AttendanceKioskSholatDhuha::class)->name('kiosk.scan-sholat-dhuha');
+        Route::post('/scan-sholat-dhuha', function (\Illuminate\Http\Request $request, \App\Actions\ProcessScanSholatDhuhaAction $action) {
+            $barcode = $request->input('barcode');
+            if (!$barcode) {
+                return response()->json(['status' => 'not_found', 'message' => 'Barcode kosong.']);
+            }
+            return response()->json($action->execute($barcode, $request->ip()));
+        })->middleware('throttle:60,1')->name('kiosk.process-sholat-dhuha');
 
         // Route legacy / fallback untuk scanner presensi
         Route::get('/scanner', \App\Livewire\AttendanceKiosk::class);

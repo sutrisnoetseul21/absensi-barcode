@@ -530,17 +530,22 @@
                         $isDhuhurDashboard = request()->routeIs('portal-presensi.sholat-dhuhur.dashboard');
                         $isDhuhurInput = request()->routeIs('portal-presensi.sholat-dhuhur.input-manual');
                         $isDhuhurLaporan = request()->routeIs('portal-presensi.sholat-dhuhur.laporan');
+                        $isDhuhaDashboard = request()->routeIs('portal-presensi.sholat-dhuha.dashboard');
+                        $isDhuhaInput = request()->routeIs('portal-presensi.sholat-dhuha.input-manual');
+                        $isDhuhaLaporan = request()->routeIs('portal-presensi.sholat-dhuha.laporan');
                         $isEkskulDashboard = request()->routeIs('portal-presensi.ekstrakurikuler.dashboard');
                         $isEkskulInput = request()->routeIs('portal-presensi.ekstrakurikuler.input-manual');
                         $isEkskulLaporan = request()->routeIs('portal-presensi.ekstrakurikuler.laporan');
                         $isPresensiKehadiranGroup = $isKehadiranDashboard || $isInputManual || $isCetakLaporan || $isRekapKelas || $isRekapSekolah;
                         $isSholatDhuhurGroup = $isDhuhurDashboard || $isDhuhurInput || $isDhuhurLaporan;
+                        $isSholatDhuhaGroup = $isDhuhaDashboard || $isDhuhaInput || $isDhuhaLaporan;
                         $isEkskulGroup = $isEkskulDashboard || $isEkskulInput || $isEkskulLaporan;
                         $enableSholatDhuhurMenu = (bool) (\App\Models\PengaturanSekolah::current()?->enable_sholat_dhuhur ?? true);
+                        $enableSholatDhuhaMenu = (bool) (\App\Models\PengaturanSekolah::current()?->enable_sholat_dhuha ?? false);
                         $enableEkskulMenu = (bool) (\App\Models\PengaturanSekolah::current()?->enable_ekstrakurikuler ?? true);
                         $defaultPresensiGroup = $isEkskulGroup
                             ? 'ekstrakurikuler'
-                            : ($isSholatDhuhurGroup ? 'sholat_dhuhur' : ($isPresensiKehadiranGroup ? 'kehadiran' : ''));
+                            : ($isSholatDhuhaGroup ? 'sholat_dhuha' : ($isSholatDhuhurGroup ? 'sholat_dhuhur' : ($isPresensiKehadiranGroup ? 'kehadiran' : '')));
                     @endphp
 
                     <div x-data="{ activePresensiGroup: '{{ $defaultPresensiGroup }}' }" class="space-y-1.5">
@@ -634,6 +639,47 @@
                                     <a href="{{ route('portal-presensi.sholat-dhuhur.laporan') }}"
                                        class="flex items-center gap-2.5 py-2.5 px-3 pl-6 rounded-xl text-xs font-semibold transition-all relative {{ $isDhuhurLaporan ? 'bg-teal-600 text-white shadow-md shadow-teal-600/25' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
                                         <span class="w-1.5 h-1.5 rounded-full {{ $isDhuhurLaporan ? 'bg-white' : 'bg-slate-400' }}"></span>
+                                        <span class="truncate">Rekap dan Cetak Laporan</span>
+                                    </a>
+                                </div>
+                            </div>
+                        @endif
+
+                        @if($enableSholatDhuhaMenu)
+                            <!-- Grup Accordion: Presensi Sholat Dhuha -->
+                            <div class="space-y-1">
+                                <button type="button"
+                                        @click="if (isCollapsed) { sidebarCollapsed = false; activePresensiGroup = 'sholat_dhuha'; } else { activePresensiGroup = (activePresensiGroup === 'sholat_dhuha' ? '' : 'sholat_dhuha'); }"
+                                        :title="isCollapsed ? 'Presensi Sholat Dhuha' : ''"
+                                        class="w-full flex items-center justify-between gap-3.5 py-3 rounded-2xl transition-all group relative cursor-pointer {{ $isSholatDhuhaGroup ? 'bg-amber-50 text-amber-700 font-bold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium' }}"
+                                        :class="isCollapsed ? 'justify-center px-0' : 'px-3.5'">
+                                    <div class="flex items-center gap-3.5 min-w-0">
+                                        <div class="p-1.5 rounded-lg {{ $isSholatDhuhaGroup ? 'bg-amber-500 text-white shadow-sm' : 'bg-slate-100 text-slate-500 group-hover:bg-amber-50 group-hover:text-amber-600' }} group-hover:scale-105 transition-transform backdrop-blur-sm">
+                                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+                                        </div>
+                                        <span class="text-sm truncate" x-show="!isCollapsed" x-transition.opacity>Presensi Sholat Dhuha</span>
+                                    </div>
+                                    <svg x-show="!isCollapsed" x-transition.opacity :class="{ 'rotate-180': activePresensiGroup === 'sholat_dhuha' }" class="w-4 h-4 shrink-0 transition-transform duration-200 {{ $isSholatDhuhaGroup ? 'text-amber-600' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                    </svg>
+                                </button>
+
+                                <div x-show="activePresensiGroup === 'sholat_dhuha' && !isCollapsed" x-collapse class="pl-4 pr-1 py-1 space-y-1 relative before:absolute before:left-6 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
+                                    <a href="{{ route('portal-presensi.sholat-dhuha.dashboard') }}"
+                                       class="flex items-center gap-2.5 py-2.5 px-3 pl-6 rounded-xl text-xs font-semibold transition-all relative {{ $isDhuhaDashboard ? 'bg-amber-600 text-white shadow-md shadow-amber-600/25' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
+                                        <span class="w-1.5 h-1.5 rounded-full {{ $isDhuhaDashboard ? 'bg-white' : 'bg-slate-400' }}"></span>
+                                        <span class="truncate">Dashboard</span>
+                                    </a>
+
+                                    <a href="{{ route('portal-presensi.sholat-dhuha.input-manual') }}"
+                                       class="flex items-center gap-2.5 py-2.5 px-3 pl-6 rounded-xl text-xs font-semibold transition-all relative {{ $isDhuhaInput ? 'bg-amber-600 text-white shadow-md shadow-amber-600/25' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
+                                        <span class="w-1.5 h-1.5 rounded-full {{ $isDhuhaInput ? 'bg-white' : 'bg-slate-400' }}"></span>
+                                        <span class="truncate">Input Manual</span>
+                                    </a>
+
+                                    <a href="{{ route('portal-presensi.sholat-dhuha.laporan') }}"
+                                       class="flex items-center gap-2.5 py-2.5 px-3 pl-6 rounded-xl text-xs font-semibold transition-all relative {{ $isDhuhaLaporan ? 'bg-amber-600 text-white shadow-md shadow-amber-600/25' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
+                                        <span class="w-1.5 h-1.5 rounded-full {{ $isDhuhaLaporan ? 'bg-white' : 'bg-slate-400' }}"></span>
                                         <span class="truncate">Rekap dan Cetak Laporan</span>
                                     </a>
                                 </div>

@@ -3,6 +3,7 @@
 namespace App\Filament\Presensi\Pages;
 
 use App\Models\PengaturanSekolah;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
@@ -57,6 +58,10 @@ class PengaturanPresensiPage extends Page implements HasForms
         $data['enable_checkout'] = $settings ? (bool)($settings->enable_checkout ?? true) : true;
         $data['enable_sholat_dhuhur'] = $settings ? (bool)($settings->enable_sholat_dhuhur ?? true) : true;
         $data['enable_sholat_jumat'] = $settings ? (bool)($settings->enable_sholat_jumat ?? false) : false;
+        $data['enable_sholat_dhuha'] = $settings ? (bool)($settings->enable_sholat_dhuha ?? false) : false;
+        $data['sholat_dhuha_days'] = $settings
+            ? array_map('strval', $settings->getSholatDhuhaDaysNormalized())
+            : [];
         $data['enable_presensi_kbm'] = $settings ? (bool)($settings->enable_presensi_kbm ?? true) : true;
         $data['enable_ekstrakurikuler'] = $settings ? (bool)($settings->enable_ekstrakurikuler ?? true) : true;
 
@@ -125,6 +130,29 @@ class PengaturanPresensiPage extends Page implements HasForms
                             ->helperText('Jika diaktifkan, presensi sholat tetap berjalan di hari Jumat (bukan hari libur otomatis). Jika dinonaktifkan (default), hari Jumat otomatis ditandai sebagai libur sholat.')
                             ->default(false)
                             ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get) => (bool) $get('enable_sholat_dhuhur'))
+                            ->columnSpanFull(),
+
+                        Toggle::make('enable_sholat_dhuha')
+                            ->label('Aktifkan Presensi Sholat Dhuha')
+                            ->helperText('Jika diaktifkan, menu, halaman rekap, dan Kiosk Scanner Sholat Dhuha akan tampil sesuai hari jadwal mingguan yang dipilih.')
+                            ->default(false)
+                            ->reactive()
+                            ->columnSpanFull(),
+
+                        CheckboxList::make('sholat_dhuha_days')
+                            ->label('Jadwal Hari Pelaksanaan Sholat Dhuha (Mingguan)')
+                            ->helperText('Centang hari pelaksanaan setiap minggu (bisa 1×, 2×, dst.). Hari yang tidak dicentang tidak dihitung alpa/belum presensi.')
+                            ->options(fn () => collect(PengaturanSekolah::sholatDhuhaDayOptions())
+                                ->mapWithKeys(fn (string $label, int $val) => [(string) $val => $label])
+                                ->all())
+                            ->columns(3)
+                            ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get) => (bool) $get('enable_sholat_dhuha'))
+                            ->required(fn (\Filament\Schemas\Components\Utilities\Get $get) => (bool) $get('enable_sholat_dhuha'))
+                            ->minItems(1)
+                            ->validationMessages([
+                                'required' => 'Pilih minimal 1 hari pelaksanaan Sholat Dhuha.',
+                                'min'      => 'Pilih minimal 1 hari pelaksanaan Sholat Dhuha.',
+                            ])
                             ->columnSpanFull(),
 
                         Toggle::make('enable_presensi_kbm')
@@ -277,6 +305,18 @@ class PengaturanPresensiPage extends Page implements HasForms
     {
         try {
             $data = $this->form->getState();
+
+            if (isset($data['sholat_dhuha_days']) && is_array($data['sholat_dhuha_days'])) {
+                $normalizedDays = [];
+                foreach ($data['sholat_dhuha_days'] as $dayVal) {
+                    $dayInt = (int) $dayVal;
+                    if ($dayInt >= 1 && $dayInt <= 6) {
+                        $normalizedDays[$dayInt] = $dayInt;
+                    }
+                }
+                ksort($normalizedDays);
+                $data['sholat_dhuha_days'] = ! empty($normalizedDays) ? array_values($normalizedDays) : null;
+            }
 
             // Simpan PengaturanSekolah
             $settings = PengaturanSekolah::first();
