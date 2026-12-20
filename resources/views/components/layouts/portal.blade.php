@@ -609,14 +609,14 @@
                             <div class="space-y-1">
                                 <button type="button"
                                         @click="if (isCollapsed) { sidebarCollapsed = false; activePresensiGroup = 'sholat_dhuhur'; } else { activePresensiGroup = (activePresensiGroup === 'sholat_dhuhur' ? '' : 'sholat_dhuhur'); }"
-                                        :title="isCollapsed ? 'Presensi Sholat Dhuhur' : ''"
+                                        :title="isCollapsed ? 'Presensi Dhuhur' : ''"
                                         class="w-full flex items-center justify-between gap-3.5 py-3 rounded-2xl transition-all group relative cursor-pointer {{ $isSholatDhuhurGroup ? 'bg-teal-50 text-teal-700 font-bold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium' }}"
                                         :class="isCollapsed ? 'justify-center px-0' : 'px-3.5'">
                                     <div class="flex items-center gap-3.5 min-w-0">
                                         <div class="p-1.5 rounded-lg {{ $isSholatDhuhurGroup ? 'bg-teal-600 text-white shadow-sm' : 'bg-slate-100 text-slate-500 group-hover:bg-teal-50 group-hover:text-teal-600' }} group-hover:scale-105 transition-transform backdrop-blur-sm">
                                             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
                                         </div>
-                                        <span class="text-sm truncate" x-show="!isCollapsed" x-transition.opacity>Presensi Sholat Dhuhur</span>
+                                        <span class="text-sm truncate" x-show="!isCollapsed" x-transition.opacity>Presensi Dhuhur</span>
                                     </div>
                                     <svg x-show="!isCollapsed" x-transition.opacity :class="{ 'rotate-180': activePresensiGroup === 'sholat_dhuhur' }" class="w-4 h-4 shrink-0 transition-transform duration-200 {{ $isSholatDhuhurGroup ? 'text-teal-600' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
@@ -650,14 +650,14 @@
                             <div class="space-y-1">
                                 <button type="button"
                                         @click="if (isCollapsed) { sidebarCollapsed = false; activePresensiGroup = 'sholat_dhuha'; } else { activePresensiGroup = (activePresensiGroup === 'sholat_dhuha' ? '' : 'sholat_dhuha'); }"
-                                        :title="isCollapsed ? 'Presensi Sholat Dhuha' : ''"
+                                        :title="isCollapsed ? 'Presensi Dhuha' : ''"
                                         class="w-full flex items-center justify-between gap-3.5 py-3 rounded-2xl transition-all group relative cursor-pointer {{ $isSholatDhuhaGroup ? 'bg-amber-50 text-amber-700 font-bold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium' }}"
                                         :class="isCollapsed ? 'justify-center px-0' : 'px-3.5'">
                                     <div class="flex items-center gap-3.5 min-w-0">
                                         <div class="p-1.5 rounded-lg {{ $isSholatDhuhaGroup ? 'bg-amber-500 text-white shadow-sm' : 'bg-slate-100 text-slate-500 group-hover:bg-amber-50 group-hover:text-amber-600' }} group-hover:scale-105 transition-transform backdrop-blur-sm">
                                             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
                                         </div>
-                                        <span class="text-sm truncate" x-show="!isCollapsed" x-transition.opacity>Presensi Sholat Dhuha</span>
+                                        <span class="text-sm truncate" x-show="!isCollapsed" x-transition.opacity>Presensi Dhuha</span>
                                     </div>
                                     <svg x-show="!isCollapsed" x-transition.opacity :class="{ 'rotate-180': activePresensiGroup === 'sholat_dhuha' }" class="w-4 h-4 shrink-0 transition-transform duration-200 {{ $isSholatDhuhaGroup ? 'text-amber-600' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
@@ -691,14 +691,14 @@
                             <div class="space-y-1">
                                 <button type="button"
                                         @click="if (isCollapsed) { sidebarCollapsed = false; activePresensiGroup = 'ekstrakurikuler'; } else { activePresensiGroup = (activePresensiGroup === 'ekstrakurikuler' ? '' : 'ekstrakurikuler'); }"
-                                        :title="isCollapsed ? 'Presensi Ekstrakurikuler' : ''"
+                                        :title="isCollapsed ? 'Presensi Ekskul' : ''"
                                         class="w-full flex items-center justify-between gap-3.5 py-3 rounded-2xl transition-all group relative cursor-pointer {{ $isEkskulGroup ? 'bg-brand-primary/10 text-brand-primary font-bold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium' }}"
                                         :class="isCollapsed ? 'justify-center px-0' : 'px-3.5'">
                                     <div class="flex items-center gap-3.5 min-w-0">
                                         <div class="p-1.5 rounded-lg {{ $isEkskulGroup ? 'bg-brand-primary text-white shadow-sm' : 'bg-slate-100 text-slate-500 group-hover:bg-brand-primary/10 group-hover:text-brand-primary' }} group-hover:scale-105 transition-transform backdrop-blur-sm">
                                             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" /></svg>
                                         </div>
-                                        <span class="text-sm truncate" x-show="!isCollapsed" x-transition.opacity>Presensi Ekstrakurikuler</span>
+                                        <span class="text-sm truncate" x-show="!isCollapsed" x-transition.opacity>Presensi Ekskul</span>
                                     </div>
                                     <svg x-show="!isCollapsed" x-transition.opacity :class="{ 'rotate-180': activePresensiGroup === 'ekstrakurikuler' }" class="w-4 h-4 shrink-0 transition-transform duration-200 {{ $isEkskulGroup ? 'text-brand-primary' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
@@ -880,21 +880,21 @@
 
                         <!-- Menu Presensi Sholat Dhuhur -->
                         @if(\App\Models\PengaturanSekolah::current()->enable_sholat_dhuhur ?? true)
-                            <a href="{{ route('portal-siswa.sholat-dhuhur') }}" :title="isCollapsed ? 'Presensi Sholat Dhuhur' : ''" class="flex items-center gap-3.5 py-3 rounded-2xl {{ $isSholatDhuhurActive ? 'bg-brand-primary text-white font-bold shadow-lg shadow-brand-primary/30' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium' }} transition-all group" :class="isCollapsed ? 'justify-center px-0' : 'px-3.5'">
+                            <a href="{{ route('portal-siswa.sholat-dhuhur') }}" :title="isCollapsed ? 'Presensi Dhuhur' : ''" class="flex items-center gap-3.5 py-3 rounded-2xl {{ $isSholatDhuhurActive ? 'bg-brand-primary text-white font-bold shadow-lg shadow-brand-primary/30' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium' }} transition-all group" :class="isCollapsed ? 'justify-center px-0' : 'px-3.5'">
                                 <div class="p-1.5 rounded-lg {{ $isSholatDhuhurActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500 group-hover:bg-brand-primary/10 group-hover:text-brand-primary' }} group-hover:scale-105 transition-transform backdrop-blur-sm">
                                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
                                 </div>
-                                <span class="text-sm truncate" x-show="!isCollapsed" x-transition.opacity>Presensi Sholat Dhuhur</span>
+                                <span class="text-sm truncate" x-show="!isCollapsed" x-transition.opacity>Presensi Dhuhur</span>
                             </a>
                         @endif
 
                         @if(\App\Models\PengaturanSekolah::current()?->enable_sholat_dhuha ?? false)
                             <!-- Menu Presensi Sholat Dhuha -->
-                            <a href="{{ route('portal-siswa.sholat-dhuha') }}" :title="isCollapsed ? 'Presensi Sholat Dhuha' : ''" class="flex items-center gap-3.5 py-3 rounded-2xl {{ $isSholatDhuhaActive ? 'bg-amber-600 text-white font-bold shadow-lg shadow-amber-600/30' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium' }} transition-all group" :class="isCollapsed ? 'justify-center px-0' : 'px-3.5'">
+                            <a href="{{ route('portal-siswa.sholat-dhuha') }}" :title="isCollapsed ? 'Presensi Dhuha' : ''" class="flex items-center gap-3.5 py-3 rounded-2xl {{ $isSholatDhuhaActive ? 'bg-amber-600 text-white font-bold shadow-lg shadow-amber-600/30' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium' }} transition-all group" :class="isCollapsed ? 'justify-center px-0' : 'px-3.5'">
                                 <div class="p-1.5 rounded-lg {{ $isSholatDhuhaActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500 group-hover:bg-amber-50 group-hover:text-amber-600' }} group-hover:scale-105 transition-transform backdrop-blur-sm">
                                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
                                 </div>
-                                <span class="text-sm truncate" x-show="!isCollapsed" x-transition.opacity>Presensi Sholat Dhuha</span>
+                                <span class="text-sm truncate" x-show="!isCollapsed" x-transition.opacity>Presensi Dhuha</span>
                             </a>
                         @endif
 
@@ -913,7 +913,7 @@
                         @if($siswaEkskulMenuItems->isNotEmpty())
                             <div x-data="{ open: {{ $isEkstrakurikulerSiswaActive ? 'true' : 'false' }} }" class="space-y-1">
                                 <button @click="if(isCollapsed) { sidebarCollapsed = false; } open = !open"
-                                        :title="isCollapsed ? 'Ekstrakurikuler' : ''"
+                                        :title="isCollapsed ? 'Ekskul' : ''"
                                         type="button"
                                         class="w-full flex items-center justify-between gap-3.5 py-3 rounded-2xl transition-all group {{ $isEkstrakurikulerSiswaActive ? 'bg-brand-primary/10 text-brand-primary font-bold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium' }}"
                                         :class="isCollapsed ? 'justify-center px-0' : 'px-3.5'">
@@ -921,7 +921,7 @@
                                         <div class="p-1.5 rounded-lg {{ $isEkstrakurikulerSiswaActive ? 'bg-brand-primary text-white shadow-md shadow-brand-primary/25' : 'bg-slate-100 text-slate-500 group-hover:bg-brand-primary/10 group-hover:text-brand-primary' }} group-hover:scale-105 transition-transform backdrop-blur-sm">
                                             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" /></svg>
                                         </div>
-                                        <span class="text-sm truncate" x-show="!isCollapsed" x-transition.opacity>Ekstrakurikuler</span>
+                                        <span class="text-sm truncate" x-show="!isCollapsed" x-transition.opacity>Ekskul</span>
                                     </div>
                                     <div class="flex items-center gap-1.5" x-show="!isCollapsed" x-transition.opacity>
                                         <svg :class="{'rotate-180': open}" class="w-4 h-4 transition-transform duration-200 {{ $isEkstrakurikulerSiswaActive ? 'text-brand-primary' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -944,11 +944,11 @@
                                 </div>
                             </div>
                         @else
-                            <a href="{{ route('portal-siswa.ekstrakurikuler') }}" :title="isCollapsed ? 'Ekstrakurikuler' : ''" class="flex items-center gap-3.5 py-3 rounded-2xl {{ $isEkstrakurikulerSiswaActive ? 'bg-brand-primary text-white font-bold shadow-lg shadow-brand-primary/30' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium' }} transition-all group" :class="isCollapsed ? 'justify-center px-0' : 'px-3.5'">
+                            <a href="{{ route('portal-siswa.ekstrakurikuler') }}" :title="isCollapsed ? 'Ekskul' : ''" class="flex items-center gap-3.5 py-3 rounded-2xl {{ $isEkstrakurikulerSiswaActive ? 'bg-brand-primary text-white font-bold shadow-lg shadow-brand-primary/30' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium' }} transition-all group" :class="isCollapsed ? 'justify-center px-0' : 'px-3.5'">
                                 <div class="p-1.5 rounded-lg {{ $isEkstrakurikulerSiswaActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500 group-hover:bg-brand-primary/10 group-hover:text-brand-primary' }} group-hover:scale-105 transition-transform backdrop-blur-sm">
                                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" /></svg>
                                 </div>
-                                <span class="text-sm truncate" x-show="!isCollapsed" x-transition.opacity>Ekstrakurikuler</span>
+                                <span class="text-sm truncate" x-show="!isCollapsed" x-transition.opacity>Ekskul</span>
                             </a>
                         @endif
                         @endif
@@ -1123,7 +1123,7 @@
                         <!-- Submenu: Ekstrakurikuler per Ekstra Binaan -->
                         <div x-data="{ open: {{ $isEkstrakurikulerGuruActive ? 'true' : 'false' }} }" class="space-y-1">
                             <button @click="if(isCollapsed) { sidebarCollapsed = false; } open = !open"
-                                    :title="isCollapsed ? 'Ekstrakurikuler' : ''"
+                                    :title="isCollapsed ? 'Ekskul' : ''"
                                     type="button"
                                     class="w-full flex items-center justify-between gap-3.5 py-3 rounded-2xl transition-all group {{ $isEkstrakurikulerGuruActive ? 'bg-brand-primary/10 text-brand-primary font-bold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium' }}"
                                     :class="isCollapsed ? 'justify-center px-0' : 'px-3.5'">
@@ -1131,7 +1131,7 @@
                                     <div class="p-1.5 rounded-lg {{ $isEkstrakurikulerGuruActive ? 'bg-brand-primary text-white shadow-md shadow-brand-primary/25' : 'bg-slate-100 text-slate-500 group-hover:bg-brand-primary/10 group-hover:text-brand-primary' }} group-hover:scale-105 transition-transform backdrop-blur-sm">
                                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" /></svg>
                                     </div>
-                                    <span class="text-sm truncate" x-show="!isCollapsed" x-transition.opacity>Ekstrakurikuler</span>
+                                    <span class="text-sm truncate" x-show="!isCollapsed" x-transition.opacity>Ekskul</span>
                                 </div>
                                 <div class="flex items-center gap-1.5" x-show="!isCollapsed" x-transition.opacity>
                                     <svg :class="{'rotate-180': open}" class="w-4 h-4 transition-transform duration-200 {{ $isEkstrakurikulerGuruActive ? 'text-brand-primary' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1197,7 +1197,7 @@
                                     <a href="{{ route('portal-guru.sholat-dhuhur') }}"
                                        class="flex items-center gap-2.5 py-2.5 px-3 pl-6 rounded-xl text-xs font-semibold transition-all relative {{ $isSholatDhuhurActive ? 'bg-brand-primary text-white shadow-md shadow-brand-primary/25' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
                                         <span class="w-1.5 h-1.5 rounded-full {{ $isSholatDhuhurActive ? 'bg-white' : 'bg-slate-400' }}"></span>
-                                        <span class="truncate">Presensi Sholat Dhuhur</span>
+                                        <span class="truncate">Presensi Dhuhur</span>
                                     </a>
                                 @endif
 
@@ -1206,7 +1206,7 @@
                                     <a href="{{ route('portal-guru.sholat-dhuha') }}"
                                        class="flex items-center gap-2.5 py-2.5 px-3 pl-6 rounded-xl text-xs font-semibold transition-all relative {{ $isSholatDhuhaActive ? 'bg-amber-600 text-white shadow-md shadow-amber-600/25' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
                                         <span class="w-1.5 h-1.5 rounded-full {{ $isSholatDhuhaActive ? 'bg-white' : 'bg-slate-400' }}"></span>
-                                        <span class="truncate">Presensi Sholat Dhuha</span>
+                                        <span class="truncate">Presensi Dhuha</span>
                                     </a>
                                 @endif
 
