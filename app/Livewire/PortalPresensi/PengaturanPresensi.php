@@ -30,9 +30,13 @@ class PengaturanPresensi extends Component
     public string $start_scan_out_time = '13:00';
     public bool $enable_sholat_dhuhur = true;
     public bool $enable_sholat_jumat = false;
+    public ?string $sholat_dhuhur_start_time = null;
+    public ?string $sholat_dhuhur_end_time = null;
     public bool $enable_sholat_dhuha = false;
     public array $sholat_dhuha_days = [];
     public string $sholat_dhuha_sync_time = '09:00';
+    public ?string $sholat_dhuha_start_time = null;
+    public ?string $sholat_dhuha_end_time = null;
     public bool $enable_presensi_kbm = true;
     public bool $enable_ekstrakurikuler = true;
     public string $barcode_scan_mode = 'nisn';
@@ -83,11 +87,23 @@ class PengaturanPresensi extends Component
         $this->start_scan_out_time    = $this->formatTimeForInput($settings?->start_scan_out_time, '13:00');
         $this->enable_sholat_dhuhur   = (bool) ($settings?->enable_sholat_dhuhur ?? true);
         $this->enable_sholat_jumat    = (bool) ($settings?->enable_sholat_jumat ?? false);
+        $this->sholat_dhuhur_start_time = $settings?->sholat_dhuhur_start_time
+            ? substr((string) $settings->sholat_dhuhur_start_time, 0, 5)
+            : null;
+        $this->sholat_dhuhur_end_time = $settings?->sholat_dhuhur_end_time
+            ? substr((string) $settings->sholat_dhuhur_end_time, 0, 5)
+            : null;
         $this->enable_sholat_dhuha    = (bool) ($settings?->enable_sholat_dhuha ?? false);
         $this->sholat_dhuha_days      = $settings
             ? array_map('strval', $settings->getSholatDhuhaDaysNormalized())
             : [];
         $this->sholat_dhuha_sync_time = $this->formatTimeForInput($settings?->sholat_dhuha_sync_time, '09:00');
+        $this->sholat_dhuha_start_time = $settings?->sholat_dhuha_start_time
+            ? substr((string) $settings->sholat_dhuha_start_time, 0, 5)
+            : null;
+        $this->sholat_dhuha_end_time = $settings?->sholat_dhuha_end_time
+            ? substr((string) $settings->sholat_dhuha_end_time, 0, 5)
+            : null;
         $this->enable_presensi_kbm    = (bool) ($settings?->enable_presensi_kbm ?? true);
         $this->enable_ekstrakurikuler = (bool) ($settings?->enable_ekstrakurikuler ?? true);
         $this->barcode_scan_mode      = $settings?->barcode_scan_mode ?: 'nisn';
@@ -150,10 +166,14 @@ class PengaturanPresensi extends Component
             'enable_checkout'        => ['boolean'],
             'enable_sholat_dhuhur'   => ['boolean'],
             'enable_sholat_jumat'    => ['boolean'],
+            'sholat_dhuhur_start_time' => ['nullable', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
+            'sholat_dhuhur_end_time'   => ['nullable', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
             'enable_sholat_dhuha'    => ['boolean'],
             'sholat_dhuha_days'      => ['nullable', 'array'],
             'sholat_dhuha_days.*'    => ['integer', 'between:1,6'],
             'sholat_dhuha_sync_time' => ['nullable', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
+            'sholat_dhuha_start_time'  => ['nullable', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
+            'sholat_dhuha_end_time'    => ['nullable', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
             'enable_presensi_kbm'    => ['boolean'],
             'enable_ekstrakurikuler' => ['boolean'],
             'barcode_scan_mode'      => ['required', 'in:nisn,nis'],
@@ -184,7 +204,29 @@ class PengaturanPresensi extends Component
             'sholat_dhuha_days.*.between'     => 'Hari pelaksanaan Sholat Dhuha harus antara Senin hingga Sabtu.',
             'sholat_dhuha_sync_time.required' => 'Jam sinkronisasi otomatis Sholat Dhuha wajib diisi saat fitur aktif.',
             'sholat_dhuha_sync_time.regex'    => 'Format jam sinkronisasi otomatis Sholat Dhuha harus HH:MM (WIB).',
+            'sholat_dhuhur_start_time.regex'  => 'Format jam mulai scan Sholat Dhuhur harus HH:MM (WIB).',
+            'sholat_dhuhur_end_time.regex'    => 'Format jam akhir scan Sholat Dhuhur harus HH:MM (WIB).',
+            'sholat_dhuha_start_time.regex'   => 'Format jam mulai scan Sholat Dhuha harus HH:MM (WIB).',
+            'sholat_dhuha_end_time.regex'     => 'Format jam akhir scan Sholat Dhuha harus HH:MM (WIB).',
         ]);
+
+        if (
+            $this->sholat_dhuhur_start_time
+            && $this->sholat_dhuhur_end_time
+            && substr($this->sholat_dhuhur_end_time, 0, 5) <= substr($this->sholat_dhuhur_start_time, 0, 5)
+        ) {
+            $this->addError('sholat_dhuhur_end_time', 'Jam akhir scan Sholat Dhuhur harus lebih besar dari jam mulai.');
+            return;
+        }
+
+        if (
+            $this->sholat_dhuha_start_time
+            && $this->sholat_dhuha_end_time
+            && substr($this->sholat_dhuha_end_time, 0, 5) <= substr($this->sholat_dhuha_start_time, 0, 5)
+        ) {
+            $this->addError('sholat_dhuha_end_time', 'Jam akhir scan Sholat Dhuha harus lebih besar dari jam mulai.');
+            return;
+        }
 
         $normalizedDhuhaDays = [];
         foreach ($this->sholat_dhuha_days as $dayVal) {
@@ -204,11 +246,15 @@ class PengaturanPresensi extends Component
             'start_scan_out_time'    => $this->enable_checkout
                 ? $this->formatTimeForDb($this->start_scan_out_time)
                 : $this->formatTimeForDb('13:00'),
-            'enable_sholat_dhuhur'   => $this->enable_sholat_dhuhur,
-            'enable_sholat_jumat'    => $this->enable_sholat_dhuhur ? $this->enable_sholat_jumat : false,
-            'enable_sholat_dhuha'    => $this->enable_sholat_dhuha,
-            'sholat_dhuha_days'      => ! empty($normalizedDhuhaDays) ? $normalizedDhuhaDays : null,
-            'sholat_dhuha_sync_time' => $this->formatTimeForDb($this->sholat_dhuha_sync_time ?: '09:00'),
+            'enable_sholat_dhuhur'     => $this->enable_sholat_dhuhur,
+            'enable_sholat_jumat'      => $this->enable_sholat_dhuhur ? $this->enable_sholat_jumat : false,
+            'sholat_dhuhur_start_time' => $this->formatTimeForDb($this->sholat_dhuhur_start_time),
+            'sholat_dhuhur_end_time'   => $this->formatTimeForDb($this->sholat_dhuhur_end_time),
+            'enable_sholat_dhuha'      => $this->enable_sholat_dhuha,
+            'sholat_dhuha_days'        => ! empty($normalizedDhuhaDays) ? $normalizedDhuhaDays : null,
+            'sholat_dhuha_sync_time'   => $this->formatTimeForDb($this->sholat_dhuha_sync_time ?: '09:00'),
+            'sholat_dhuha_start_time'  => $this->formatTimeForDb($this->sholat_dhuha_start_time),
+            'sholat_dhuha_end_time'    => $this->formatTimeForDb($this->sholat_dhuha_end_time),
             'enable_presensi_kbm'    => $this->enable_presensi_kbm,
             'enable_ekstrakurikuler' => $this->enable_ekstrakurikuler,
             'barcode_scan_mode'      => $this->barcode_scan_mode,

@@ -58,11 +58,23 @@ class PengaturanPresensiPage extends Page implements HasForms
         $data['enable_checkout'] = $settings ? (bool)($settings->enable_checkout ?? true) : true;
         $data['enable_sholat_dhuhur'] = $settings ? (bool)($settings->enable_sholat_dhuhur ?? true) : true;
         $data['enable_sholat_jumat'] = $settings ? (bool)($settings->enable_sholat_jumat ?? false) : false;
+        $data['sholat_dhuhur_start_time'] = $settings?->sholat_dhuhur_start_time
+            ? substr((string) $settings->sholat_dhuhur_start_time, 0, 5)
+            : null;
+        $data['sholat_dhuhur_end_time'] = $settings?->sholat_dhuhur_end_time
+            ? substr((string) $settings->sholat_dhuhur_end_time, 0, 5)
+            : null;
         $data['enable_sholat_dhuha'] = $settings ? (bool)($settings->enable_sholat_dhuha ?? false) : false;
         $data['sholat_dhuha_days'] = $settings
             ? array_map('strval', $settings->getSholatDhuhaDaysNormalized())
             : [];
         $data['sholat_dhuha_sync_time'] = substr((string) ($settings?->sholat_dhuha_sync_time ?? '09:00:00'), 0, 5);
+        $data['sholat_dhuha_start_time'] = $settings?->sholat_dhuha_start_time
+            ? substr((string) $settings->sholat_dhuha_start_time, 0, 5)
+            : null;
+        $data['sholat_dhuha_end_time'] = $settings?->sholat_dhuha_end_time
+            ? substr((string) $settings->sholat_dhuha_end_time, 0, 5)
+            : null;
         $data['enable_presensi_kbm'] = $settings ? (bool)($settings->enable_presensi_kbm ?? true) : true;
         $data['enable_ekstrakurikuler'] = $settings ? (bool)($settings->enable_ekstrakurikuler ?? true) : true;
 
@@ -133,6 +145,18 @@ class PengaturanPresensiPage extends Page implements HasForms
                             ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get) => (bool) $get('enable_sholat_dhuhur'))
                             ->columnSpanFull(),
 
+                        TimePicker::make('sholat_dhuhur_start_time')
+                            ->label('Jam Mulai Scan Sholat Dhuhur (Opsional)')
+                            ->helperText('Kosongkan jika bebas jam mulai. Contoh: 11:30 WIB.')
+                            ->seconds(false)
+                            ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get) => (bool) $get('enable_sholat_dhuhur')),
+
+                        TimePicker::make('sholat_dhuhur_end_time')
+                            ->label('Jam Akhir Scan Sholat Dhuhur (Opsional)')
+                            ->helperText('Kosongkan jika bebas jam akhir. Contoh: 13:30 WIB.')
+                            ->seconds(false)
+                            ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get) => (bool) $get('enable_sholat_dhuhur')),
+
                         Toggle::make('enable_sholat_dhuha')
                             ->label('Aktifkan Presensi Sholat Dhuha')
                             ->helperText('Jika diaktifkan, menu, halaman rekap, dan Kiosk Scanner Sholat Dhuha akan tampil sesuai hari jadwal mingguan yang dipilih.')
@@ -155,6 +179,18 @@ class PengaturanPresensiPage extends Page implements HasForms
                                 'min'      => 'Pilih minimal 1 hari pelaksanaan Sholat Dhuha.',
                             ])
                             ->columnSpanFull(),
+
+                        TimePicker::make('sholat_dhuha_start_time')
+                            ->label('Jam Mulai Scan Sholat Dhuha (Opsional)')
+                            ->helperText('Kosongkan jika bebas jam mulai. Contoh: 07:00 WIB.')
+                            ->seconds(false)
+                            ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get) => (bool) $get('enable_sholat_dhuha')),
+
+                        TimePicker::make('sholat_dhuha_end_time')
+                            ->label('Jam Akhir Scan Sholat Dhuha (Opsional)')
+                            ->helperText('Kosongkan jika bebas jam akhir. Contoh: 10:00 WIB.')
+                            ->seconds(false)
+                            ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get) => (bool) $get('enable_sholat_dhuha')),
 
                         TimePicker::make('sholat_dhuha_sync_time')
                             ->label('Jam Sinkronisasi Otomatis Sholat Dhuha (WIB)')
@@ -332,6 +368,39 @@ class PengaturanPresensiPage extends Page implements HasForms
                 $data['sholat_dhuha_sync_time'] = strlen($syncTime) === 5 ? $syncTime . ':00' : $syncTime;
             } else {
                 $data['sholat_dhuha_sync_time'] = '09:00:00';
+            }
+
+            foreach (['sholat_dhuhur_start_time', 'sholat_dhuhur_end_time', 'sholat_dhuha_start_time', 'sholat_dhuha_end_time'] as $field) {
+                if (! empty($data[$field])) {
+                    $val = (string) $data[$field];
+                    $data[$field] = strlen($val) === 5 ? $val . ':00' : $val;
+                } else {
+                    $data[$field] = null;
+                }
+            }
+
+            if (
+                $data['sholat_dhuhur_start_time']
+                && $data['sholat_dhuhur_end_time']
+                && substr($data['sholat_dhuhur_end_time'], 0, 5) <= substr($data['sholat_dhuhur_start_time'], 0, 5)
+            ) {
+                Notification::make()
+                    ->title('Jam akhir scan Sholat Dhuhur harus lebih besar dari jam mulai.')
+                    ->danger()
+                    ->send();
+                return;
+            }
+
+            if (
+                $data['sholat_dhuha_start_time']
+                && $data['sholat_dhuha_end_time']
+                && substr($data['sholat_dhuha_end_time'], 0, 5) <= substr($data['sholat_dhuha_start_time'], 0, 5)
+            ) {
+                Notification::make()
+                    ->title('Jam akhir scan Sholat Dhuha harus lebih besar dari jam mulai.')
+                    ->danger()
+                    ->send();
+                return;
             }
 
             // Simpan PengaturanSekolah

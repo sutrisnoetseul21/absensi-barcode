@@ -106,7 +106,32 @@ class ProcessScanSholatDhuhaAction
             ];
         }
 
-        // 5. Pengecekan apakah sudah scan sholat dhuha hari ini
+        // 5. Pengecekan Rentang Jam Scan Sholat Dhuha (opsional/nullable)
+        $settings = \App\Models\PengaturanSekolah::current();
+        if ($settings) {
+            $windowCheck = $settings->checkSholatScanWindow('dhuha', $now);
+            if (! $windowCheck['allowed']) {
+                $this->logAttempt($barcode, $siswa->id, 'outside_window', $now, $ipAddress);
+
+                return [
+                    'status'  => 'outside_window',
+                    'message' => $windowCheck['message'],
+                    'student' => [
+                        'id'         => $siswa->id,
+                        'name'       => $siswa->name,
+                        'nisn'       => $siswa->nisn,
+                        'nis'        => $siswa->nis,
+                        'class'      => $className,
+                        'gender'     => $siswa->gender,
+                        'avatar_url' => $siswa->photo_path ? asset('storage/' . $siswa->photo_path) : null,
+                    ],
+                    'time' => $now->format('H:i:s'),
+                    'date' => $now->translatedFormat('l, d F Y'),
+                ];
+            }
+        }
+
+        // 6. Pengecekan apakah sudah scan sholat dhuha hari ini
         $existing = PresensiSholatDhuha::where('student_id', $siswa->id)
             ->whereDate('date', $date)
             ->first();

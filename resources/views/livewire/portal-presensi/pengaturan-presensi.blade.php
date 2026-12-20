@@ -135,6 +135,25 @@
                                     <input type="checkbox" wire:model="enable_sholat_jumat"
                                         class="mt-1 h-5 w-5 rounded border-slate-300 text-brand-primary focus:ring-brand-primary cursor-pointer shrink-0">
                                 </label>
+
+                                <div class="pt-3 border-t border-slate-200/70 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                                            Jam Mulai Scan Sholat Dhuhur (Opsional)
+                                        </label>
+                                        <x-portal-presensi.time-24-wib model="sholat_dhuhur_start_time" :value="$sholat_dhuhur_start_time" bgClass="bg-white" :nullable="true" />
+                                        <p class="text-[11px] text-slate-500 mt-1">Kosongkan jika bebas jam mulai. Contoh: 11:30 WIB.</p>
+                                        @error('sholat_dhuhur_start_time') <p class="text-xs font-bold text-rose-600 mt-1">{{ $message }}</p> @enderror
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                                            Jam Akhir Scan Sholat Dhuhur (Opsional)
+                                        </label>
+                                        <x-portal-presensi.time-24-wib model="sholat_dhuhur_end_time" :value="$sholat_dhuhur_end_time" bgClass="bg-white" :nullable="true" />
+                                        <p class="text-[11px] text-slate-500 mt-1">Kosongkan jika bebas jam akhir. Contoh: 13:30 WIB.</p>
+                                        @error('sholat_dhuhur_end_time') <p class="text-xs font-bold text-rose-600 mt-1">{{ $message }}</p> @enderror
+                                    </div>
+                                </div>
                             @endif
                         </div>
 
@@ -168,6 +187,25 @@
                                     </div>
                                     @error('sholat_dhuha_days') <p class="text-xs font-bold text-rose-600 mt-1">{{ $message }}</p> @enderror
                                     @error('sholat_dhuha_days.*') <p class="text-xs font-bold text-rose-600 mt-1">{{ $message }}</p> @enderror
+
+                                    <div class="pt-3 border-t border-amber-200/70 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="block text-xs font-bold uppercase tracking-wider text-amber-800 mb-1.5">
+                                                Jam Mulai Scan Sholat Dhuha (Opsional)
+                                            </label>
+                                            <x-portal-presensi.time-24-wib model="sholat_dhuha_start_time" :value="$sholat_dhuha_start_time" bgClass="bg-white" :nullable="true" />
+                                            <p class="text-[11px] text-slate-500 mt-1">Kosongkan jika bebas jam mulai. Contoh: 07:00 WIB.</p>
+                                            @error('sholat_dhuha_start_time') <p class="text-xs font-bold text-rose-600 mt-1">{{ $message }}</p> @enderror
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-bold uppercase tracking-wider text-amber-800 mb-1.5">
+                                                Jam Akhir Scan Sholat Dhuha (Opsional)
+                                            </label>
+                                            <x-portal-presensi.time-24-wib model="sholat_dhuha_end_time" :value="$sholat_dhuha_end_time" bgClass="bg-white" :nullable="true" />
+                                            <p class="text-[11px] text-slate-500 mt-1">Kosongkan jika bebas jam akhir. Contoh: 10:00 WIB.</p>
+                                            @error('sholat_dhuha_end_time') <p class="text-xs font-bold text-rose-600 mt-1">{{ $message }}</p> @enderror
+                                        </div>
+                                    </div>
 
                                     <div class="pt-3 border-t border-amber-200/70">
                                         <label class="block text-xs font-bold uppercase tracking-wider text-amber-800 mb-1.5">

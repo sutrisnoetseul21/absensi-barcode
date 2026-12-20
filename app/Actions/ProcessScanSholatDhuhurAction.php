@@ -109,7 +109,32 @@ class ProcessScanSholatDhuhurAction
             ];
         }
 
-        // 4. Pengecekan apakah sudah scan sholat hari ini
+        // 4. Pengecekan Rentang Jam Scan Sholat Dhuhur (opsional/nullable)
+        $settings = \App\Models\PengaturanSekolah::current();
+        if ($settings) {
+            $windowCheck = $settings->checkSholatScanWindow('dhuhur', $now);
+            if (! $windowCheck['allowed']) {
+                $this->logAttempt($barcode, $siswa->id, 'outside_window', $now, $ipAddress);
+
+                return [
+                    'status'  => 'outside_window',
+                    'message' => $windowCheck['message'],
+                    'student' => [
+                        'id'         => $siswa->id,
+                        'name'       => $siswa->name,
+                        'nisn'       => $siswa->nisn,
+                        'nis'        => $siswa->nis,
+                        'class'      => $className,
+                        'gender'     => $siswa->gender,
+                        'avatar_url' => $siswa->photo_path ? asset('storage/' . $siswa->photo_path) : null,
+                    ],
+                    'time' => $now->format('H:i:s'),
+                    'date' => $now->translatedFormat('l, d F Y'),
+                ];
+            }
+        }
+
+        // 5. Pengecekan apakah sudah scan sholat hari ini
         $existing = PresensiSholatDhuhur::where('student_id', $siswa->id)
             ->whereDate('date', $date)
             ->first();
@@ -175,11 +200,11 @@ class ProcessScanSholatDhuhurAction
     {
         try {
             LogScan::create([
-                'barcode'    => $barcode,
-                'student_id' => $studentId,
-                'status'     => 'sholat_' . $status,
-                'ip_address' => $ipAddress,
-                'scanned_at' => $timestamp,
+                'barcode_code' => $barcode,
+                'student_id'   => $studentId,
+                'status'       => 'sholat_' . $status,
+                'ip_address'   => $ipAddress,
+                'scan_time'    => $timestamp,
             ]);
         } catch (\Throwable $e) {
             // Log silently

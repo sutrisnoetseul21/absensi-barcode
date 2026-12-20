@@ -54,9 +54,13 @@ class PengaturanSekolah extends Model
         'web_template',
         'enable_sholat_dhuhur',
         'enable_sholat_jumat',
+        'sholat_dhuhur_start_time',
+        'sholat_dhuhur_end_time',
         'enable_sholat_dhuha',
         'sholat_dhuha_days',
         'sholat_dhuha_sync_time',
+        'sholat_dhuha_start_time',
+        'sholat_dhuha_end_time',
         'enable_presensi_kbm',
         'enable_ekstrakurikuler',
         // Portal Management
@@ -81,9 +85,13 @@ class PengaturanSekolah extends Model
         'enable_checkout'                 => 'boolean',
         'enable_sholat_dhuhur'            => 'boolean',
         'enable_sholat_jumat'             => 'boolean',
+        'sholat_dhuhur_start_time'        => 'string',
+        'sholat_dhuhur_end_time'          => 'string',
         'enable_sholat_dhuha'             => 'boolean',
         'sholat_dhuha_days'               => 'array',
         'sholat_dhuha_sync_time'          => 'string',
+        'sholat_dhuha_start_time'         => 'string',
+        'sholat_dhuha_end_time'           => 'string',
         'enable_presensi_kbm'             => 'boolean',
         'enable_ekstrakurikuler'          => 'boolean',
         'auto_alpa_active'                => 'boolean',
@@ -179,6 +187,92 @@ class PengaturanSekolah extends Model
             static fn (int $day): string => $options[$day],
             $this->getSholatDhuhaDaysNormalized()
         ));
+    }
+
+    /**
+     * Label ringkas rentang jam scan sholat ('dhuhur' | 'dhuha'), null jika belum diatur.
+     */
+    public function getSholatScanWindowLabel(string $type): ?string
+    {
+        $startRaw = $type === 'dhuha' ? $this->sholat_dhuha_start_time : $this->sholat_dhuhur_start_time;
+        $endRaw   = $type === 'dhuha' ? $this->sholat_dhuha_end_time : $this->sholat_dhuhur_end_time;
+
+        $start = $startRaw ? substr((string) $startRaw, 0, 5) : null;
+        $end   = $endRaw ? substr((string) $endRaw, 0, 5) : null;
+
+        if ($start && $end) {
+            return "{$start} – {$end} WIB";
+        }
+        if ($start) {
+            return "Mulai {$start} WIB";
+        }
+        if ($end) {
+            return "Maks. {$end} WIB";
+        }
+
+        return null;
+    }
+
+    /**
+     * Validasi apakah waktu sekarang berada di dalam rentang jam scan sholat ('dhuhur' | 'dhuha').
+     * Jika start & end kosong, scan diizinkan kapan saja.
+     *
+     * @return array{allowed: bool, reason: ?string, message: ?string, window_label: ?string}
+     */
+    public function checkSholatScanWindow(string $type, \Carbon\CarbonInterface $now): array
+    {
+        $label    = $type === 'dhuha' ? 'Sholat Dhuha' : 'Sholat Dhuhur';
+        $startRaw = $type === 'dhuha' ? $this->sholat_dhuha_start_time : $this->sholat_dhuhur_start_time;
+        $endRaw   = $type === 'dhuha' ? $this->sholat_dhuha_end_time : $this->sholat_dhuhur_end_time;
+
+        $windowLabel = $this->getSholatScanWindowLabel($type);
+        $nowWib = \Illuminate\Support\Carbon::instance($now)->setTimezone('Asia/Jakarta');
+        $date = $nowWib->toDateString();
+
+        $startStr = $startRaw ? substr((string) $startRaw, 0, 5) : null;
+        $endStr   = $endRaw ? substr((string) $endRaw, 0, 5) : null;
+
+        if (! $startStr && ! $endStr) {
+            return [
+                'allowed'      => true,
+                'reason'       => null,
+                'message'      => null,
+                'window_label' => null,
+            ];
+        }
+
+        if ($startStr) {
+            $startAt = \Illuminate\Support\Carbon::createFromFormat('Y-m-d H:i:s', "{$date} {$startStr}:00", 'Asia/Jakarta');
+            if ($nowWib->lt($startAt)) {
+                $detail = $endStr ? "Jadwal scan: {$startStr} – {$endStr} WIB." : "Scan dibuka mulai pukul {$startStr} WIB.";
+                return [
+                    'allowed'      => false,
+                    'reason'       => 'not_started',
+                    'message'      => "Presensi {$label} belum dibuka. {$detail}",
+                    'window_label' => $windowLabel,
+                ];
+            }
+        }
+
+        if ($endStr) {
+            $endAt = \Illuminate\Support\Carbon::createFromFormat('Y-m-d H:i:s', "{$date} {$endStr}:59", 'Asia/Jakarta');
+            if ($nowWib->gt($endAt)) {
+                $detail = $startStr ? "Jadwal scan: {$startStr} – {$endStr} WIB." : "Batas akhir scan: {$endStr} WIB.";
+                return [
+                    'allowed'      => false,
+                    'reason'       => 'ended',
+                    'message'      => "Waktu scan {$label} sudah berakhir. {$detail}",
+                    'window_label' => $windowLabel,
+                ];
+            }
+        }
+
+        return [
+            'allowed'      => true,
+            'reason'       => null,
+            'message'      => null,
+            'window_label' => $windowLabel,
+        ];
     }
 
     /**

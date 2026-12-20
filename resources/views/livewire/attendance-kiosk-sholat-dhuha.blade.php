@@ -96,10 +96,15 @@
                     </p>
 
                     <!-- Status Bar / Jam -->
-                    <div class="mt-3 flex items-center justify-center gap-4 text-xs font-bold text-amber-100 bg-black/20 px-4 py-1.5 rounded-full backdrop-blur-sm">
+                    <div class="mt-3 flex flex-wrap items-center justify-center gap-3 text-xs font-bold text-amber-100 bg-black/20 px-4 py-1.5 rounded-full backdrop-blur-sm">
                         <span x-text="currentTime">--:--:-- WIB</span>
                         <span>&bull;</span>
                         <span>{{ $now->locale('id')->translatedFormat('l, d F Y') }}</span>
+                        @php $dhuhaWindowLabel = $settings?->getSholatScanWindowLabel('dhuha'); @endphp
+                        @if($dhuhaWindowLabel)
+                            <span>&bull;</span>
+                            <span class="text-white">Jadwal Scan: {{ $dhuhaWindowLabel }}</span>
+                        @endif
                     </div>
                 </div>
 
@@ -194,6 +199,26 @@
                                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-600 text-white mb-1">
                                                 Bukan Jadwal Sholat Dhuha
                                             </span>
+                                            <p class="text-sm font-bold text-amber-900 mt-1" x-text="lastResult.message"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <!-- Hasil Scan: OUTSIDE WINDOW -->
+                            <template x-if="lastResult && lastResult.status === 'outside_window'">
+                                <div class="bg-amber-50 border-2 border-amber-400 rounded-3xl p-6 animate-fade-in shadow-md">
+                                    <div class="flex items-center gap-4">
+                                        <div class="w-16 h-16 rounded-2xl bg-amber-500 text-white flex items-center justify-center font-black text-xl shrink-0">
+                                            !
+                                        </div>
+                                        <div class="min-w-0 flex-1">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-600 text-white mb-1">
+                                                Di Luar Jam Scan
+                                            </span>
+                                            <template x-if="lastResult.student">
+                                                <h3 class="text-lg font-black text-slate-800 truncate" x-text="lastResult.student.name"></h3>
+                                            </template>
                                             <p class="text-sm font-bold text-amber-900 mt-1" x-text="lastResult.message"></p>
                                         </div>
                                     </div>
@@ -469,7 +494,7 @@
                             time: res.time
                         });
                         if (this.historyList.length > 15) this.historyList.pop();
-                    } else if (res.status === 'already_scanned') {
+                    } else if (res.status === 'already_scanned' || res.status === 'outside_window') {
                         this.playAudio('error');
                     } else if (res.status === 'holiday' || res.status === 'non_muslim') {
                         this.playAudio('holiday');
