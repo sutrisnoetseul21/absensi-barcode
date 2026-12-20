@@ -93,12 +93,16 @@
 </div>
 @endif
 
-{{-- ══════════════════ RUNNING TEXT BAR ══════════════════ --}}
-<div class="mt-8">
-    @include('beranda.partials.running-text', [
-        'wrapperClass' => 'bg-brand-primary text-white py-3 border-y border-brand-primary-dark',
-    ])
+{{-- ══════════════════ RUNNING TEXT BAR (SEJAJAR KARTU STAT) ══════════════════ --}}
+@if(!empty($setting?->running_text))
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-5">
+    <div class="rounded-2xl overflow-hidden shadow-md border border-brand-primary-dark/20">
+        @include('beranda.partials.running-text', [
+            'wrapperClass' => 'bg-brand-primary text-white py-3',
+        ])
+    </div>
 </div>
+@endif
 
 {{-- ══════════════════ MAIN CONTENT ══════════════════ --}}
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16">

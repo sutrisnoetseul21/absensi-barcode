@@ -56,9 +56,9 @@
 
     <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="max-w-3xl">
-            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-md text-white text-xs font-bold mb-6 shadow-lg">
+            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/15 border border-white/25 backdrop-blur-md text-white text-xs font-bold mb-6 shadow-lg">
                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span>Showcase &bull; {{ $sekolah?->school_name ?? 'Portal Pendidikan' }}</span>
+                <span>Portal Resmi &bull; {{ $sekolah?->school_name ?? 'Portal Pendidikan' }}</span>
             </span>
 
             <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black text-white leading-[1.08] tracking-tight">
@@ -86,17 +86,13 @@
                 </a>
             </div>
         </div>
-
-        {{-- Floating Pill Running Text di dalam area hero bawah --}}
-        @if(!empty($setting?->running_text))
-            <div class="mt-12 rounded-2xl overflow-hidden shadow-xl border border-white/25">
-                @include('beranda.partials.running-text', [
-                    'wrapperClass' => 'bg-brand-primary/95 backdrop-blur-md text-white py-3',
-                ])
-            </div>
-        @endif
     </div>
 </section>
+
+{{-- ══════════════════ RUNNING TEXT BAR (DI BAWAH HERO) ══════════════════ --}}
+@include('beranda.partials.running-text', [
+    'wrapperClass' => 'bg-brand-primary text-white py-3 border-y border-brand-primary-dark',
+])
 
 {{-- ══════════════════ MAIN CONTENT ══════════════════ --}}
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16">
