@@ -4,6 +4,7 @@ namespace App\Filament\Sistem\Pages;
 
 use App\Filament\Pages\ThemeSettingsPage as BaseThemeSettingsPage;
 use App\Models\PengaturanSekolah;
+use App\Support\WebTemplateRegistry;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Support\Exceptions\Halt;
@@ -48,6 +49,7 @@ class SistemThemeSettingsPage extends BaseThemeSettingsPage
                 'theme_warning' => $data['theme_warning'] ?? null,
                 'theme_danger' => $data['theme_danger'] ?? null,
                 'theme_info' => $data['theme_info'] ?? null,
+                'web_template' => WebTemplateRegistry::resolve($data['web_template'] ?? null),
             ];
 
             $settings = PengaturanSekolah::first();

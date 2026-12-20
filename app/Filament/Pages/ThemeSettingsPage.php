@@ -3,7 +3,9 @@
 namespace App\Filament\Pages;
 
 use App\Models\PengaturanSekolah;
+use App\Support\WebTemplateRegistry;
 use Filament\Forms\Components\ColorPicker;
+use Filament\Forms\Components\ViewField;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Notifications\Notification;
@@ -46,10 +48,12 @@ class ThemeSettingsPage extends Page implements HasForms
         $settings = PengaturanSekolah::current();
 
         if ($settings) {
-            $this->form->fill($settings->toArray());
+            $formData = $settings->toArray();
+            $formData['web_template'] = WebTemplateRegistry::resolve($settings->web_template);
+            $this->form->fill($formData);
             $this->detectActivePreset($settings->theme_primary);
         } else {
-            $this->form->fill();
+            $this->form->fill(['web_template' => WebTemplateRegistry::DEFAULT]);
             $this->activePreset = 'default';
         }
     }
@@ -73,6 +77,16 @@ class ThemeSettingsPage extends Page implements HasForms
             ->components([
                 \Filament\Schemas\Components\Tabs::make('Pengaturan Tema')
                     ->tabs([
+                        \Filament\Schemas\Components\Tabs\Tab::make('Tampilan Web Depan')
+                            ->icon('heroicon-o-window')
+                            ->schema([
+                                ViewField::make('web_template')
+                                    ->label('Pilih Template Website Depan (Beranda)')
+                                    ->default(WebTemplateRegistry::DEFAULT)
+                                    ->view('filament.forms.components.web-template-picker')
+                                    ->columnSpanFull(),
+                            ]),
+
                         \Filament\Schemas\Components\Tabs\Tab::make('Preset Cepat')
                             ->icon('heroicon-o-sparkles')
                             ->schema([
@@ -261,6 +275,7 @@ class ThemeSettingsPage extends Page implements HasForms
     {
         try {
             $data = $this->form->getState();
+            $data['web_template'] = WebTemplateRegistry::resolve($data['web_template'] ?? null);
 
             $settings = PengaturanSekolah::first();
 
@@ -305,11 +320,14 @@ class ThemeSettingsPage extends Page implements HasForms
                             'theme_warning' => null,
                             'theme_danger' => null,
                             'theme_info' => null,
+                            'web_template' => WebTemplateRegistry::DEFAULT,
                         ]);
-                        
+
                         Cache::forget('public_pengaturan_sekolah');
-                        
-                        $this->form->fill($settings->toArray());
+
+                        $formData = $settings->toArray();
+                        $formData['web_template'] = WebTemplateRegistry::DEFAULT;
+                        $this->form->fill($formData);
                         $this->activePreset = 'default';
 
                         Notification::make()

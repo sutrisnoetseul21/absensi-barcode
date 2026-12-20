@@ -51,6 +51,7 @@ class PengaturanSekolah extends Model
         'theme_warning',
         'theme_danger',
         'theme_info',
+        'web_template',
         'enable_sholat_dhuhur',
         'enable_sholat_jumat',
         'enable_sholat_dhuha',

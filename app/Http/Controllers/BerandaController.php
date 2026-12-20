@@ -17,6 +17,7 @@ use App\Models\Siswa;
 use App\Models\Kelas;
 use App\Models\TahunAjaran;
 use App\Services\HomepageStatsService;
+use App\Support\WebTemplateRegistry;
 use Illuminate\View\View;
 use Illuminate\Http\Request;
 
@@ -24,7 +25,7 @@ class BerandaController extends Controller
 {
     public function __construct(protected HomepageStatsService $statsService) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
         $sekolah      = PengaturanSekolah::current();
         $setting      = WebSetting::instance();
@@ -42,7 +43,22 @@ class BerandaController extends Controller
         
         $gurus = Guru::with(['user', 'jabatans', 'kelasAjarans.kelas', 'pengajarans.mataPelajaran', 'pengajarans.kelasAjaran.kelas'])->get();
 
-        return view('beranda.index', compact(
+        $activeTemplate = WebTemplateRegistry::resolve($sekolah?->web_template);
+        $isPreviewTemplate = false;
+
+        $previewKey = $request->query('preview_template');
+        $user = auth()->user();
+        if (
+            is_string($previewKey)
+            && WebTemplateRegistry::exists($previewKey)
+            && $user !== null
+            && ($user->isSuperAdmin() || $user->hasRole('admin_portal_sistem'))
+        ) {
+            $activeTemplate = $previewKey;
+            $isPreviewTemplate = true;
+        }
+
+        return view(WebTemplateRegistry::viewFor($activeTemplate), compact(
             'sekolah',
             'setting',
             'sarpras',
@@ -56,6 +72,8 @@ class BerandaController extends Controller
             'webStats',
             'quickLinks',
             'gurus',
+            'activeTemplate',
+            'isPreviewTemplate',
         ));
     }
 
