@@ -443,6 +443,7 @@ Route::prefix('portal-guru')->middleware('maintenance:guru')->group(function () 
         Route::get('/', \App\Livewire\GuruMainDashboard::class)->name('portal-guru.dashboard');
         Route::get('/akademik', WaliKelasDashboard::class)->name('portal-guru.akademik');
         Route::get('/sholat-dhuhur', \App\Livewire\PortalGuru\SholatDhuhur\WaliKelasSholatDhuhur::class)->name('portal-guru.sholat-dhuhur');
+        Route::get('/sholat-dhuha', \App\Livewire\PortalGuru\SholatDhuha\WaliKelasSholatDhuha::class)->name('portal-guru.sholat-dhuha');
         Route::get('/perpustakaan', \App\Livewire\GuruPerpustakaan::class)->name('portal-guru.perpustakaan');
         Route::get('/siswa/{id}', \App\Livewire\WaliKelasStudentDetail::class)->name('portal-guru.student-detail');
         Route::get('/data-siswa', \App\Livewire\PortalGuru\DataSiswaList::class)->name('portal-guru.data-siswa');
@@ -513,6 +514,7 @@ Route::prefix('portal-siswa')->middleware('maintenance:siswa')->group(function (
         Route::get('/', \App\Livewire\SiswaMainDashboard::class)->name('portal-siswa.dashboard');
         Route::get('/akademik', SiswaDashboard::class)->name('portal-siswa.akademik');
         Route::get('/sholat-dhuhur', \App\Livewire\PortalSiswa\SiswaSholatDhuhur::class)->name('portal-siswa.sholat-dhuhur');
+        Route::get('/sholat-dhuha', \App\Livewire\PortalSiswa\SiswaSholatDhuha::class)->name('portal-siswa.sholat-dhuha');
         Route::get('/jurnal-kbm', \App\Livewire\PortalSiswa\SiswaJurnalKbm::class)->name('portal-siswa.jurnal-kbm');
         Route::get('/ekstrakurikuler/{slug?}', \App\Livewire\PortalSiswa\SiswaEkstrakurikuler::class)->name('portal-siswa.ekstrakurikuler');
         Route::get('/profil', SiswaProfil::class)->name('portal-siswa.profil');
