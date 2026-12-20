@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Mobile\SchoolInfoController;
 use App\Http\Controllers\Api\Mobile\AuthController;
 use App\Http\Controllers\Api\Mobile\GuruPresensiController;
 use App\Http\Controllers\Api\Mobile\GuruSholatDhuhurController;
+use App\Http\Controllers\Api\Mobile\GuruSholatDhuhaController;
 use App\Http\Controllers\Api\Mobile\GuruJurnalMengajarController;
 use App\Http\Controllers\Api\Mobile\GuruIjinKehadiranController;
 use App\Http\Controllers\Api\Mobile\GuruWali\GuruWaliDashboardController;
@@ -73,6 +74,14 @@ Route::prefix('v1')->group(function () {
         Route::post('/sholat-dhuhur/sync-morning', [GuruSholatDhuhurController::class, 'syncFromMorning']);
         Route::post('/sholat-dhuhur/send-wa', [GuruSholatDhuhurController::class, 'sendWaDirect']);
         Route::get('/sholat-dhuhur/export', [GuruSholatDhuhurController::class, 'exportReport']);
+
+        // Menu 2B: Presensi Sholat Dhuha (/portal-guru/sholat-dhuha)
+        Route::get('/sholat-dhuha/dashboard', [GuruSholatDhuhaController::class, 'dashboard']);
+        Route::get('/sholat-dhuha/manual-input', [GuruSholatDhuhaController::class, 'getManualInput']);
+        Route::post('/sholat-dhuha/manual-input', [GuruSholatDhuhaController::class, 'saveManualInput']);
+        Route::post('/sholat-dhuha/sync-morning', [GuruSholatDhuhaController::class, 'syncFromMorning']);
+        Route::post('/sholat-dhuha/send-wa', [GuruSholatDhuhaController::class, 'sendWaDirect']);
+        Route::get('/sholat-dhuha/export', [GuruSholatDhuhaController::class, 'exportReport']);
 
         // Menu 3: Jurnal Mengajar (/portal-guru/jurnal-mengajar)
         Route::get('/jurnal-mengajar', [GuruJurnalMengajarController::class, 'index']);
@@ -178,6 +187,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/dashboard-summary', [SiswaDashboardController::class, 'dashboardSummary']);
         Route::get('/akademik/dashboard', [SiswaDashboardController::class, 'akademikDashboard']);
         Route::get('/sholat-dhuhur/dashboard', [SiswaDashboardController::class, 'sholatDhuhurDashboard']);
+        Route::get('/sholat-dhuha/dashboard', [SiswaDashboardController::class, 'sholatDhuhaDashboard']);
         Route::get('/presensi-kbm/dashboard', [SiswaDashboardController::class, 'presensiKbmDashboard']);
 
         // Menu 2: Pengajuan Ijin Kehadiran

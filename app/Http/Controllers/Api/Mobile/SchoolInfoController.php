@@ -61,10 +61,14 @@ class SchoolInfoController extends Controller
                     'theme_primary' => $settings->theme_primary ?? '#1E40AF',
                     'theme_secondary' => $settings->theme_secondary ?? '#3B82F6',
                     'fitur_aktif' => [
-                        'sholat_dhuhur' => (bool) $settings->enable_sholat_dhuhur,
-                        'sholat_jumat' => (bool) $settings->enable_sholat_jumat,
-                        'checkout' => (bool) $settings->enable_checkout,
-                        'presensi_kbm' => (bool) ($settings->enable_presensi_kbm ?? true),
+                        'sholat_dhuhur'           => (bool) $settings->enable_sholat_dhuhur,
+                        'sholat_jumat'            => (bool) $settings->enable_sholat_jumat,
+                        'sholat_dhuha'            => (bool) ($settings->enable_sholat_dhuha ?? false),
+                        'sholat_dhuha_days'       => $settings->getSholatDhuhaDaysNormalized(),
+                        'sholat_dhuha_day_labels' => $settings->getSholatDhuhaDayLabels(),
+                        'sholat_dhuha_sync_time'  => substr((string) ($settings->sholat_dhuha_sync_time ?? '09:00:00'), 0, 5),
+                        'checkout'                => (bool) $settings->enable_checkout,
+                        'presensi_kbm'            => (bool) ($settings->enable_presensi_kbm ?? true),
                     ],
                 ],
             ]);

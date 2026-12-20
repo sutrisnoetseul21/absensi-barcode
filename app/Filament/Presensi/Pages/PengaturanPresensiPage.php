@@ -62,6 +62,7 @@ class PengaturanPresensiPage extends Page implements HasForms
         $data['sholat_dhuha_days'] = $settings
             ? array_map('strval', $settings->getSholatDhuhaDaysNormalized())
             : [];
+        $data['sholat_dhuha_sync_time'] = substr((string) ($settings?->sholat_dhuha_sync_time ?? '09:00:00'), 0, 5);
         $data['enable_presensi_kbm'] = $settings ? (bool)($settings->enable_presensi_kbm ?? true) : true;
         $data['enable_ekstrakurikuler'] = $settings ? (bool)($settings->enable_ekstrakurikuler ?? true) : true;
 
@@ -154,6 +155,14 @@ class PengaturanPresensiPage extends Page implements HasForms
                                 'min'      => 'Pilih minimal 1 hari pelaksanaan Sholat Dhuha.',
                             ])
                             ->columnSpanFull(),
+
+                        TimePicker::make('sholat_dhuha_sync_time')
+                            ->label('Jam Sinkronisasi Otomatis Sholat Dhuha (WIB)')
+                            ->helperText('Scheduler otomatis menyalin Alpa/Izin/Sakit dari presensi pagi ke Sholat Dhuha pada jam ini di hari jadwal aktif.')
+                            ->seconds(false)
+                            ->default('09:00')
+                            ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get) => (bool) $get('enable_sholat_dhuha'))
+                            ->required(fn (\Filament\Schemas\Components\Utilities\Get $get) => (bool) $get('enable_sholat_dhuha')),
 
                         Toggle::make('enable_presensi_kbm')
                             ->label('Aktifkan Rekapitulasi Presensi KBM di Portal Siswa')
@@ -316,6 +325,13 @@ class PengaturanPresensiPage extends Page implements HasForms
                 }
                 ksort($normalizedDays);
                 $data['sholat_dhuha_days'] = ! empty($normalizedDays) ? array_values($normalizedDays) : null;
+            }
+
+            if (! empty($data['sholat_dhuha_sync_time'])) {
+                $syncTime = (string) $data['sholat_dhuha_sync_time'];
+                $data['sholat_dhuha_sync_time'] = strlen($syncTime) === 5 ? $syncTime . ':00' : $syncTime;
+            } else {
+                $data['sholat_dhuha_sync_time'] = '09:00:00';
             }
 
             // Simpan PengaturanSekolah

@@ -55,6 +55,7 @@ class PengaturanSekolah extends Model
         'enable_sholat_jumat',
         'enable_sholat_dhuha',
         'sholat_dhuha_days',
+        'sholat_dhuha_sync_time',
         'enable_presensi_kbm',
         'enable_ekstrakurikuler',
         // Portal Management
@@ -81,6 +82,7 @@ class PengaturanSekolah extends Model
         'enable_sholat_jumat'             => 'boolean',
         'enable_sholat_dhuha'             => 'boolean',
         'sholat_dhuha_days'               => 'array',
+        'sholat_dhuha_sync_time'          => 'string',
         'enable_presensi_kbm'             => 'boolean',
         'enable_ekstrakurikuler'          => 'boolean',
         'auto_alpa_active'                => 'boolean',

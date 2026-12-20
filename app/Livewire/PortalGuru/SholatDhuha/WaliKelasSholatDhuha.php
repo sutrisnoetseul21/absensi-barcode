@@ -10,9 +10,11 @@ use App\Models\MataPelajaran;
 use App\Models\Pengajaran;
 use App\Models\PengaturanSekolah;
 use App\Models\Presensi;
+use App\Models\PresensiNotificationSetting;
 use App\Models\PresensiSholatDhuha;
 use App\Models\TahunAjaran;
 use App\Services\PresensiSholatDhuhaService;
+use App\Services\WhatsAppGatewayService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -636,9 +638,62 @@ class WaliKelasSholatDhuha extends Component
         );
     }
 
+    public function sendWaDirect(string $studentId, string $targetPhone, string $messageText, string $type = 'sholat_dhuha'): void
+    {
+        $notifSetting = PresensiNotificationSetting::where('status_presensi', 'sholat_dhuha')->first();
+        if (! $notifSetting || ! $notifSetting->is_active) {
+            $this->dispatch('notify', [
+                'type'    => 'warning',
+                'message' => 'Fitur notifikasi WhatsApp Sholat Dhuha sedang dinonaktifkan oleh Administrator.',
+            ]);
+            return;
+        }
+
+        $cleanPhone = preg_replace('/[^0-9]/', '', $targetPhone);
+        if (empty($cleanPhone)) {
+            $this->dispatch('notify', [
+                'type'    => 'error',
+                'message' => 'Nomor WhatsApp orang tua tidak valid atau masih kosong.',
+            ]);
+            return;
+        }
+
+        if (str_starts_with($cleanPhone, '0')) {
+            $cleanPhone = '62' . substr($cleanPhone, 1);
+        } elseif (str_starts_with($cleanPhone, '8')) {
+            $cleanPhone = '62' . $cleanPhone;
+        }
+
+        $sent = app(WhatsAppGatewayService::class)->sendMessage(
+            toNumber: $cleanPhone,
+            message: $messageText,
+            relatedType: 'presensi_' . $type,
+            relatedId: $studentId,
+            recipientType: 'ortu',
+            logId: null,
+            ignoreDelay: true
+        );
+
+        if ($sent) {
+            $this->dispatch('notify', [
+                'type'    => 'success',
+                'message' => "Pesan WhatsApp berhasil dikirim ke nomor {$cleanPhone}!",
+            ]);
+            $this->dispatch('wa-modal-close');
+        } else {
+            $this->dispatch('notify', [
+                'type'    => 'error',
+                'message' => 'Gagal mengirim via gateway WhatsApp. Gunakan tombol "Buka di WhatsApp (Web / HP)" sebagai alternatif.',
+            ]);
+        }
+    }
+
     public function render()
     {
-        return view('livewire.portal-guru.sholat-dhuha.wali-kelas-sholat-dhuha')
-            ->title('Presensi Sholat Dhuha - Portal Guru');
+        $isNotifDhuhaActive = (bool) (PresensiNotificationSetting::where('status_presensi', 'sholat_dhuha')->value('is_active') ?? false);
+
+        return view('livewire.portal-guru.sholat-dhuha.wali-kelas-sholat-dhuha', [
+            'isNotifDhuhaActive' => $isNotifDhuhaActive,
+        ])->title('Presensi Sholat Dhuha - Portal Guru');
     }
 }

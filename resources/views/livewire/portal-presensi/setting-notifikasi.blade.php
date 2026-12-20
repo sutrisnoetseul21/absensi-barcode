@@ -434,6 +434,41 @@
                     </div>
                 </div>
             </div>
+
+            <div class="bg-white shadow-sm border border-amber-200 rounded-2xl overflow-hidden">
+                <div class="bg-amber-50/70 px-6 py-4 border-b border-amber-200">
+                    <h3 class="text-lg font-bold text-slate-900">Aturan Notifikasi: Presensi Sholat Dhuha</h3>
+                    <p class="text-sm text-slate-500 mt-1">Format pesan WA yang dikirimkan ke orang tua siswa Muslim yang belum tercatat presensi Sholat Dhuha pada hari jadwal aktif.</p>
+                </div>
+                <div class="p-6 space-y-6">
+                    <div class="flex flex-wrap items-center gap-6">
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" wire:model.live="sholat_dhuha_notif_is_active" class="sr-only peer">
+                            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-600"></div>
+                            <span class="ml-3 text-sm font-bold text-slate-700">Aktifkan Notifikasi Sholat Dhuha</span>
+                        </label>
+
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" wire:model.live="sholat_dhuha_notif_is_auto_send" class="sr-only peer">
+                            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-600"></div>
+                            <span class="ml-3 text-sm font-bold text-slate-700">Kirim Otomatis (Scheduler)</span>
+                        </label>
+
+                        @if($sholat_dhuha_notif_is_auto_send)
+                            <div class="flex items-center gap-2">
+                                <label class="text-xs font-bold text-slate-600">Jam Cutoff (WIB):</label>
+                                <input type="time" wire:model="sholat_dhuha_notif_auto_send_time" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-bold text-slate-800">
+                            </div>
+                        @endif
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">Template Pesan Sholat Dhuha</label>
+                        <textarea wire:model="sholat_dhuha_notif_template_pesan" rows="7" class="w-full rounded-xl border border-slate-300 bg-white text-slate-900 text-sm px-4 py-3 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-colors font-mono"></textarea>
+                        <p class="text-xs text-slate-500 mt-2 font-medium">Placeholder: {nama_siswa}, {kelas}, {tanggal}, {nama_wali_kelas}, {nama_sekolah}</p>
+                    </div>
+                </div>
+            </div>
         </div>
 
         {{-- TAB: EKSTRAKURIKULER (OPSI A) --}}

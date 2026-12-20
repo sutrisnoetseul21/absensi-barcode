@@ -3,8 +3,49 @@
         showInputModal: @entangle('showInputModal').live,
         showCetakModal: @entangle('showCetakModal').live,
         viewMode: 'harian',
-        searchQuery: ''
-     }">
+        searchQuery: '',
+        showWaModal: false,
+        waStudentId: '',
+        waStudentName: '',
+        waStudentClass: '',
+        waStudentNisn: '',
+        waRecipientPhone: '',
+        waOriginalMessage: '',
+        waMessage: '',
+        waStatusType: 'sholat_dhuha',
+        waStatusLabel: '',
+        isSending: false,
+        openWaModal(data) {
+            this.waStudentId = data.id;
+            this.waStudentName = data.name;
+            this.waStudentClass = data.className;
+            this.waStudentNisn = data.nisn || '-';
+            this.waRecipientPhone = data.cleanPhone || data.phone || '';
+            this.waOriginalMessage = data.rawText || '';
+            this.waMessage = data.rawText || '';
+            this.waStatusType = data.type || 'sholat_dhuha';
+            this.waStatusLabel = data.statusLabel || 'Belum Presensi Sholat Dhuha';
+            this.isSending = false;
+            this.showWaModal = true;
+        },
+        resetTemplate() { this.waMessage = this.waOriginalMessage; },
+        submitSend() {
+            if (!this.waRecipientPhone.trim()) { alert('Silakan masukkan nomor WhatsApp tujuan!'); return; }
+            if (!this.waMessage.trim()) { alert('Isi pesan tidak boleh kosong!'); return; }
+            this.isSending = true;
+            this.$wire.sendWaDirect(this.waStudentId, this.waRecipientPhone, this.waMessage, this.waStatusType)
+                .catch(err => alert('Terjadi kesalahan: ' + (err?.message || err)))
+                .finally(() => { this.isSending = false; });
+        },
+        openWhatsAppWeb() {
+            if (!this.waRecipientPhone.trim()) { alert('Silakan masukkan nomor WhatsApp tujuan!'); return; }
+            if (!this.waMessage.trim()) { alert('Isi pesan tidak boleh kosong!'); return; }
+            let cleanPhone = this.waRecipientPhone.replace(/[^0-9]/g, '');
+            if (cleanPhone.startsWith('0')) cleanPhone = '62' + cleanPhone.substring(1);
+            else if (cleanPhone.startsWith('8')) cleanPhone = '62' + cleanPhone;
+            window.open('https://wa.me/' + cleanPhone + '?text=' + encodeURIComponent(this.waMessage), '_blank');
+        }
+     }" @wa-modal-close.window="showWaModal = false">
 
     <!-- Header Gradient (Tema Amber Sholat Dhuha) -->
     <div class="bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-white pt-8 pb-16 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
@@ -154,11 +195,26 @@
                                 <th class="py-3.5 px-4 text-center">L/P</th>
                                 <th class="py-3.5 px-4 text-center">Status Hari Ini</th>
                                 <th class="py-3.5 px-4">Keterangan</th>
+                                <th class="py-3.5 px-4 text-center">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             @forelse($students as $st)
-                                @php $att = $todayAttendances[$st->id] ?? ['status' => 'belum', 'keterangan' => '']; @endphp
+                                @php
+                                    $att = $todayAttendances[$st->id] ?? ['status' => 'belum', 'keterangan' => ''];
+                                    $rawPhone = $st->no_hp_orang_tua ?: $st->no_hp;
+                                    $cleanPhone = preg_replace('/[^0-9]/', '', $rawPhone ?? '');
+                                    if (str_starts_with($cleanPhone, '0')) $cleanPhone = '62' . substr($cleanPhone, 1);
+                                    elseif (str_starts_with($cleanPhone, '8')) $cleanPhone = '62' . $cleanPhone;
+                                    $clsName = collect($classes)->firstWhere('id', $selectedClassId)?->name ?? '-';
+                                    $waTextRaw = \App\Models\PresensiNotificationSetting::renderTemplate('sholat_dhuha', [
+                                        'nama_siswa'       => $st->name,
+                                        'kelas'            => $clsName,
+                                        'tanggal'          => \Carbon\Carbon::parse($todayDate ?: now('Asia/Jakarta'))->locale('id')->translatedFormat('l, d F Y'),
+                                        'status_kehadiran' => ($att['status'] === 'tidak_hadir' ? 'Tidak Hadir Sholat Dhuha' : 'Belum Presensi Sholat Dhuha'),
+                                        'nama_wali_kelas'  => auth()->user()?->teacher?->name ?? auth()->user()?->name ?? '-',
+                                    ]);
+                                @endphp
                                 <tr x-show="!searchQuery || '{{ strtolower(addslashes($st->name . ' ' . ($st->nisn ?? ''))) }}'.includes(searchQuery.toLowerCase())"
                                     class="hover:bg-slate-50/70">
                                     <td class="py-3 px-4 text-center font-bold text-slate-400">{{ $loop->iteration }}</td>
@@ -183,9 +239,30 @@
                                         @endif
                                     </td>
                                     <td class="py-3 px-4 text-xs text-slate-500">{{ $att['keterangan'] ?: '-' }}</td>
+                                    <td class="py-3 px-4 text-center">
+                                        @if(in_array($att['status'], ['belum', 'tidak_hadir'], true))
+                                            <button type="button"
+                                                @click="openWaModal({
+                                                    id: '{{ $st->id }}',
+                                                    name: '{{ addslashes($st->name) }}',
+                                                    className: '{{ addslashes($clsName) }}',
+                                                    nisn: '{{ $st->nisn ?? '-' }}',
+                                                    cleanPhone: '{{ $cleanPhone }}',
+                                                    phone: '{{ $rawPhone ?? '' }}',
+                                                    type: 'sholat_dhuha',
+                                                    statusLabel: '{{ $att['status'] === 'tidak_hadir' ? 'Tidak Hadir Dhuha' : 'Belum Absen Dhuha' }}',
+                                                    rawText: {{ json_encode($waTextRaw) }}
+                                                })"
+                                                class="px-2.5 py-1 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded-lg text-xs font-bold cursor-pointer">
+                                                WA Ortu
+                                            </button>
+                                        @else
+                                            <span class="text-xs text-slate-300">-</span>
+                                        @endif
+                                    </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="5" class="py-10 text-center text-slate-400 font-bold">Belum ada siswa di kelas ini.</td></tr>
+                                <tr><td colspan="6" class="py-10 text-center text-slate-400 font-bold">Belum ada siswa di kelas ini.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -406,6 +483,14 @@
             </div>
         </div>
     </div>
+
+    <x-portal.wa-ortu-modal
+        title="Kirim Pesan WhatsApp Sholat Dhuha"
+        subtitle="Kirim via WhatsApp Web/HP atau langsung lewat gateway aplikasi"
+        statusHeading="Status Sholat Dhuha"
+        :canSendGateway="$isNotifDhuhaActive ?? false"
+        :templateNote="'Pesan di atas diambil otomatis dari template presensi Sholat Dhuha ' . (\App\Models\PengaturanSekolah::current()?->school_name ?? 'Sekolah') . '.'"
+    />
 
     <script>
         document.addEventListener('livewire:initialized', () => {

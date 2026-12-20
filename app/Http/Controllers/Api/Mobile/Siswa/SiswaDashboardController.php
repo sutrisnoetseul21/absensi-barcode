@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Mobile\Siswa;
 
 use App\Models\Presensi;
+use App\Models\PresensiSholatDhuha;
 use App\Models\PresensiSholatDhuhur;
 use App\Models\LeaveRequest;
 use App\Models\KonsultasiGuruWali;
@@ -10,6 +11,7 @@ use App\Models\Peminjaman;
 use App\Models\SpikapLaporan;
 use App\Models\PengaturanSekolah;
 use App\Services\KalenderSekolahService;
+use App\Services\PresensiSholatDhuhaService;
 use App\Services\PresensiSholatDhuhurService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -577,6 +579,221 @@ class SiswaDashboardController extends BaseSiswaApiController
                 ],
                 'attendance_matrix' => (object) $attendanceMatrix,
                 'recent_activity' => $recentActivity,
+            ],
+        ]);
+    }
+
+    /**
+     * GET /api/v1/siswa/sholat-dhuha/dashboard
+     */
+    public function sholatDhuhaDashboard(Request $request): JsonResponse
+    {
+        $student = $this->resolveStudent($request);
+        if (! $student) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Data profil siswa tidak ditemukan.',
+            ], 404);
+        }
+
+        $sekolah = PengaturanSekolah::current();
+        $enableDhuha = (bool) ($sekolah?->enable_sholat_dhuha ?? false);
+
+        $activeYear = $this->getActiveAcademicYear();
+        $enrollment = $student->enrollmentAktif()->with(['kelas', 'tahunAjaran'])->first()
+            ?: $student->enrollments()->with(['kelas', 'tahunAjaran'])->latest()->first();
+
+        $tahunAjaran = $enrollment?->tahunAjaran ?? $activeYear;
+
+        $availableMonths = [];
+        if ($tahunAjaran) {
+            $sy = $tahunAjaran->start_year;
+            $ey = $tahunAjaran->end_year;
+            $monthNames = [
+                1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+                5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+                9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+            ];
+
+            for ($m = 7; $m <= 12; $m++) {
+                $availableMonths[] = [
+                    'key'   => sprintf('%02d-%d', $m, $sy),
+                    'month' => $m,
+                    'year'  => $sy,
+                    'label' => $monthNames[$m] . ' ' . $sy,
+                ];
+            }
+            for ($m = 1; $m <= 6; $m++) {
+                $availableMonths[] = [
+                    'key'   => sprintf('%02d-%d', $m, $ey),
+                    'month' => $m,
+                    'year'  => $ey,
+                    'label' => $monthNames[$m] . ' ' . $ey,
+                ];
+            }
+        }
+
+        $reqMonthYear = $request->input('month_year');
+        $month = (int) ($request->input('month') ?: date('n'));
+        $year = (int) ($request->input('year') ?: date('Y'));
+        if (! empty($reqMonthYear) && str_contains($reqMonthYear, '-')) {
+            $parts = explode('-', $reqMonthYear);
+            $month = (int) $parts[0];
+            $year = (int) $parts[1];
+        }
+
+        $startOfMonth = Carbon::createFromDate($year, $month, 1, 'Asia/Jakarta');
+        $daysInMonth = $startOfMonth->daysInMonth;
+        $startOfMonthOffset = $startOfMonth->dayOfWeekIso - 1;
+        $todayDate = Carbon::now('Asia/Jakarta')->toDateString();
+
+        $academicYearId = $enrollment?->academic_year_id ?? $activeYear?->id;
+        $classId = $enrollment?->class_id;
+        $isNonMuslim = ! empty($student->religion) && strtolower(trim($student->religion)) !== 'islam';
+
+        $dhuhaService = app(PresensiSholatDhuhaService::class);
+
+        $dhuhaQuery = PresensiSholatDhuha::where('student_id', $student->id)
+            ->whereYear('date', $year)
+            ->whereMonth('date', $month);
+        if ($academicYearId) {
+            $dhuhaQuery->where('academic_year_id', $academicYearId);
+        }
+        $records = $dhuhaQuery->get()->keyBy(fn ($item) => (int) Carbon::parse($item->date)->day);
+
+        $morningQuery = Presensi::where('student_id', $student->id)
+            ->whereYear('date', $year)
+            ->whereMonth('date', $month);
+        if ($academicYearId) {
+            $morningQuery->where('academic_year_id', $academicYearId);
+        }
+        $morningRecords = $morningQuery->get()->keyBy(fn ($item) => (int) Carbon::parse($item->date)->day);
+
+        $attendanceMatrix = [];
+        $recentActivity = [];
+        $totalHadir = 0;
+        $totalIjin = 0;
+        $totalTidakHadir = 0;
+        $totalLibur = 0;
+        $effectiveDays = 0;
+
+        for ($d = 1; $d <= $daysInMonth; $d++) {
+            $dateObj = Carbon::create($year, $month, $d, 0, 0, 0, 'Asia/Jakarta');
+            $dateStr = $dateObj->toDateString();
+            $isEffective = $dhuhaService->isHariSholatDhuha($dateObj, $classId);
+            $rec = $records->get($d);
+
+            if ($isNonMuslim) {
+                $status = $isEffective ? 'non_muslim' : 'libur';
+                $statusLabel = $isEffective ? 'Non-Muslim' : 'Bukan Jadwal';
+                $keterangan = $isEffective ? 'Non-Muslim — tidak wajib Sholat Dhuha' : ($dhuhaService->getHolidayDescription($dateObj, $classId) ?: 'Bukan Jadwal');
+                if (! $isEffective) {
+                    $totalLibur++;
+                }
+            } elseif (! $isEffective && ! $rec) {
+                $status = 'libur';
+                $statusLabel = 'Bukan Jadwal / Libur';
+                $keterangan = $dhuhaService->getHolidayDescription($dateObj, $classId) ?: 'Bukan Jadwal Sholat Dhuha';
+                $totalLibur++;
+            } else {
+                $effectiveDays++;
+                if ($rec) {
+                    $rawStatus = strtolower($rec->status);
+                    if ($rawStatus === 'hadir') {
+                        $status = 'hadir';
+                        $statusLabel = 'Hadir Sholat Dhuha';
+                        $totalHadir++;
+                    } elseif ($rawStatus === 'ijin') {
+                        $status = 'ijin';
+                        $statusLabel = 'Ijin / Halangan';
+                        $totalIjin++;
+                    } else {
+                        $status = 'tidak_hadir';
+                        $statusLabel = 'Tidak Hadir';
+                        $totalTidakHadir++;
+                    }
+                    $keterangan = $rec->keterangan ?? $statusLabel;
+                } else {
+                    $morning = $morningRecords->get($d);
+                    if ($morning && $morning->status === 'alpa') {
+                        $status = 'tidak_hadir';
+                        $statusLabel = 'Tidak Hadir';
+                        $keterangan = 'Alpa (Sinkron Presensi Pagi)';
+                        $totalTidakHadir++;
+                    } elseif ($morning && in_array($morning->status, ['izin', 'sakit'], true)) {
+                        $status = 'ijin';
+                        $statusLabel = ucfirst($morning->status);
+                        $keterangan = ucfirst($morning->status) . ' (Sinkron Presensi Pagi)';
+                        $totalIjin++;
+                    } elseif ($dateStr <= $todayDate) {
+                        $status = 'belum';
+                        $statusLabel = 'Belum Ada Presensi';
+                        $keterangan = 'Belum Ada Presensi Sholat Dhuha';
+                    } else {
+                        $status = 'mendatang';
+                        $statusLabel = 'Mendatang';
+                        $keterangan = 'Mendatang';
+                    }
+                }
+            }
+
+            $attendanceMatrix[$d] = [
+                'day'          => $d,
+                'date'         => $dateStr,
+                'status'       => $status,
+                'status_label' => $statusLabel,
+                'keterangan'   => $keterangan,
+                'day_name'     => $dateObj->locale('id')->translatedFormat('l'),
+            ];
+
+            if ($dateStr <= $todayDate && ! in_array($status, ['libur', 'mendatang', 'non_muslim'], true) && count($recentActivity) < 5) {
+                $recentActivity[] = [
+                    'date'           => $dateStr,
+                    'formatted_date' => $dateObj->locale('id')->translatedFormat('l, d M Y'),
+                    'status'         => $status,
+                    'status_label'   => $statusLabel,
+                    'note'           => $keterangan,
+                ];
+            }
+        }
+
+        $attendancePercentage = (! $isNonMuslim && $effectiveDays > 0)
+            ? min(100, round(($totalHadir / $effectiveDays) * 100, 1))
+            : 0;
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Data kalender sholat dhuha siswa berhasil dimuat.',
+            'data'    => [
+                'enable_sholat_dhuha'     => $enableDhuha,
+                'sholat_dhuha_days'       => $sekolah?->getSholatDhuhaDaysNormalized() ?? [],
+                'sholat_dhuha_day_labels' => $sekolah?->getSholatDhuhaDayLabels() ?? [],
+                'is_non_muslim'           => $isNonMuslim,
+                'student'                 => [
+                    'name'       => $student->name,
+                    'nisn'       => $student->nisn,
+                    'class_name' => $enrollment?->kelas?->name ?? 'Kelas Siswa',
+                    'religion'   => $student->religion ?? 'Islam',
+                ],
+                'selected_period' => [
+                    'month'                 => $month,
+                    'year'                  => $year,
+                    'month_year'            => sprintf('%02d-%d', $month, $year),
+                    'days_in_month'         => $daysInMonth,
+                    'start_of_month_offset' => $startOfMonthOffset,
+                    'today_date'            => $todayDate,
+                ],
+                'available_months' => $availableMonths,
+                'stats'            => [
+                    'total_hadir'           => $totalHadir,
+                    'total_ijin'            => $totalIjin,
+                    'total_tidak_hadir'     => $totalTidakHadir,
+                    'total_libur'           => $totalLibur,
+                    'attendance_percentage' => $attendancePercentage,
+                    'effective_days'        => $effectiveDays,
+                ],
+                'attendance_matrix' => (object) $attendanceMatrix,
+                'recent_activity'   => $recentActivity,
             ],
         ]);
     }

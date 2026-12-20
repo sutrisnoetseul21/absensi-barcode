@@ -168,6 +168,19 @@
                                     </div>
                                     @error('sholat_dhuha_days') <p class="text-xs font-bold text-rose-600 mt-1">{{ $message }}</p> @enderror
                                     @error('sholat_dhuha_days.*') <p class="text-xs font-bold text-rose-600 mt-1">{{ $message }}</p> @enderror
+
+                                    <div class="pt-3 border-t border-amber-200/70">
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-amber-800 mb-1.5">
+                                            Jam Sinkronisasi Otomatis dari Presensi Pagi (WIB)
+                                        </label>
+                                        <div class="max-w-xs">
+                                            <x-portal-presensi.time-24-wib model="sholat_dhuha_sync_time" :value="$sholat_dhuha_sync_time" bgClass="bg-white" />
+                                        </div>
+                                        <p class="text-[11px] text-slate-500 mt-1">
+                                            Scheduler otomatis menyalin siswa berstatus Alpa/Izin/Sakit dari presensi pagi ke Sholat Dhuha pada jam ini (hanya di hari jadwal yang dicentang &amp; bukan hari libur).
+                                        </p>
+                                        @error('sholat_dhuha_sync_time') <p class="text-xs font-bold text-rose-600 mt-1">{{ $message }}</p> @enderror
+                                    </div>
                                 </div>
                             @endif
                         </div>

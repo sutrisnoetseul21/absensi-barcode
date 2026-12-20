@@ -62,6 +62,13 @@ class SettingNotifikasi extends Component
     public array $sholat_dhuhur_notif_recipients = [];
     public string $sholat_dhuhur_notif_template_pesan = '';
 
+    // Form Data - Tab: Sholat Dhuha
+    public bool $sholat_dhuha_notif_is_active = false;
+    public bool $sholat_dhuha_notif_is_auto_send = false;
+    public string $sholat_dhuha_notif_auto_send_time = '09:30';
+    public array $sholat_dhuha_notif_recipients = [];
+    public string $sholat_dhuha_notif_template_pesan = '';
+
     // Form Data - Tab: Ekstrakurikuler (Opsi A)
     public bool $ekskul_notif_is_active = false;
     public array $ekskul_notif_recipients = [];
@@ -167,6 +174,22 @@ class SettingNotifikasi extends Component
             $this->sholat_dhuhur_notif_is_active      = false;
             $this->sholat_dhuhur_notif_recipients     = ['ortu'];
             $this->sholat_dhuhur_notif_template_pesan = PresensiNotificationSetting::getDefaultTemplate('sholat_dhuhur');
+        }
+
+        // Load data Presensi Notification Settings (Sholat Dhuha)
+        $dhuhaSetting = PresensiNotificationSetting::where('status_presensi', 'sholat_dhuha')->first();
+        if ($dhuhaSetting) {
+            $this->sholat_dhuha_notif_is_active      = $dhuhaSetting->is_active;
+            $this->sholat_dhuha_notif_is_auto_send   = (bool) ($dhuhaSetting->is_auto_send ?? false);
+            $this->sholat_dhuha_notif_auto_send_time = substr((string) ($dhuhaSetting->auto_send_time ?? '09:30:00'), 0, 5);
+            $this->sholat_dhuha_notif_recipients     = $dhuhaSetting->recipients ?? ['ortu'];
+            $this->sholat_dhuha_notif_template_pesan = $dhuhaSetting->template_pesan;
+        } else {
+            $this->sholat_dhuha_notif_is_active      = false;
+            $this->sholat_dhuha_notif_is_auto_send   = false;
+            $this->sholat_dhuha_notif_auto_send_time = '09:30';
+            $this->sholat_dhuha_notif_recipients     = ['ortu'];
+            $this->sholat_dhuha_notif_template_pesan = PresensiNotificationSetting::getDefaultTemplate('sholat_dhuha');
         }
 
         // Load data Presensi Notification Settings (Ekstrakurikuler - Opsi A)
@@ -513,6 +536,19 @@ class SettingNotifikasi extends Component
                     'is_active'      => $this->sholat_dhuhur_notif_is_active,
                     'recipients'     => $this->sholat_dhuhur_notif_recipients,
                     'template_pesan' => $this->sholat_dhuhur_notif_template_pesan,
+                ]
+            );
+
+            // Simpan Aturan Notifikasi (Sholat Dhuha)
+            $dhuhaTime = trim((string) ($this->sholat_dhuha_notif_auto_send_time ?: '09:30'));
+            PresensiNotificationSetting::updateOrCreate(
+                ['status_presensi' => 'sholat_dhuha'],
+                [
+                    'is_active'      => $this->sholat_dhuha_notif_is_active,
+                    'is_auto_send'   => $this->sholat_dhuha_notif_is_auto_send,
+                    'auto_send_time' => strlen($dhuhaTime) === 5 ? $dhuhaTime . ':00' : $dhuhaTime,
+                    'recipients'     => $this->sholat_dhuha_notif_recipients,
+                    'template_pesan' => $this->sholat_dhuha_notif_template_pesan,
                 ]
             );
 

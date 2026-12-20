@@ -1,4 +1,48 @@
-<div class="min-h-full pb-16 font-jakarta">
+<div class="min-h-full pb-16 font-jakarta" x-data="{
+    showWaModal: false,
+    waStudentId: '',
+    waStudentName: '',
+    waStudentClass: '',
+    waStudentNisn: '',
+    waRecipientPhone: '',
+    waOriginalMessage: '',
+    waMessage: '',
+    waStatusType: 'sholat_dhuha',
+    waStatusLabel: '',
+    isSending: false,
+    openWaModal(data) {
+        this.waStudentId = data.id;
+        this.waStudentName = data.name;
+        this.waStudentClass = data.className;
+        this.waStudentNisn = data.nisn || '-';
+        this.waRecipientPhone = data.cleanPhone || data.phone || '';
+        this.waOriginalMessage = data.rawText || '';
+        this.waMessage = data.rawText || '';
+        this.waStatusType = data.type || 'sholat_dhuha';
+        this.waStatusLabel = data.statusLabel || 'Belum Absen Sholat Dhuha';
+        this.isSending = false;
+        this.showWaModal = true;
+    },
+    resetTemplate() {
+        this.waMessage = this.waOriginalMessage;
+    },
+    submitSend() {
+        if (!this.waRecipientPhone.trim()) { alert('Silakan masukkan nomor WhatsApp tujuan!'); return; }
+        if (!this.waMessage.trim()) { alert('Isi pesan tidak boleh kosong!'); return; }
+        this.isSending = true;
+        this.$wire.sendWaDirect(this.waStudentId, this.waRecipientPhone, this.waMessage, this.waStatusType)
+            .catch(err => alert('Terjadi kesalahan: ' + (err?.message || err)))
+            .finally(() => { this.isSending = false; });
+    },
+    openWhatsAppWeb() {
+        if (!this.waRecipientPhone.trim()) { alert('Silakan masukkan nomor WhatsApp tujuan!'); return; }
+        if (!this.waMessage.trim()) { alert('Isi pesan tidak boleh kosong!'); return; }
+        let cleanPhone = this.waRecipientPhone.replace(/[^0-9]/g, '');
+        if (cleanPhone.startsWith('0')) cleanPhone = '62' + cleanPhone.substring(1);
+        else if (cleanPhone.startsWith('8')) cleanPhone = '62' + cleanPhone;
+        window.open('https://wa.me/' + cleanPhone + '?text=' + encodeURIComponent(this.waMessage), '_blank');
+    }
+}" @wa-modal-close.window="showWaModal = false">
     <!-- Header Section -->
     <div class="mb-6 lg:mb-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
@@ -54,6 +98,17 @@
                 <svg class="w-4 h-4 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                 <span>Sinkron Pagi</span>
             </button>
+
+            @if($unattendedCount > 0 && !$isHoliday)
+                <button type="button" wire:click="kirimWaBelumSholatMassal"
+                    wire:confirm="Kirim broadcast WA ke orang tua dari semua siswa yang belum presensi Sholat Dhuha hari ini?"
+                    wire:loading.attr="disabled"
+                    @disabled(!$isNotifDhuhaActive)
+                    title="{{ !$isNotifDhuhaActive ? 'Aktifkan dulu Notifikasi Sholat Dhuha di Setting Notifikasi' : 'Broadcast WA ke semua siswa Muslim yang belum absen Sholat Dhuha hari ini' }}"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 shadow-xs disabled:opacity-45 disabled:cursor-not-allowed transition-all cursor-pointer">
+                    <span>Kirim WA Belum Dhuha ({{ $unattendedCount }})</span>
+                </button>
+            @endif
 
             <!-- PDF Per Kelas -->
             <button type="button" wire:click="downloadRekapKelasPdf" wire:loading.attr="disabled"
@@ -298,10 +353,30 @@
                                         @if($st['status'] === 'non_muslim')
                                             <span class="text-xs text-slate-400 italic">Non-Muslim</span>
                                         @else
-                                            <a href="{{ route('portal-presensi.sholat-dhuha.input-manual', ['class_id' => $st['class_id']]) }}"
-                                               class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-lg text-xs font-bold transition-all">
-                                                Input
-                                            </a>
+                                            <div class="flex items-center justify-center gap-1.5">
+                                                @if($st['status'] === 'belum' || $st['status'] === 'tidak_hadir')
+                                                    <button type="button"
+                                                        @click="openWaModal({
+                                                            id: '{{ $st['id'] }}',
+                                                            name: '{{ addslashes($st['name']) }}',
+                                                            className: '{{ addslashes($st['class_name']) }}',
+                                                            nisn: '{{ $st['nisn'] ?? '-' }}',
+                                                            cleanPhone: '{{ $st['clean_phone'] ?? '' }}',
+                                                            phone: '{{ $st['phone'] ?? '' }}',
+                                                            type: 'sholat_dhuha',
+                                                            statusLabel: '{{ $st['status'] === 'tidak_hadir' ? 'Tidak Hadir Dhuha' : 'Belum Absen Dhuha' }}',
+                                                            rawText: {{ json_encode($st['wa_text_raw'] ?? '') }}
+                                                        })"
+                                                        class="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer whitespace-nowrap"
+                                                        title="Kirim Pesan WhatsApp ke Orang Tua">
+                                                        <span>WA Ortu</span>
+                                                    </button>
+                                                @endif
+                                                <a href="{{ route('portal-presensi.sholat-dhuha.input-manual', ['class_id' => $st['class_id']]) }}"
+                                                   class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-lg text-xs font-bold transition-all">
+                                                    Input
+                                                </a>
+                                            </div>
                                         @endif
                                     </td>
                                 </tr>
@@ -328,4 +403,12 @@
             </div>
         @endif
     </div>
+
+    <x-portal.wa-ortu-modal
+        title="Kirim Pesan WhatsApp Sholat Dhuha"
+        subtitle="Kirim via WhatsApp Web/HP atau langsung lewat gateway aplikasi"
+        statusHeading="Status Sholat Dhuha"
+        :canSendGateway="$isNotifDhuhaActive ?? false"
+        :templateNote="'Pesan di atas diambil otomatis dari template presensi Sholat Dhuha ' . (\App\Models\PengaturanSekolah::current()?->school_name ?? 'Sekolah') . '.'"
+    />
 </div>
