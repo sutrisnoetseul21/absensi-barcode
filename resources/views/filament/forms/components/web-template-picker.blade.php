@@ -75,7 +75,7 @@
                             <rect x="113" y="118" width="94" height="18" rx="4" fill="#dbeafe" />
                             <rect x="216" y="118" width="94" height="18" rx="4" fill="#dbeafe" />
                         </svg>
-                    @else
+                    @elseif($key === 'showcase')
                         {{-- Wireframe D: Showcase (Full-Bleed Hero + Bento Grid 12 Kolom + Galeri Besar) --}}
                         <svg viewBox="0 0 320 140" class="w-full h-32">
                             <rect x="0" y="0" width="320" height="52" rx="6" fill="#0f172a" />
@@ -90,6 +90,52 @@
                             <rect x="88" y="111" width="72" height="25" rx="6" fill="#cbd5e1" />
                             <rect x="166" y="111" width="72" height="25" rx="6" fill="#cbd5e1" />
                             <rect x="244" y="111" width="66" height="25" rx="6" fill="#cbd5e1" />
+                        </svg>
+                    @elseif($key === 'academy')
+                        {{-- Wireframe E: Academy (Hero Cerah Full-Bleed + Frosted Bottom Pillar Dock + 4-Col Editorial) --}}
+                        <svg viewBox="0 0 320 140" class="w-full h-32">
+                            <rect x="0" y="0" width="320" height="68" rx="6" fill="#0d9488" opacity="0.85" />
+                            <rect x="18" y="18" width="115" height="8" rx="4" fill="#ffffff" opacity="0.95" />
+                            <rect x="18" y="30" width="78" height="4.5" rx="2.2" fill="#e2e8f0" opacity="0.85" />
+                            {{-- Frosted Glass Bottom Dock --}}
+                            <rect x="10" y="47" width="300" height="16" rx="4" fill="#ffffff" opacity="0.88" />
+                            <rect x="18" y="52" width="44" height="6" rx="2" fill="#0f766e" opacity="0.7" />
+                            <rect x="76" y="52" width="44" height="6" rx="2" fill="#0f766e" opacity="0.7" />
+                            <rect x="136" y="52" width="44" height="6" rx="2" fill="#0f766e" opacity="0.7" />
+                            <rect x="196" y="52" width="44" height="6" rx="2" fill="#0f766e" opacity="0.7" />
+                            <rect x="256" y="52" width="44" height="6" rx="2" fill="#0f766e" opacity="0.7" />
+                            {{-- 4-Col Borderless News --}}
+                            <rect x="10" y="76" width="68" height="32" rx="4" fill="#e2e8f0" />
+                            <rect x="86" y="76" width="68" height="32" rx="4" fill="#e2e8f0" />
+                            <rect x="162" y="76" width="68" height="32" rx="4" fill="#e2e8f0" />
+                            <rect x="238" y="76" width="72" height="32" rx="4" fill="#e2e8f0" />
+                            {{-- Warm Stone Split Feed --}}
+                            <rect x="10" y="114" width="146" height="22" rx="4" fill="#f5f4f0" stroke="#cbd5e1" />
+                            <rect x="164" y="114" width="146" height="22" rx="4" fill="#f5f4f0" stroke="#cbd5e1" />
+                        </svg>
+                    @else
+                        {{-- Wireframe F: Teladan (Hero Cerah + Floating Pill Search + 3-Col Dashboard Trio) --}}
+                        <svg viewBox="0 0 320 140" class="w-full h-32">
+                            <rect x="0" y="0" width="320" height="58" rx="6" fill="#1d4ed8" opacity="0.82" />
+                            {{-- Centered Floating Pill Search --}}
+                            <rect x="52" y="22" width="216" height="16" rx="8" fill="#ffffff" />
+                            <rect x="64" y="28" width="100" height="4" rx="2" fill="#94a3b8" />
+                            <rect x="216" y="25" width="46" height="10" rx="5" fill="#f59e0b" />
+                            {{-- 3-Col Dashboard Trio --}}
+                            <rect x="10" y="66" width="94" height="42" rx="5" fill="#dbeafe" />
+                            <rect x="113" y="66" width="94" height="42" rx="5" fill="#ffffff" stroke="#cbd5e1" />
+                            <rect x="113" y="66" width="94" height="11" rx="3" fill="#1e3a8a" />
+                            <rect x="120" y="83" width="80" height="5" rx="2" fill="#e2e8f0" />
+                            <rect x="120" y="92" width="80" height="5" rx="2" fill="#e2e8f0" />
+                            <rect x="216" y="66" width="94" height="42" rx="5" fill="#ffffff" stroke="#cbd5e1" />
+                            <rect x="224" y="74" width="60" height="6" rx="2" fill="#1e3a8a" />
+                            <rect x="224" y="85" width="76" height="4" rx="2" fill="#cbd5e1" />
+                            <rect x="224" y="93" width="70" height="4" rx="2" fill="#cbd5e1" />
+                            {{-- Brand Band Berita --}}
+                            <rect x="0" y="115" width="320" height="24" rx="4" fill="#1e3a8a" opacity="0.9" />
+                            <rect x="16" y="121" width="88" height="12" rx="3" fill="#ffffff" />
+                            <rect x="116" y="121" width="88" height="12" rx="3" fill="#ffffff" />
+                            <rect x="216" y="121" width="88" height="12" rx="3" fill="#ffffff" />
                         </svg>
                     @endif
 

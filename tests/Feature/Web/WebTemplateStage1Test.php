@@ -59,7 +59,7 @@ class WebTemplateStage1Test extends TestCase
 
     public function test_registry_resolves_valid_keys_and_falls_back_safely(): void
     {
-        $this->assertSame(['classic', 'editorial', 'corporate', 'showcase'], WebTemplateRegistry::keys());
+        $this->assertSame(['classic', 'editorial', 'corporate', 'showcase', 'academy', 'teladan'], WebTemplateRegistry::keys());
         $this->assertTrue(WebTemplateRegistry::exists('editorial'));
         $this->assertFalse(WebTemplateRegistry::exists('tidak_ada'));
         $this->assertSame('classic', WebTemplateRegistry::resolve(null));
@@ -102,6 +102,8 @@ class WebTemplateStage1Test extends TestCase
             ->assertSee('Portal Berita / Editorial')
             ->assertSee('Instansi Resmi')
             ->assertSee('Visual Modern / Bento')
+            ->assertSee('Akademi Elegan')
+            ->assertSee('Portal Teladan')
             ->set('data.web_template', 'editorial')
             ->call('save')
             ->assertHasNoFormErrors();

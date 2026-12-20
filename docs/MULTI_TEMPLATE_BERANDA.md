@@ -11,18 +11,20 @@ Panduan arsitektur, daftar template, cara mengganti/pratinjau tampilan, dan pand
 - **Kolom Database**: `school_settings.web_template` (`string(32)`, default `'classic'`).
 - **Registry Pusat**: `App\Support\WebTemplateRegistry` (`app/Support/WebTemplateRegistry.php`).
 - **Cache yang Di-invalidate**: `public_pengaturan_sekolah`.
-- **Kombinasi Palet Warna**: Seluruh 4 template memakai CSS variable dinamis (`--color-brand-primary`, `--color-brand-secondary`, `--color-brand-accent`, `--color-brand-warning`, `--color-brand-danger`, `--color-brand-info`), sehingga bebas dipadukan dengan preset warna (*Ocean Blue*, *Emerald Green*, *Rose Sunset*, *Amber Gold*, *Monochrome Dark*, atau palet kustom).
+- **Kombinasi Palet Warna**: Seluruh 6 template memakai CSS variable dinamis (`--color-brand-primary`, `--color-brand-secondary`, `--color-brand-accent`, `--color-brand-warning`, `--color-brand-danger`, `--color-brand-info`), sehingga bebas dipadukan dengan preset warna (*Ocean Blue*, *Emerald Green*, *Rose Sunset*, *Amber Gold*, *Monochrome Dark*, atau palet kustom).
 
 ---
 
-## 2. Daftar 4 Template Awal
+## 2. Daftar 6 Template Tersedia
 
 | Key | Nama | View Blade | Karakter |
 | :--- | :--- | :--- | :--- |
 | **`classic`** *(default)* | Klasik Modern (Default) | `resources/views/beranda/templates/classic/index.blade.php` | Layout seimbang standar: hero penuh + running text, sambutan, visi-misi, widget 3 kolom, statistik, fasilitas, slider guru, prestasi, berita & pengumuman 2 kolom, galeri. |
-| **`editorial`** | Portal Berita / Editorial | `resources/views/beranda/templates/editorial/index.blade.php` | Masthead gelap + jam realtime, **hero split 8:4** (headline berita utama + pengumuman), strip statistik, grid berita + sidebar akses cepat/YouTube, sambutan & visi-misi ringkas, prestasi, guru ringkas, galeri. |
-| **`corporate`** | Instansi Resmi & Elegan | `resources/views/beranda/templates/corporate/index.blade.php` | Hero formal berwibawa, **floating stat bar** (`-mt-10`), blok pimpinan & visi-misi sejajar + pilar keunggulan, blok gelap layanan publik & akses cepat, fasilitas, berita formal, prestasi, guru, galeri. |
-| **`showcase`** | Visual Modern / Bento | `resources/views/beranda/templates/showcase/index.blade.php` | Hero *full-bleed* sinematik dengan pill running text, **bento grid 12 kolom** (profil & visi-misi, sambutan, statistik gradient, akses cepat, YouTube), galeri besar 16:10, prestasi visual, berita `rounded-3xl`, fasilitas & guru. |
+| **`editorial`** | Portal Berita / Editorial | `resources/views/beranda/templates/editorial/index.blade.php` | Masthead warna brand + jam realtime, **hero split 8:4** (headline berita utama + pengumuman), strip statistik, grid berita + sidebar akses cepat/YouTube, sambutan & visi-misi ringkas, prestasi, guru ringkas, galeri. |
+| **`corporate`** | Instansi Resmi & Elegan | `resources/views/beranda/templates/corporate/index.blade.php` | Hero formal cerah, **floating stat bar** (`-mt-10`), running text sejajar, blok pimpinan & visi-misi sejajar + pilar keunggulan, blok layanan publik & akses cepat, fasilitas, berita formal, prestasi, guru, galeri. |
+| **`showcase`** | Visual Modern / Bento | `resources/views/beranda/templates/showcase/index.blade.php` | Hero *full-bleed* cerah dengan running text di bawah hero, **bento grid 12 kolom** (profil & visi-misi, sambutan, statistik gradient, akses cepat, YouTube), galeri besar 16:10, prestasi visual, berita `rounded-3xl`, fasilitas & guru. |
+| **`academy`** | Akademi Elegan | `resources/views/beranda/templates/academy/index.blade.php` | Hero *full-bleed* cerah + **dock kaca transparan** pilar/akses cepat di dasar hero, berita editorial 4 kolom bersih (*borderless*), *split feed* prestasi & pengumuman bernuansa *warm stone*, pita sambutan & visi-misi, fasilitas, guru, galeri. |
+| **`teladan`** | Portal Teladan | `resources/views/beranda/templates/teladan/index.blade.php` | Hero kampus cerah dengan **bilah pencarian pil melayang** di tengah, **dashboard 3 kolom** tepat di bawah hero (sorotan prestasi, kartu pengumuman ber-header brand, sambutan kepsek), pita berita dengan lencana tanggal emas, statistik, prestasi, fasilitas, guru, galeri. |
 
 ---
 
@@ -86,7 +88,8 @@ Buat `resources/views/beranda/templates/islamic/index.blade.php` dengan menyerta
 | :--- | :--- |
 | `tests/Feature/Web/WebTemplateStage1Test.php` | Registry & fallback, render default `classic`, simpan/normalisasi di `SistemThemeSettingsPage` + cache invalidation, keamanan `?preview_template=...`. |
 | `tests/Feature/Web/WebTemplateStage2Test.php` | Kesiapan view `editorial` & `corporate`, render data lengkap & kosong, preview admin tanpa fallback notice. |
-| `tests/Feature/Web/WebTemplateStage3Test.php` | Kesiapan seluruh 4 view, render `showcase` data lengkap & kosong, perpindahan berurutan `classic → editorial → corporate → showcase`. |
+| `tests/Feature/Web/WebTemplateStage3Test.php` | Kesiapan seluruh view, render `showcase` data lengkap & kosong, perpindahan berurutan lintas semua template. |
+| `tests/Feature/Web/WebTemplateStage4Test.php` | Kesiapan & render template `academy` dan `teladan` (data lengkap, kosong, search bar, pillar dock, preview admin). |
 
 Jalankan:
 ```bash

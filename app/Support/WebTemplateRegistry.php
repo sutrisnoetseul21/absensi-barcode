@@ -53,6 +53,24 @@ class WebTemplateRegistry
                 'badge'       => 'Tahap 3',
                 'accent_hint' => 'Menarik untuk promosi PPDB & dokumentasi',
             ],
+            'academy' => [
+                'key'         => 'academy',
+                'name'        => 'Akademi Elegan',
+                'tagline'     => 'Hero cerah full-bleed dengan dock kaca pilar & berita editorial',
+                'description' => 'Tampilan cerah dan tenang: foto kampus penuh tanpa overlay gelap, dock akses cepat kaca transparan di bawah hero, grid berita 4 kolom bersih, serta feed prestasi & pengumuman.',
+                'view'        => 'beranda.templates.academy.index',
+                'badge'       => 'Baru',
+                'accent_hint' => 'Cocok untuk sekolah modern, boarding & unggulan',
+            ],
+            'teladan' => [
+                'key'         => 'teladan',
+                'name'        => 'Portal Teladan',
+                'tagline'     => 'Hero cerah dengan bilah pencarian melayang & dashboard 3 kolom',
+                'description' => 'Foto kampus cerah dengan bilah pencarian pil melayang di tengah, baris dashboard 3 kolom (sorotan, kartu pengumuman & sambutan) tepat di bawah hero, dan pita berita berwibawa.',
+                'view'        => 'beranda.templates.teladan.index',
+                'badge'       => 'Baru',
+                'accent_hint' => 'Ideal untuk sekolah favorit & portal informasi cepat',
+            ],
         ];
     }
 
