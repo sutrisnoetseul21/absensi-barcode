@@ -328,6 +328,149 @@
         </div>
         @endif
 
+        <!-- SEKSI 4B: Ringkasan Presensi Ibadah (Sholat Dhuhur & Sholat Dhuha) -->
+        @if($sholatDhuhurStats || $sholatDhuhaStats)
+        <div class="grid grid-cols-1 {{ ($sholatDhuhurStats && $sholatDhuhaStats) ? 'lg:grid-cols-2' : '' }} gap-6 mb-10">
+
+            @if($sholatDhuhurStats)
+            <!-- Kartu Ringkasan Sholat Dhuhur -->
+            <div class="bg-white rounded-3xl shadow-sm border border-teal-100 p-5 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-11 h-11 rounded-2xl bg-teal-50 text-teal-600 border border-teal-100 flex items-center justify-center shrink-0">
+                            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h3 class="text-base sm:text-lg font-extrabold text-slate-800">Presensi Dhuhur</h3>
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-50 text-teal-700 border border-teal-200/70">
+                                    Hari Ini
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-0.5 truncate">
+                                {{ $sholatDhuhurStats['date_label'] }}
+                                @if(!empty($sholatDhuhurStats['window_label']))
+                                    &bull; Scan {{ $sholatDhuhurStats['window_label'] }}
+                                @endif
+                            </p>
+                        </div>
+                    </div>
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-teal-600 text-white shadow-xs shrink-0">
+                        {{ $sholatDhuhurStats['persentase'] }}% Hadir
+                    </span>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-4">
+                    <div class="h-full bg-gradient-to-r from-teal-500 to-emerald-500 rounded-full transition-all duration-500"
+                         style="width: {{ min(100, $sholatDhuhurStats['persentase']) }}%"></div>
+                </div>
+
+                <!-- 3 Kotak Ringkas -->
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="rounded-2xl bg-emerald-50/80 border border-emerald-200/70 p-3.5">
+                        <div class="text-[11px] font-bold text-emerald-700 uppercase tracking-wide">Hadir</div>
+                        <div class="text-xl sm:text-2xl font-black text-emerald-900 mt-0.5 tabular-nums">
+                            {{ $sholatDhuhurStats['hadir'] }}
+                            <span class="text-xs font-semibold text-emerald-600">/ {{ $sholatDhuhurStats['total_wajib'] }}</span>
+                        </div>
+                        <div class="text-[11px] text-emerald-700/80 mt-0.5">Berjamaah</div>
+                    </div>
+                    <div class="rounded-2xl bg-sky-50/80 border border-sky-200/70 p-3.5">
+                        <div class="text-[11px] font-bold text-sky-700 uppercase tracking-wide">Halangan / Ijin</div>
+                        <div class="text-xl sm:text-2xl font-black text-sky-900 mt-0.5 tabular-nums">
+                            {{ $sholatDhuhurStats['ijin'] }}
+                        </div>
+                        <div class="text-[11px] text-sky-700/80 mt-0.5">Termasuk haid/udzur</div>
+                    </div>
+                    <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5">
+                        <div class="text-[11px] font-bold text-slate-600 uppercase tracking-wide">Belum Absen</div>
+                        <div class="text-xl sm:text-2xl font-black text-slate-800 mt-0.5 tabular-nums">
+                            {{ $sholatDhuhurStats['belum_absen'] }}
+                        </div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">
+                            @if($sholatDhuhurStats['tidak_hadir'] > 0)
+                                Tidak hadir: {{ $sholatDhuhurStats['tidak_hadir'] }}
+                            @else
+                                Wajib sholat
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            </div>
+            @endif
+
+            @if($sholatDhuhaStats)
+            <!-- Kartu Ringkasan Sholat Dhuha (Bertahan 1 Siklus Jadwal) -->
+            <div class="bg-white rounded-3xl shadow-sm border border-amber-200/80 p-5 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 border border-amber-200/70 flex items-center justify-center shrink-0">
+                            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h3 class="text-base sm:text-lg font-extrabold text-slate-800">Presensi Dhuha</h3>
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $sholatDhuhaStats['is_today'] ? 'bg-amber-500 text-white' : 'bg-amber-50 text-amber-800 border border-amber-200' }}">
+                                    {{ $sholatDhuhaStats['is_today'] ? 'Hari Ini' : 'Rekap Terakhir' }}
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-0.5 truncate">
+                                {{ $sholatDhuhaStats['date_label'] }}
+                                @if(!empty($sholatDhuhaStats['schedule_label']))
+                                    &bull; Jadwal: {{ $sholatDhuhaStats['schedule_label'] }}
+                                @endif
+                            </p>
+                        </div>
+                    </div>
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-amber-500 text-white shadow-xs shrink-0">
+                        {{ $sholatDhuhaStats['persentase'] }}% Hadir
+                    </span>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-4">
+                    <div class="h-full bg-gradient-to-r from-amber-400 to-orange-500 rounded-full transition-all duration-500"
+                         style="width: {{ min(100, $sholatDhuhaStats['persentase']) }}%"></div>
+                </div>
+
+                <!-- 3 Kotak Ringkas -->
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="rounded-2xl bg-emerald-50/80 border border-emerald-200/70 p-3.5">
+                        <div class="text-[11px] font-bold text-emerald-700 uppercase tracking-wide">Hadir</div>
+                        <div class="text-xl sm:text-2xl font-black text-emerald-900 mt-0.5 tabular-nums">
+                            {{ $sholatDhuhaStats['hadir'] }}
+                            <span class="text-xs font-semibold text-emerald-600">/ {{ $sholatDhuhaStats['total_wajib'] }}</span>
+                        </div>
+                        <div class="text-[11px] text-emerald-700/80 mt-0.5">Pembiasaan pagi</div>
+                    </div>
+                    <div class="rounded-2xl bg-sky-50/80 border border-sky-200/70 p-3.5">
+                        <div class="text-[11px] font-bold text-sky-700 uppercase tracking-wide">Halangan / Ijin</div>
+                        <div class="text-xl sm:text-2xl font-black text-sky-900 mt-0.5 tabular-nums">
+                            {{ $sholatDhuhaStats['ijin'] }}
+                        </div>
+                        <div class="text-[11px] text-sky-700/80 mt-0.5">Termasuk haid/udzur</div>
+                    </div>
+                    <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5">
+                        <div class="text-[11px] font-bold text-slate-600 uppercase tracking-wide">Belum Absen</div>
+                        <div class="text-xl sm:text-2xl font-black text-slate-800 mt-0.5 tabular-nums">
+                            {{ $sholatDhuhaStats['belum_absen'] }}
+                        </div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">
+                            @if($sholatDhuhaStats['tidak_hadir'] > 0)
+                                Tidak hadir: {{ $sholatDhuhaStats['tidak_hadir'] }}
+                            @else
+                                Wajib sholat
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            </div>
+            @endif
+
+        </div>
+        @endif
+
         <!-- SEKSI 5: Widget Libur, Charts & Wall of Fame -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10" wire:ignore>
 

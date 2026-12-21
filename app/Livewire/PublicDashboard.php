@@ -9,6 +9,10 @@ use App\Models\Presensi;
 use App\Models\EnrollmentSiswa;
 use App\Models\PengaturanSekolah;
 use App\Models\HariLibur;
+use App\Models\PresensiSholatDhuhur;
+use App\Models\PresensiSholatDhuha;
+use App\Services\PresensiSholatDhuhurService;
+use App\Services\PresensiSholatDhuhaService;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Layout;
 use Carbon\Carbon;
@@ -131,6 +135,11 @@ class PublicDashboard extends Component
             'belum_absen' => max(0, $totalStudentsCount - $statusCounts->sum()),
         ];
 
+        [$sholatDhuhurStats, $sholatDhuhaStats] = $this->buildPrayerStats(
+            $pengaturanSekolah,
+            $today
+        );
+
         return view('livewire.public-dashboard', array_merge($data, [
             'academicYears' => $academicYears,
             'months' => $months,
@@ -140,6 +149,112 @@ class PublicDashboard extends Component
             'isTodayHoliday' => $isTodayHoliday,
             'todayHolidayName' => $todayHolidayName,
             'realStats' => $realStats,
+            'sholatDhuhurStats' => $sholatDhuhurStats,
+            'sholatDhuhaStats' => $sholatDhuhaStats,
         ]));
+    }
+
+    /**
+     * Hitung ringkasan Presensi Sholat Dhuhur (hanya saat hari jadwal aktif)
+     * dan Sholat Dhuha (menampilkan pelaksanaan terakhir sampai siklus jadwal berikutnya).
+     *
+     * @return array{0: ?array, 1: ?array}
+     */
+    protected function buildPrayerStats(?PengaturanSekolah $settings, Carbon $today): array
+    {
+        if (! $settings || ! $this->selectedAcademicYearId) {
+            return [null, null];
+        }
+
+        $enableDhuhur = (bool) ($settings->enable_sholat_dhuhur ?? true);
+        $enableDhuha  = (bool) ($settings->enable_sholat_dhuha ?? false)
+            && ! empty($settings->getSholatDhuhaDaysNormalized());
+
+        $dhuhurService = $enableDhuhur ? app(PresensiSholatDhuhurService::class) : null;
+        $dhuhaService  = $enableDhuha ? app(PresensiSholatDhuhaService::class) : null;
+
+        $showDhuhur = $enableDhuhur && $dhuhurService->isHariSholatDhuhur($today);
+
+        $latestDhuhaDate = null;
+        if ($enableDhuha) {
+            for ($offset = 0; $offset <= 14; $offset++) {
+                $candidate = $today->copy()->subDays($offset);
+                if ($dhuhaService->isHariSholatDhuha($candidate)) {
+                    $latestDhuhaDate = $candidate;
+                    break;
+                }
+            }
+        }
+
+        if (! $showDhuhur && ! $latestDhuhaDate) {
+            return [null, null];
+        }
+
+        // Hitung total siswa Muslim aktif pada tahun ajaran terpilih
+        $totalMuslim = EnrollmentSiswa::where('academic_year_id', $this->selectedAcademicYearId)
+            ->where('status', 'aktif')
+            ->whereHas('student', function ($q) {
+                $q->where('status', 'aktif')
+                    ->where(function ($r) {
+                        $r->whereNull('religion')
+                            ->orWhere('religion', '')
+                            ->orWhereRaw("LOWER(TRIM(religion)) = 'islam'");
+                    });
+            })
+            ->count();
+
+        $dhuhurStats = null;
+        if ($showDhuhur) {
+            $counts = PresensiSholatDhuhur::where('academic_year_id', $this->selectedAcademicYearId)
+                ->whereDate('date', $today->toDateString())
+                ->selectRaw('status, COUNT(*) as total')
+                ->groupBy('status')
+                ->pluck('total', 'status');
+
+            $hadir      = (int) $counts->get('hadir', 0);
+            $ijin       = (int) $counts->get('ijin', 0);
+            $tidakHadir = (int) $counts->get('tidak_hadir', 0);
+            $belumAbsen = max(0, $totalMuslim - ($hadir + $ijin + $tidakHadir));
+
+            $dhuhurStats = [
+                'total_wajib'  => $totalMuslim,
+                'hadir'        => $hadir,
+                'ijin'         => $ijin,
+                'tidak_hadir'  => $tidakHadir,
+                'belum_absen'  => $belumAbsen,
+                'persentase'   => $totalMuslim > 0 ? round(($hadir / $totalMuslim) * 100, 1) : 0,
+                'date_label'   => $today->copy()->locale('id')->translatedFormat('l, d F Y'),
+                'window_label' => $settings->getSholatScanWindowLabel('dhuhur'),
+            ];
+        }
+
+        $dhuhaStats = null;
+        if ($latestDhuhaDate) {
+            $counts = PresensiSholatDhuha::where('academic_year_id', $this->selectedAcademicYearId)
+                ->whereDate('date', $latestDhuhaDate->toDateString())
+                ->selectRaw('status, COUNT(*) as total')
+                ->groupBy('status')
+                ->pluck('total', 'status');
+
+            $hadir      = (int) $counts->get('hadir', 0);
+            $ijin       = (int) $counts->get('ijin', 0);
+            $tidakHadir = (int) $counts->get('tidak_hadir', 0);
+            $belumAbsen = max(0, $totalMuslim - ($hadir + $ijin + $tidakHadir));
+
+            $dhuhaStats = [
+                'total_wajib'    => $totalMuslim,
+                'hadir'          => $hadir,
+                'ijin'           => $ijin,
+                'tidak_hadir'    => $tidakHadir,
+                'belum_absen'    => $belumAbsen,
+                'persentase'     => $totalMuslim > 0 ? round(($hadir / $totalMuslim) * 100, 1) : 0,
+                'date_label'     => $latestDhuhaDate->copy()->locale('id')->translatedFormat('l, d F Y'),
+                'is_today'       => $latestDhuhaDate->isSameDay($today),
+                'schedule_label' => implode(', ', $settings->getSholatDhuhaDayLabels()),
+                'window_label'   => $settings->getSholatScanWindowLabel('dhuha'),
+            ];
+        }
+
+        return [$dhuhurStats, $dhuhaStats];
     }
 }
