@@ -43,6 +43,8 @@ class SiswaTable
             \App\Filament\Akademik\Resources\Siswa\Actions\CetakBiodataRaportAction::makeForClass(),
 
             \Filament\Actions\ActionGroup::make([
+                \App\Filament\Akademik\Resources\Siswa\Actions\ImportDapodikAction::make()
+                    ->visible($canEdit),
                 \App\Filament\Akademik\Resources\Siswa\Actions\ImportFotoMassalAction::make()
                     ->visible($canEdit),
                 \App\Filament\Akademik\Resources\Siswa\Actions\UpdateDataSiswaAction::make()

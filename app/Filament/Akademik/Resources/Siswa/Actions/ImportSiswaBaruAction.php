@@ -280,43 +280,60 @@ class ImportSiswaBaruAction extends Action
                             ->body('Format berkas salah atau menggunakan template versi lama. Download ulang template Import Siswa + Kelas.')
                             ->danger()
                             ->send();
+                        $this->cleanupTempFile($file);
                         return;
                     }
                 } catch (\Exception) {
                     Notification::make()->title('Import Gagal')->body('Gagal membaca file.')->danger()->send();
+                    $this->cleanupTempFile($file);
                     return;
                 }
 
-                // Jalankan import
-                $importer = new SiswaBaruImport();
-                Excel::import($importer, $filePath);
-                $results  = $importer->getResults();
-                $summary  = $importer->getSummary();
+                try {
+                    // Jalankan import
+                    $importer = new SiswaBaruImport();
+                    Excel::import($importer, $filePath);
+                    $results  = $importer->getResults();
+                    $summary  = $importer->getSummary();
 
-                // Simpan laporan di cache (30 menit) untuk tombol download
-                $reportKey = 'import_laporan_' . auth()->id();
-                cache()->put($reportKey, $results, now()->addMinutes(30));
+                    // Simpan laporan di cache (30 menit) untuk tombol download
+                    $reportKey = 'import_laporan_' . auth()->id();
+                    cache()->put($reportKey, $results, now()->addMinutes(30));
 
-                $totalBerhasil = $summary['berhasil'] + $summary['tanpaKelas'];
-                $body = "✅ {$summary['berhasil']} siswa berhasil (+ kelas) | "
-                    . "✅ {$summary['tanpaKelas']} berhasil (tanpa kelas) | "
-                    . "⚠️ {$summary['warning']} peringatan | "
-                    . "❌ {$summary['skip']} di-skip.";
+                    $totalBerhasil = $summary['berhasil'] + $summary['tanpaKelas'];
+                    $body = "✅ {$summary['berhasil']} siswa berhasil (+ kelas) | "
+                        . "✅ {$summary['tanpaKelas']} berhasil (tanpa kelas) | "
+                        . "⚠️ {$summary['warning']} peringatan | "
+                        . "❌ {$summary['skip']} di-skip.";
 
-                Notification::make()
-                    ->title("Import Selesai — {$totalBerhasil} siswa berhasil ditambahkan")
-                    ->body($body)
-                    ->success()
-                    ->actions([
-                        \Filament\Actions\Action::make('download_laporan')
-                            ->label('Download Laporan Excel')
-                            ->icon('heroicon-o-arrow-down-tray')
-                            ->url(route('admin.import.download-laporan'))
-                            ->openUrlInNewTab(),
-                    ])
-                    ->persistent()
-                    ->send();
+                    Notification::make()
+                        ->title("Import Selesai — {$totalBerhasil} siswa berhasil ditambahkan")
+                        ->body($body)
+                        ->success()
+                        ->actions([
+                            \Filament\Actions\Action::make('download_laporan')
+                                ->label('Download Laporan Excel')
+                                ->icon('heroicon-o-arrow-down-tray')
+                                ->url(route('admin.import.download-laporan'))
+                                ->openUrlInNewTab(),
+                        ])
+                        ->persistent()
+                        ->send();
+                } finally {
+                    $this->cleanupTempFile($file);
+                }
             });
+    }
+
+    private function cleanupTempFile(mixed $file): void
+    {
+        if (is_string($file) && $file !== '') {
+            try {
+                \Illuminate\Support\Facades\Storage::disk('local')->delete($file);
+            } catch (\Throwable) {
+                // Abaikan error hapus file sementara
+            }
+        }
     }
 
     // ── Helper: resolve path file upload ──────────────────────────────────────

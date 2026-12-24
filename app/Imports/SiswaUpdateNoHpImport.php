@@ -34,7 +34,10 @@ class SiswaUpdateNoHpImport implements ToCollection
             if (!$siswa) {
                 $this->results[] = [
                     'nisn'         => $nisn,
+                    'nis'          => $nis,
                     'name'         => $name,
+                    'no_hp'        => $no_hp,
+                    'kelas'        => $kelas,
                     'status'       => 'skip',
                     'status_label' => '❌ Tidak Ditemukan',
                     'keterangan'   => 'Data siswa dengan ID tersebut tidak ditemukan di database.',
@@ -85,7 +88,10 @@ class SiswaUpdateNoHpImport implements ToCollection
                 $siswa->save();
                 $this->results[] = [
                     'nisn'         => $siswa->nisn,
+                    'nis'          => $siswa->nis,
                     'name'         => $siswa->name,
+                    'no_hp'        => $siswa->no_hp,
+                    'kelas'        => $kelas,
                     'status'       => 'berhasil',
                     'status_label' => '✅ Diperbarui',
                     'keterangan'   => 'Berhasil memperbarui: ' . implode(', ', $changes),
@@ -93,7 +99,10 @@ class SiswaUpdateNoHpImport implements ToCollection
             } else {
                 $this->results[] = [
                     'nisn'         => $siswa->nisn,
+                    'nis'          => $siswa->nis,
                     'name'         => $siswa->name,
+                    'no_hp'        => $siswa->no_hp,
+                    'kelas'        => $kelas,
                     'status'       => 'skip',
                     'status_label' => 'ℹ️ Tidak Ada Perubahan',
                     'keterangan'   => 'Nomor HP sama dengan yang sudah tersimpan.',

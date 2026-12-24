@@ -275,12 +275,44 @@ class SiswaBaruImport implements ToCollection
         return compact('berhasil', 'tanpaKelas', 'warning', 'skip');
     }
 
-    private function parseBirthDate(string $value): ?string
+    private function parseBirthDate(mixed $value): ?string
     {
-        if ($value === '') return null;
+        if ($value === null) {
+            return null;
+        }
+
+        if (is_numeric($value)) {
+            $num = (float) $value;
+            if ($num >= 1 && $num <= 100000) {
+                try {
+                    return \Carbon\Carbon::instance(
+                        \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($num)
+                    )->format('Y-m-d');
+                } catch (\Throwable) {
+                    return null;
+                }
+            }
+        }
+
+        $str = trim((string) $value);
+        if ($str === '') {
+            return null;
+        }
+
+        foreach (['Y-m-d', 'd-m-Y', 'd/m/Y'] as $fmt) {
+            try {
+                $parsed = \Carbon\Carbon::createFromFormat($fmt, $str);
+                if ($parsed && $parsed->format($fmt) === $str) {
+                    return $parsed->format('Y-m-d');
+                }
+            } catch (\Throwable) {
+                // lanjut format berikutnya
+            }
+        }
+
         try {
-            return \Carbon\Carbon::parse($value)->format('Y-m-d');
-        } catch (\Exception) {
+            return \Carbon\Carbon::parse($str)->format('Y-m-d');
+        } catch (\Throwable) {
             return null;
         }
     }

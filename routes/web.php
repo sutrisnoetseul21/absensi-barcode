@@ -387,10 +387,23 @@ Route::middleware('auth')->group(function () {
         );
     })->name('admin.siswa.download-data');
 
-    Route::get('/admin/siswa/download-nohp', function () {
+    Route::get('/admin/siswa/download-nohp', function (\Illuminate\Http\Request $request) {
+        $classId = $request->query('class_id');
+        if ($classId && $classId !== 'all') {
+            $activeYearId = \App\Models\PengaturanSekolah::current()?->academic_year_id_active;
+            $kelas = \App\Models\Kelas::find($classId);
+            if ($kelas && $activeYearId) {
+                $slug = \Illuminate\Support\Str::slug($kelas->name, '_');
+                return \Maatwebsite\Excel\Facades\Excel::download(
+                    new \App\Exports\SiswaUpdateNoHpByClassExport($kelas->id, $activeYearId),
+                    "update_kontak_siswa_kelas_{$slug}.xlsx"
+                );
+            }
+        }
+
         return \Maatwebsite\Excel\Facades\Excel::download(
             new \App\Exports\SiswaUpdateNoHpExport,
-            'update_kontak_siswa.xlsx'
+            'update_kontak_siswa_semua_kelas.xlsx'
         );
     })->name('admin.siswa.download-nohp');
 

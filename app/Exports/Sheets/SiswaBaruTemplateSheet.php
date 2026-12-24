@@ -7,6 +7,11 @@ use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithTitle;
 use Maatwebsite\Excel\Events\AfterSheet;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 
 /**
  * Template Excel untuk Import Siswa Baru (PPDB).
@@ -18,14 +23,13 @@ use Maatwebsite\Excel\Events\AfterSheet;
  *
  * Kolom Kelas Masuk (kolom N / admission_class untuk biodata rapor) disembunyikan (hidden):
  * bila kosong saat import, otomatis diisi sesuai jenjang sekolah (SD: 1, SMP: 7, SMA/SMK: 10).
- *
- * Aturan validasi:
- * - NISN atau NIS yang sudah ada di database → SKIP + laporan warning
- * - NISN kembar dalam satu file → kedua baris di-SKIP + laporan warning
- * - Nama kelas tidak valid → siswa disimpan, enrollment dilewati + laporan warning
  */
 class SiswaBaruTemplateSheet implements WithHeadings, WithTitle, WithEvents
 {
+    public function __construct(protected int $classCount = 0)
+    {
+    }
+
     protected function exampleKelas(): string
     {
         $level = strtoupper((string) (PengaturanSekolah::current()?->school_level ?? 'SMP'));
@@ -107,7 +111,7 @@ class SiswaBaruTemplateSheet implements WithHeadings, WithTitle, WithEvents
                 $sheet->getStyle('A1:W1')->applyFromArray([
                     'font' => ['bold' => true, 'color' => ['argb' => 'FFFFFFFF']],
                     'fill' => [
-                        'fillType'   => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+                        'fillType'   => Fill::FILL_SOLID,
                         'startColor' => ['argb' => 'FF1E3A5F'],
                     ],
                 ]);
@@ -115,32 +119,85 @@ class SiswaBaruTemplateSheet implements WithHeadings, WithTitle, WithEvents
                 // Kolom Kelas (D) beri warna latar berbeda agar menonjol sebagai opsional
                 $sheet->getStyle('D1')->applyFromArray([
                     'fill' => [
-                        'fillType'   => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+                        'fillType'   => Fill::FILL_SOLID,
                         'startColor' => ['argb' => 'FF2563EB'],
                     ],
                 ]);
 
-                // Baris contoh (baris 2) sebagai placeholder
+                // Format Teks Aman (cegah angka 0 di depan hilang di Excel) untuk baris 2..500
+                $textColumns = ['A', 'B', 'H', 'W'];
+                foreach ($textColumns as $colLetter) {
+                    $sheet->getStyle("{$colLetter}2:{$colLetter}500")
+                        ->getNumberFormat()
+                        ->setFormatCode(NumberFormat::FORMAT_TEXT);
+                }
+
+                // Baris contoh (baris 2) sebagai placeholder — kolom teks ditulis eksplisit sebagai STRING
                 $exampleData = [
-                    '1234567890', '2024001', 'Budi Santoso', $this->exampleKelas(),
+                    '0012345678', '2024001', 'Budi Santoso', $this->exampleKelas(),
                     'Jakarta', '2012-05-15', 'Jl. Merdeka No. 1',
-                    '081234567890', '', 'L', 'Islam', 'SMP 1', '2024-07-15', '',
+                    '081234567890', '', 'L', 'Islam', 'SDN 1 Contoh', '2024-07-15', '',
                     'Anak Kandung', '1',
                     'Andi', 'PNS', 'Siti', 'Ibu Rumah Tangga', '', '', '081987654321',
                 ];
                 foreach ($exampleData as $col => $val) {
-                    $cell = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($col + 1) . '2';
-                    $sheet->setCellValue($cell, $val);
+                    $colLetter = Coordinate::stringFromColumnIndex($col + 1);
+                    $cell = $colLetter . '2';
+                    if (in_array($colLetter, $textColumns, true) && $val !== '') {
+                        $sheet->setCellValueExplicit($cell, (string) $val, DataType::TYPE_STRING);
+                    } else {
+                        $sheet->setCellValue($cell, $val);
+                    }
                 }
                 $sheet->getStyle('A2:W2')->applyFromArray([
                     'font' => ['italic' => true, 'color' => ['argb' => 'FF9CA3AF']],
                     'fill' => [
-                        'fillType'   => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+                        'fillType'   => Fill::FILL_SOLID,
                         'startColor' => ['argb' => 'FFF9FAFB'],
                     ],
                 ]);
 
+                // Dropdown Validasi: Kelas Saat Ini (D) -> mengacu ke sheet "Daftar Kelas"
+                if ($this->classCount > 0) {
+                    $lastRow = $this->classCount + 1;
+                    $kelasValidation = new DataValidation();
+                    $kelasValidation->setType(DataValidation::TYPE_LIST);
+                    $kelasValidation->setErrorStyle(DataValidation::STYLE_INFORMATION);
+                    $kelasValidation->setAllowBlank(true);
+                    $kelasValidation->setShowInputMessage(true);
+                    $kelasValidation->setShowErrorMessage(true);
+                    $kelasValidation->setShowDropDown(true);
+                    $kelasValidation->setErrorTitle('Kelas tidak ada di daftar');
+                    $kelasValidation->setError('Periksa ejaan nama kelas pada sheet "Daftar Kelas".');
+                    $kelasValidation->setPromptTitle('Pilih Kelas');
+                    $kelasValidation->setPrompt('Pilih kelas resmi dari dropdown (lihat sheet "Daftar Kelas"). Boleh dikosongkan.');
+                    $kelasValidation->setFormula1("'Daftar Kelas'!\$A\$2:\$A\${$lastRow}");
+                    $sheet->setDataValidation('D2:D500', $kelasValidation);
+                }
 
+                // Dropdown Validasi: Jenis Kelamin (J)
+                $genderValidation = new DataValidation();
+                $genderValidation->setType(DataValidation::TYPE_LIST);
+                $genderValidation->setErrorStyle(DataValidation::STYLE_WARNING);
+                $genderValidation->setAllowBlank(true);
+                $genderValidation->setShowInputMessage(true);
+                $genderValidation->setShowErrorMessage(true);
+                $genderValidation->setShowDropDown(true);
+                $genderValidation->setErrorTitle('Pilihan tidak valid');
+                $genderValidation->setError('Gunakan L (Laki-laki) atau P (Perempuan).');
+                $genderValidation->setFormula1('"L,P"');
+                $sheet->setDataValidation('J2:J500', $genderValidation);
+
+                // Dropdown Validasi: Agama (K)
+                $religionValidation = new DataValidation();
+                $religionValidation->setType(DataValidation::TYPE_LIST);
+                $religionValidation->setErrorStyle(DataValidation::STYLE_INFORMATION);
+                $religionValidation->setAllowBlank(true);
+                $religionValidation->setShowInputMessage(true);
+                $religionValidation->setShowErrorMessage(true);
+                $religionValidation->setShowDropDown(true);
+                $religionValidation->setFormula1('"Islam,Kristen,Katolik,Hindu,Buddha,Konghucu"');
+                $sheet->setDataValidation('K2:K500', $religionValidation);
             },
         ];
     }
