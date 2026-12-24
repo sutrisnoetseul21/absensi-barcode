@@ -51,7 +51,8 @@ Contoh pemetaan multi-website di sisi Muse:
 | `GET/POST/PUT/PATCH/DELETE` | `/api/web/halaman-layanan` (+ `/{id}`) | CRUD halaman layanan publik (`/layanan-publik/{slug}`, `biaya`, `waktu_layanan`, `file_pdf`) |
 | `GET/POST/PUT/PATCH/DELETE` | `/api/web/faq` (+ `/{id}`) | CRUD daftar pertanyaan umum (`/faq`, filter `?kategori=`) |
 | `GET/POST/PUT/PATCH/DELETE` | `/api/web/microsite` (+ `/{id}`) | CRUD tautan microsite sekolah (`/akademik/microsite`) |
-| `GET` / `PATCH` | `/api/web/direktori-guru` (+ `/{id}`) | Lihat daftar guru (`id`, `nama`, `microsite_url`) & isi/ubah/kosongkan `microsite_url` guru |
+| `GET` / `PATCH` | `/api/web/direktori-guru` (+ `/{id}`) | Lihat daftar guru (`id`, `nama`, `microsite_url`, `foto_url`) & ubah `microsite_url` dan/atau upload `foto` guru |
+| `GET` / `PATCH` | `/api/web/direktori-siswa` (+ `/{id}`) | Lihat daftar siswa aktif (`id`, `nama`, `kelas`, `foto_url` — tanpa data sensitif) & upload `foto` siswa |
 
 ---
 
@@ -538,13 +539,16 @@ curl -X POST "https://domain-sekolah.sch.id/api/web/halaman-layanan" \
 
 **Field:** `judul` (**wajib**), `url` (**wajib**, URL valid maks 500), `deskripsi` (*opsional*, maks 1000), `kategori` (*opsional*, default `"Utama"`), `icon` (*opsional*, default `"fas fa-globe"`), `button_text` (*opsional*, default `"Kunjungi Microsite"`), `urutan` (integer >= 0), `is_active` (boolean, default `true`).
 
-### E. Direktori Microsite Guru (`/api/web/direktori-guru`)
-- `GET /api/web/direktori-guru` *(mengembalikan daftar seluruh guru berisi `id`, `nama`, `microsite_url`; opsional `?search=` & `?has_microsite=1|0`)*
-- `PATCH /api/web/direktori-guru/{id}` *(mengubah hanya `microsite_url` guru tanpa menyentuh data guru lain; kirim `null` untuk mengosongkan)*
+### E. Direktori Microsite & Foto Guru (`/api/web/direktori-guru`)
+- `GET /api/web/direktori-guru` *(mengembalikan daftar seluruh guru berisi `id`, `nama`, `microsite_url`, `foto_url`; opsional `?search=` & `?has_microsite=1|0`)*
+- `PATCH /api/web/direktori-guru/{id}` *(atau `POST` multipart dengan/tanpa `_method=PATCH` untuk upload file)*:
+  - `microsite_url` *(opsional, URL valid atau `null` untuk mengosongkan)*
+  - `foto` *(opsional, `jpg/jpeg/png/webp`, maks 10 MB — disimpan ke `storage/guru-photos/` format JPEG terkompres `< 1 MB`)*
+  - Minimal salah satu field `microsite_url` atau `foto` harus dikirim. Data guru lain tidak berubah.
 
 **Contoh `curl`:**
 ```bash
-# Ambil daftar semua guru (id, nama, microsite_url)
+# Ambil daftar semua guru (id, nama, microsite_url, foto_url)
 curl -X GET "https://domain-sekolah.sch.id/api/web/direktori-guru" \
   -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
   -H "Accept: application/json"
@@ -556,12 +560,39 @@ curl -X PATCH "https://domain-sekolah.sch.id/api/web/direktori-guru/{id}" \
   -H "Accept: application/json" \
   -d '{"microsite_url": "https://sites.google.com/view/profil-guru"}'
 
+# Upload atau ganti foto guru saja (multipart)
+curl -X POST "https://domain-sekolah.sch.id/api/web/direktori-guru/{id}" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  -H "Accept: application/json" \
+  -F "_method=PATCH" \
+  -F "foto=@/path/to/foto-guru.jpg"
+
 # Kosongkan link microsite guru
 curl -X PATCH "https://domain-sekolah.sch.id/api/web/direktori-guru/{id}" \
   -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
   -H "Content-Type: application/json" \
   -H "Accept: application/json" \
   -d '{"microsite_url": null}'
+```
+
+### F. Direktori Foto Siswa (`/api/web/direktori-siswa`)
+- `GET /api/web/direktori-siswa` *(mengembalikan daftar siswa aktif berisi `id`, `nama`, `kelas`, `foto_url` — tanpa data sensitif; opsional `?search=` & `?kelas=`)*
+- `PATCH /api/web/direktori-siswa/{id}` *(atau `POST` multipart dengan/tanpa `_method=PATCH`)*:
+  - `foto` *(wajib, `jpg/jpeg/png/webp`, maks 10 MB — disimpan ke `storage/siswa-photos/` format JPEG terkompres `< 1 MB`)*
+
+**Contoh `curl`:**
+```bash
+# Ambil daftar siswa aktif (opsional ?search=nama)
+curl -X GET "https://domain-sekolah.sch.id/api/web/direktori-siswa?search=budi" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  -H "Accept: application/json"
+
+# Upload atau ganti foto siswa (multipart)
+curl -X POST "https://domain-sekolah.sch.id/api/web/direktori-siswa/{id}" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  -H "Accept: application/json" \
+  -F "_method=PATCH" \
+  -F "foto=@/path/to/foto-siswa.jpg"
 ```
 
 ---

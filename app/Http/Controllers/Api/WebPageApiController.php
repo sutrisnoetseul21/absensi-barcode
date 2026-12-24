@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Guru;
+use App\Models\PengaturanSekolah;
+use App\Models\Siswa;
+use App\Models\TahunAjaran;
 use App\Models\WebFaq;
 use App\Models\WebHalamanAkademik;
 use App\Models\WebHalamanLayanan;
@@ -14,6 +17,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Intervention\Image\Drivers\Gd\Driver;
+use Intervention\Image\ImageManager;
 use Throwable;
 
 class WebPageApiController extends Controller
@@ -745,11 +750,12 @@ class WebPageApiController extends Controller
                 }
             })
             ->orderBy('name')
-            ->get(['id', 'name', 'microsite_url'])
+            ->get(['id', 'name', 'microsite_url', 'photo_path'])
             ->map(fn (Guru $guru): array => [
                 'id'            => $guru->id,
                 'nama'          => $guru->name,
                 'microsite_url' => $guru->microsite_url ?: null,
+                'foto_url'      => $guru->photo_path ? asset('storage/' . $guru->photo_path) : null,
             ])
             ->values();
 
@@ -763,36 +769,261 @@ class WebPageApiController extends Controller
             return $this->notFoundResponse('Data guru tidak ditemukan.');
         }
 
-        if (!$request->exists('microsite_url')) {
+        $hasMicrosite = $request->exists('microsite_url');
+        $hasFoto = $request->hasFile('foto');
+
+        if (!$hasMicrosite && !$hasFoto) {
             return response()->json([
                 'status'  => 'error',
-                'message' => 'Field microsite_url wajib disertakan (isi URL valid atau null untuk mengosongkan).',
-                'errors'  => ['microsite_url' => ['Field microsite_url wajib disertakan.']],
+                'message' => 'Minimal salah satu field microsite_url atau foto wajib disertakan.',
+                'errors'  => [
+                    'microsite_url' => ['Isi microsite_url atau upload file foto.'],
+                    'foto'          => ['Isi microsite_url atau upload file foto.'],
+                ],
             ], 422);
         }
 
         $validated = $this->validateOrFail($request->all(), [
-            'microsite_url' => ['nullable', 'url', 'max:500'],
+            'microsite_url' => ['sometimes', 'nullable', 'url', 'max:500'],
+            'foto'          => ['sometimes', 'nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+        ], [
+            'foto.image' => 'File foto harus berupa gambar yang valid.',
+            'foto.mimes' => 'Format foto harus jpg, jpeg, png, atau webp.',
+            'foto.max'   => 'Ukuran maksimal foto adalah 10 MB.',
         ]);
         if ($validated instanceof JsonResponse) {
             return $validated;
         }
 
-        $guru->update([
-            'microsite_url' => $this->nullableTrimmed($validated['microsite_url'] ?? null),
-        ]);
-        $guru->refresh();
+        $data = [];
+        if ($hasMicrosite) {
+            $data['microsite_url'] = $this->nullableTrimmed($validated['microsite_url'] ?? null);
+        }
 
-        return response()->json([
-            'status'  => 'success',
-            'message' => 'Tautan microsite guru berhasil diperbarui.',
-            'id'      => $guru->id,
-            'data'    => [
-                'id'            => $guru->id,
-                'nama'          => $guru->name,
-                'microsite_url' => $guru->microsite_url ?: null,
-            ],
+        $newPhotoPath = null;
+        $oldPhotoPath = $guru->photo_path;
+
+        try {
+            if ($hasFoto) {
+                $newPhotoPath = $this->storeCompressedPhoto($request->file('foto'), 'guru-photos');
+                $data['photo_path'] = $newPhotoPath;
+            }
+
+            $guru->update($data);
+            $guru->refresh();
+
+            if ($newPhotoPath !== null && $oldPhotoPath && $oldPhotoPath !== $newPhotoPath && Storage::disk('public')->exists($oldPhotoPath)) {
+                Storage::disk('public')->delete($oldPhotoPath);
+            }
+
+            $message = match (true) {
+                $hasMicrosite && $hasFoto => 'Tautan microsite dan foto guru berhasil diperbarui.',
+                $hasFoto                  => 'Foto guru berhasil diperbarui.',
+                default                   => 'Tautan microsite guru berhasil diperbarui.',
+            };
+
+            return response()->json([
+                'status'  => 'success',
+                'message' => $message,
+                'id'      => $guru->id,
+                'data'    => [
+                    'id'            => $guru->id,
+                    'nama'          => $guru->name,
+                    'microsite_url' => $guru->microsite_url ?: null,
+                    'foto_url'      => $guru->photo_path ? asset('storage/' . $guru->photo_path) : null,
+                ],
+            ]);
+        } catch (Throwable $e) {
+            if ($newPhotoPath && Storage::disk('public')->exists($newPhotoPath)) {
+                Storage::disk('public')->delete($newPhotoPath);
+            }
+
+            report($e);
+
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Terjadi kesalahan saat memperbarui data guru.',
+            ], 500);
+        }
+    }
+
+    // =========================================================================
+    // 6. DIREKTORI FOTO SISWA (students.photo_path — tanpa data sensitif)
+    // =========================================================================
+
+    public function indexDirektoriSiswa(Request $request): JsonResponse
+    {
+        $sekolah = PengaturanSekolah::current();
+        $activeYearId = $sekolah?->academic_year_id_active ?? TahunAjaran::where('status', 'aktif')->value('id');
+
+        $search = trim((string) $request->query('search', ''));
+        $kelasFilter = trim((string) $request->query('kelas', ''));
+
+        $items = Siswa::query()
+            ->where('status', 'aktif')
+            ->whereHas('enrollments', function ($q) use ($activeYearId, $kelasFilter): void {
+                if ($activeYearId) {
+                    $q->where('academic_year_id', $activeYearId);
+                }
+                $q->where('status', 'aktif');
+                if ($kelasFilter !== '') {
+                    $q->where(function ($k) use ($kelasFilter): void {
+                        $k->where('class_id', $kelasFilter)
+                            ->orWhereHas('kelas', fn ($ck) => $ck->where('name', $kelasFilter));
+                    });
+                }
+            })
+            ->when($search !== '', fn ($q) => $q->where('name', 'like', "%{$search}%"))
+            ->with(['enrollments' => function ($q) use ($activeYearId): void {
+                if ($activeYearId) {
+                    $q->where('academic_year_id', $activeYearId);
+                }
+                $q->where('status', 'aktif')->with('kelas:id,name');
+            }])
+            ->orderBy('name')
+            ->get(['id', 'name', 'photo_path'])
+            ->map(function (Siswa $siswa): array {
+                $kelasName = $siswa->enrollments->first()?->kelas?->name;
+
+                return [
+                    'id'       => $siswa->id,
+                    'nama'     => $siswa->name,
+                    'kelas'    => $kelasName ?: null,
+                    'foto_url' => $siswa->photo_path ? asset('storage/' . $siswa->photo_path) : null,
+                ];
+            })
+            ->values();
+
+        return $this->listResponse($items->all());
+    }
+
+    public function updateDirektoriSiswa(Request $request, string $id): JsonResponse
+    {
+        $siswa = Siswa::find($id);
+        if (!$siswa) {
+            return $this->notFoundResponse('Data siswa tidak ditemukan.');
+        }
+
+        if (!$request->hasFile('foto')) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Field foto wajib disertakan (jpg, jpeg, png, atau webp, maks 10 MB).',
+                'errors'  => ['foto' => ['Field foto wajib disertakan.']],
+            ], 422);
+        }
+
+        $validated = $this->validateOrFail($request->all(), [
+            'foto' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+        ], [
+            'foto.required' => 'Field foto wajib disertakan.',
+            'foto.image'    => 'File foto harus berupa gambar yang valid.',
+            'foto.mimes'    => 'Format foto harus jpg, jpeg, png, atau webp.',
+            'foto.max'      => 'Ukuran maksimal foto adalah 10 MB.',
         ]);
+        if ($validated instanceof JsonResponse) {
+            return $validated;
+        }
+
+        $newPhotoPath = null;
+        $oldPhotoPath = $siswa->photo_path;
+
+        try {
+            $newPhotoPath = $this->storeCompressedPhoto($request->file('foto'), 'siswa-photos');
+            $siswa->update(['photo_path' => $newPhotoPath]);
+            $siswa->refresh();
+
+            if ($oldPhotoPath && $oldPhotoPath !== $newPhotoPath && Storage::disk('public')->exists($oldPhotoPath)) {
+                Storage::disk('public')->delete($oldPhotoPath);
+            }
+
+            $sekolah = PengaturanSekolah::current();
+            $activeYearId = $sekolah?->academic_year_id_active ?? TahunAjaran::where('status', 'aktif')->value('id');
+            $enrollment = $siswa->enrollments()
+                ->when($activeYearId, fn ($q) => $q->where('academic_year_id', $activeYearId))
+                ->where('status', 'aktif')
+                ->with('kelas:id,name')
+                ->first();
+
+            return response()->json([
+                'status'  => 'success',
+                'message' => 'Foto siswa berhasil diperbarui.',
+                'id'      => $siswa->id,
+                'data'    => [
+                    'id'       => $siswa->id,
+                    'nama'     => $siswa->name,
+                    'kelas'    => $enrollment?->kelas?->name ?: null,
+                    'foto_url' => $siswa->photo_path ? asset('storage/' . $siswa->photo_path) : null,
+                ],
+            ]);
+        } catch (Throwable $e) {
+            if ($newPhotoPath && Storage::disk('public')->exists($newPhotoPath)) {
+                Storage::disk('public')->delete($newPhotoPath);
+            }
+
+            report($e);
+
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Terjadi kesalahan saat memperbarui foto siswa.',
+            ], 500);
+        }
+    }
+
+    /**
+     * Kompres dan simpan foto (guru/siswa) ke disk public dalam format JPEG < 1 MB.
+     */
+    private function storeCompressedPhoto(\Illuminate\Http\UploadedFile $file, string $directory, int $maxWidth = 800, int $startQuality = 80, int $maxBytes = 1048576): string
+    {
+        $manager = new ImageManager(Driver::class);
+        $image = $manager->decodePath($file->getRealPath());
+
+        if ($image->width() > $maxWidth) {
+            $image->scaleDown(width: $maxWidth);
+        }
+
+        $qualitySteps = array_values(array_unique(array_filter(
+            [$startQuality, 70, 60, 50],
+            static fn (int $q): bool => $q <= $startQuality && $q >= 50
+        )));
+
+        $encoded = null;
+        foreach ($qualitySteps as $q) {
+            $encoded = $image->encodeUsingFileExtension('jpg', quality: $q);
+            if (strlen((string) $encoded) < $maxBytes) {
+                break;
+            }
+        }
+
+        if ($encoded === null || strlen((string) $encoded) >= $maxBytes) {
+            $minQuality = end($qualitySteps) ?: 50;
+            for ($i = 0; $i < 12; $i++) {
+                $currentWidth = $image->width();
+                $currentHeight = $image->height();
+
+                if ($currentWidth <= 160 && $currentHeight <= 160) {
+                    break;
+                }
+
+                $nextWidth = max(160, (int) floor($currentWidth * 0.8));
+                $nextHeight = max(160, (int) floor($currentHeight * 0.8));
+
+                if ($nextWidth >= $currentWidth && $nextHeight >= $currentHeight) {
+                    break;
+                }
+
+                $image->scaleDown(width: $nextWidth, height: $nextHeight);
+                $encoded = $image->encodeUsingFileExtension('jpg', quality: $minQuality);
+
+                if (strlen((string) $encoded) < $maxBytes) {
+                    break;
+                }
+            }
+        }
+
+        $path = trim($directory, '/') . '/' . Str::uuid()->toString() . '.jpg';
+        Storage::disk('public')->put($path, (string) $encoded);
+
+        return $path;
     }
 
     // =========================================================================

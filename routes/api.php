@@ -345,8 +345,12 @@ Route::prefix('web')
         Route::match(['put', 'patch'], '/microsite/{id}', [WebPageApiController::class, 'updateMicrosite'])->name('api.web.microsite.update');
         Route::delete('/microsite/{id}', [WebPageApiController::class, 'destroyMicrosite'])->name('api.web.microsite.destroy');
 
-        // Direktori Microsite Guru (teachers.microsite_url)
+        // Direktori Microsite & Foto Guru (teachers.microsite_url & teachers.photo_path)
         Route::get('/direktori-guru', [WebPageApiController::class, 'indexDirektoriGuru'])->name('api.web.direktori-guru.index');
-        Route::match(['put', 'patch'], '/direktori-guru/{id}', [WebPageApiController::class, 'updateDirektoriGuru'])->name('api.web.direktori-guru.update');
+        Route::match(['put', 'patch', 'post'], '/direktori-guru/{id}', [WebPageApiController::class, 'updateDirektoriGuru'])->name('api.web.direktori-guru.update');
+
+        // Direktori Foto Siswa (students.photo_path)
+        Route::get('/direktori-siswa', [WebPageApiController::class, 'indexDirektoriSiswa'])->name('api.web.direktori-siswa.index');
+        Route::match(['put', 'patch', 'post'], '/direktori-siswa/{id}', [WebPageApiController::class, 'updateDirektoriSiswa'])->name('api.web.direktori-siswa.update');
     });
 

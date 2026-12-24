@@ -34,6 +34,8 @@ class WebPageApiTest extends TestCase
         $this->getJson('/api/web/microsite')->assertStatus(401);
         $this->getJson('/api/web/direktori-guru')->assertStatus(401);
         $this->patchJson('/api/web/direktori-guru/fake-id', ['microsite_url' => 'https://example.com'])->assertStatus(401);
+        $this->getJson('/api/web/direktori-siswa')->assertStatus(401);
+        $this->patchJson('/api/web/direktori-siswa/fake-id', [])->assertStatus(401);
     }
 
     public function test_halaman_akademik_crud_with_auto_slug_and_pdf_upload(): void
@@ -294,6 +296,253 @@ class WebPageApiTest extends TestCase
         // 404 when teacher not found
         $this->withToken($this->token)
             ->patchJson('/api/web/direktori-guru/tidak-ada', ['microsite_url' => null])
+            ->assertStatus(404);
+    }
+
+    public function test_direktori_guru_foto_upload_compression_and_public_render(): void
+    {
+        $guru = Guru::create([
+            'name'          => 'Siti Aminah, S.Pd.',
+            'nip'           => '198503032012012003',
+            'jenis_kelamin' => 'P',
+            'microsite_url' => 'https://sites.google.com/view/siti-aminah',
+            'photo_path'    => null,
+        ]);
+
+        // Awal: foto_url harus null
+        $this->withToken($this->token)
+            ->getJson('/api/web/direktori-guru')
+            ->assertOk()
+            ->assertJsonPath('data.0.foto_url', null);
+
+        // Upload foto non-gambar -> 422
+        $badFile = UploadedFile::fake()->create('dokumen.pdf', 100, 'application/pdf');
+        $this->withToken($this->token)
+            ->post("/api/web/direktori-guru/{$guru->id}", ['_method' => 'PATCH', 'foto' => $badFile])
+            ->assertStatus(422)
+            ->assertJsonStructure(['errors' => ['foto']]);
+
+        // Buat gambar noise besar (> 1 MB) untuk menguji kompresi
+        $img = imagecreatetruecolor(1600, 1600);
+        for ($y = 0; $y < 1600; $y += 2) {
+            for ($x = 0; $x < 1600; $x += 2) {
+                $color = imagecolorallocate($img, random_int(0, 255), random_int(0, 255), random_int(0, 255));
+                imagesetpixel($img, $x, $y, $color);
+                imagesetpixel($img, $x + 1, $y, $color);
+                imagesetpixel($img, $x, $y + 1, $color);
+                imagesetpixel($img, $x + 1, $y + 1, $color);
+            }
+        }
+        $tmpPath = tempnam(sys_get_temp_dir(), 'guru_test_') . '.png';
+        imagepng($img, $tmpPath, 0);
+        imagedestroy($img);
+        $uploaded = new UploadedFile($tmpPath, 'siti.png', 'image/png', null, true);
+
+        // Upload foto saja tanpa microsite_url
+        $response = $this->withToken($this->token)
+            ->post("/api/web/direktori-guru/{$guru->id}", [
+                '_method' => 'PATCH',
+                'foto'    => $uploaded,
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.microsite_url', 'https://sites.google.com/view/siti-aminah');
+
+        @unlink($tmpPath);
+
+        $guru->refresh();
+        $firstPhoto = $guru->photo_path;
+        $this->assertNotNull($firstPhoto);
+        $this->assertStringStartsWith('guru-photos/', $firstPhoto);
+        $this->assertStringEndsWith('.jpg', $firstPhoto);
+        $this->assertTrue(Storage::disk('public')->exists($firstPhoto));
+        $this->assertLessThan(1024 * 1024, Storage::disk('public')->size($firstPhoto));
+        $this->assertSame(asset('storage/' . $firstPhoto), $response->json('data.foto_url'));
+
+        // GET harus mengembalikan foto_url
+        $this->withToken($this->token)
+            ->getJson('/api/web/direktori-guru')
+            ->assertOk()
+            ->assertJsonPath('data.0.foto_url', asset('storage/' . $firstPhoto));
+
+        // Ubah microsite_url saja -> foto lama tidak berubah
+        $this->withToken($this->token)
+            ->patchJson("/api/web/direktori-guru/{$guru->id}", [
+                'microsite_url' => 'https://sites.google.com/view/siti-baru',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.foto_url', asset('storage/' . $firstPhoto))
+            ->assertJsonPath('data.microsite_url', 'https://sites.google.com/view/siti-baru');
+
+        // Upload foto baru -> foto lama terhapus
+        $secondFile = UploadedFile::fake()->image('siti-baru.jpg', 900, 1100);
+        $this->withToken($this->token)
+            ->post("/api/web/direktori-guru/{$guru->id}", ['foto' => $secondFile])
+            ->assertOk();
+
+        $guru->refresh();
+        $this->assertNotSame($firstPhoto, $guru->photo_path);
+        $this->assertFalse(Storage::disk('public')->exists($firstPhoto));
+        $this->assertTrue(Storage::disk('public')->exists($guru->photo_path));
+
+        // Tampil di beranda (/) dan halaman /guru
+        $this->get('/')->assertOk()->assertSee('storage/' . $guru->photo_path, false);
+        $this->get('/guru')->assertOk()->assertSee('storage/' . $guru->photo_path, false);
+    }
+
+    public function test_direktori_siswa_index_and_foto_upload_without_sensitive_data(): void
+    {
+        $tahun = \App\Models\TahunAjaran::create([
+            'name'       => '2026/2027',
+            'start_year' => 2026,
+            'end_year'   => 2027,
+            'status'     => 'aktif',
+        ]);
+
+        \App\Models\PengaturanSekolah::create([
+            'school_name'             => 'SMP Uji Direktori Siswa',
+            'academic_year_id_active' => $tahun->id,
+        ]);
+
+        $kelas = \App\Models\Kelas::create([
+            'name'        => 'VII A',
+            'grade_level' => 7,
+        ]);
+
+        $siswaAktif = \App\Models\Siswa::create([
+            'name'            => 'Budi Santoso',
+            'nisn'            => '0011223344',
+            'nis'             => '26001',
+            'gender'          => 'L',
+            'address'         => 'Jl. Rahasia No. 99',
+            'no_hp'           => '081234567890',
+            'nama_ayah'       => 'Ayah Rahasia',
+            'nama_ibu'        => 'Ibu Rahasia',
+            'no_hp_orang_tua' => '081298765432',
+            'status'          => 'aktif',
+        ]);
+        \App\Models\EnrollmentSiswa::create([
+            'student_id'       => $siswaAktif->id,
+            'class_id'         => $kelas->id,
+            'academic_year_id' => $tahun->id,
+            'status'           => 'aktif',
+        ]);
+
+        $siswaLain = \App\Models\Siswa::create([
+            'name'   => 'Citra Lestari',
+            'nisn'   => '0011223355',
+            'nis'    => '26002',
+            'gender' => 'P',
+            'status' => 'aktif',
+        ]);
+        \App\Models\EnrollmentSiswa::create([
+            'student_id'       => $siswaLain->id,
+            'class_id'         => $kelas->id,
+            'academic_year_id' => $tahun->id,
+            'status'           => 'aktif',
+        ]);
+
+        // Siswa tidak aktif -> tidak boleh muncul
+        \App\Models\Siswa::create([
+            'name'   => 'Alumni Lama',
+            'nisn'   => '0011223366',
+            'nis'    => '23001',
+            'status' => 'lulus',
+        ]);
+
+        // GET semua siswa aktif + pastikan tidak ada data sensitif
+        $listResp = $this->withToken($this->token)
+            ->getJson('/api/web/direktori-siswa')
+            ->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('data.0.id', $siswaAktif->id)
+            ->assertJsonPath('data.0.nama', 'Budi Santoso')
+            ->assertJsonPath('data.0.kelas', 'VII A')
+            ->assertJsonPath('data.0.foto_url', null);
+
+        $firstKeys = array_keys($listResp->json('data.0'));
+        sort($firstKeys);
+        $this->assertSame(['foto_url', 'id', 'kelas', 'nama'], $firstKeys);
+
+        // Filter ?search=
+        $this->withToken($this->token)
+            ->getJson('/api/web/direktori-siswa?search=Citra')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.nama', 'Citra Lestari');
+
+        // Upload tanpa foto -> 422
+        $this->withToken($this->token)
+            ->patchJson("/api/web/direktori-siswa/{$siswaAktif->id}", [])
+            ->assertStatus(422)
+            ->assertJsonStructure(['errors' => ['foto']]);
+
+        // Upload file non-gambar -> 422
+        $badFile = UploadedFile::fake()->create('file.pdf', 50, 'application/pdf');
+        $this->withToken($this->token)
+            ->post("/api/web/direktori-siswa/{$siswaAktif->id}", ['_method' => 'PATCH', 'foto' => $badFile])
+            ->assertStatus(422)
+            ->assertJsonStructure(['errors' => ['foto']]);
+
+        // Upload PNG noise besar (> 1 MB) -> terkompres < 1 MB ke siswa-photos/
+        $img = imagecreatetruecolor(1600, 1600);
+        for ($y = 0; $y < 1600; $y += 2) {
+            for ($x = 0; $x < 1600; $x += 2) {
+                $color = imagecolorallocate($img, random_int(0, 255), random_int(0, 255), random_int(0, 255));
+                imagesetpixel($img, $x, $y, $color);
+                imagesetpixel($img, $x + 1, $y, $color);
+                imagesetpixel($img, $x, $y + 1, $color);
+                imagesetpixel($img, $x + 1, $y + 1, $color);
+            }
+        }
+        $tmpPath = tempnam(sys_get_temp_dir(), 'siswa_test_') . '.png';
+        imagepng($img, $tmpPath, 0);
+        imagedestroy($img);
+        $uploaded = new UploadedFile($tmpPath, 'budi.png', 'image/png', null, true);
+
+        $uploadResp = $this->withToken($this->token)
+            ->post("/api/web/direktori-siswa/{$siswaAktif->id}", [
+                '_method' => 'PATCH',
+                'foto'    => $uploaded,
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.kelas', 'VII A');
+
+        @unlink($tmpPath);
+
+        $siswaAktif->refresh();
+        $firstPhoto = $siswaAktif->photo_path;
+        $this->assertNotNull($firstPhoto);
+        $this->assertStringStartsWith('siswa-photos/', $firstPhoto);
+        $this->assertStringEndsWith('.jpg', $firstPhoto);
+        $this->assertTrue(Storage::disk('public')->exists($firstPhoto));
+        $this->assertLessThan(1024 * 1024, Storage::disk('public')->size($firstPhoto));
+        $this->assertSame(asset('storage/' . $firstPhoto), $uploadResp->json('data.foto_url'));
+
+        // Pastikan respons upload juga tidak mengandung data sensitif
+        $uploadKeys = array_keys($uploadResp->json('data'));
+        sort($uploadKeys);
+        $this->assertSame(['foto_url', 'id', 'kelas', 'nama'], $uploadKeys);
+
+        // Ganti foto -> foto lama terhapus
+        $secondFile = UploadedFile::fake()->image('budi-baru.jpg', 900, 1100);
+        $this->withToken($this->token)
+            ->post("/api/web/direktori-siswa/{$siswaAktif->id}", ['foto' => $secondFile])
+            ->assertOk();
+
+        $siswaAktif->refresh();
+        $this->assertNotSame($firstPhoto, $siswaAktif->photo_path);
+        $this->assertFalse(Storage::disk('public')->exists($firstPhoto));
+        $this->assertTrue(Storage::disk('public')->exists($siswaAktif->photo_path));
+
+        // Tampil di halaman /siswa menggantikan placeholder
+        $this->get('/siswa')->assertOk()->assertSee('storage/' . $siswaAktif->photo_path, false);
+
+        // 404 saat siswa tidak ditemukan
+        $this->withToken($this->token)
+            ->post('/api/web/direktori-siswa/tidak-ada', ['_method' => 'PATCH', 'foto' => UploadedFile::fake()->image('x.jpg')])
             ->assertStatus(404);
     }
 }
