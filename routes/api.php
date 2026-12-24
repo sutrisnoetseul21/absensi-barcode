@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\Mobile\Siswa\SiswaSpikapController;
 use App\Http\Controllers\Api\Mobile\Siswa\SiswaPerpustakaanController;
 use App\Http\Controllers\Api\Mobile\Siswa\SiswaKartuController;
 use App\Http\Controllers\Api\Mobile\Siswa\SiswaProfilController;
+use App\Http\Controllers\Api\DirektoriLookupApiController;
 use App\Http\Controllers\Api\PostingApiController;
 use App\Http\Controllers\Api\ProfilApiController;
 use App\Http\Controllers\Api\WebComponentApiController;
@@ -352,5 +353,11 @@ Route::prefix('web')
         // Direktori Foto Siswa (students.photo_path)
         Route::get('/direktori-siswa', [WebPageApiController::class, 'indexDirektoriSiswa'])->name('api.web.direktori-siswa.index');
         Route::match(['put', 'patch', 'post'], '/direktori-siswa/{id}', [WebPageApiController::class, 'updateDirektoriSiswa'])->name('api.web.direktori-siswa.update');
+
+        // Pencarian & Ganti Password Siswa/Guru (tanpa data sensitif)
+        Route::get('/cari-siswa', [DirektoriLookupApiController::class, 'cariSiswa'])->name('api.web.cari-siswa');
+        Route::get('/cari-guru', [DirektoriLookupApiController::class, 'cariGuru'])->name('api.web.cari-guru');
+        Route::post('/ganti-password-siswa', [DirektoriLookupApiController::class, 'gantiPasswordSiswa'])->name('api.web.ganti-password-siswa');
+        Route::post('/ganti-password-guru', [DirektoriLookupApiController::class, 'gantiPasswordGuru'])->name('api.web.ganti-password-guru');
     });
 

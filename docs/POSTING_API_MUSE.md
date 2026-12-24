@@ -55,6 +55,10 @@ Contoh pemetaan multi-website di sisi Muse:
 | `GET/POST/PUT/PATCH/DELETE` | `/api/web/microsite` (+ `/{id}`) | CRUD tautan microsite sekolah (`/akademik/microsite`) |
 | `GET` / `PATCH` | `/api/web/direktori-guru` (+ `/{id}`) | Lihat daftar guru (`id`, `nama`, `microsite_url`, `foto_url`) & ubah `microsite_url` dan/atau upload `foto` guru |
 | `GET` / `PATCH` | `/api/web/direktori-siswa` (+ `/{id}`) | Lihat daftar siswa aktif (`id`, `nama`, `kelas`, `foto_url` — tanpa data sensitif) & upload `foto` siswa |
+| `GET` | `/api/web/cari-siswa` | Cari siswa berdasarkan `?nisn=`, `?nis=`, atau `?nama=` (`nama`, `kelas`, `nis`, `nisn`) |
+| `GET` | `/api/web/cari-guru` | Cari guru berdasarkan `?nip=`, `?email=`, atau `?nama=` (`nama`, `nip`, `email`) |
+| `POST` | `/api/web/ganti-password-siswa` | Ganti password login siswa berdasarkan `nisn` dan `password_baru` (min 8 karakter) |
+| `POST` | `/api/web/ganti-password-guru` | Ganti password login guru berdasarkan `nip` dan `password_baru` (min 8 karakter) |
 
 ---
 
@@ -595,6 +599,49 @@ curl -X POST "https://domain-sekolah.sch.id/api/web/direktori-siswa/{id}" \
   -H "Accept: application/json" \
   -F "_method=PATCH" \
   -F "foto=@/path/to/foto-siswa.jpg"
+```
+
+### G. Pencarian Siswa & Guru (`/api/web/cari-siswa`, `/api/web/cari-guru`)
+- `GET /api/web/cari-siswa?nisn=...` → mengembalikan 1 objek `{ nama, kelas, nis, nisn }` (`404` bila tidak ditemukan)
+- `GET /api/web/cari-siswa?nis=...` → mengembalikan 1 objek `{ nama, kelas, nis, nisn }` (`404` bila tidak ditemukan)
+- `GET /api/web/cari-siswa?nama=...` → mengembalikan daftar array `{ nama, kelas, nis, nisn }` (maks 50 hasil)
+- `GET /api/web/cari-guru?nip=...` → mengembalikan 1 objek `{ nama, nip, email }` (`404` bila tidak ditemukan)
+- `GET /api/web/cari-guru?email=...` → mengembalikan 1 objek `{ nama, nip, email }` (`404` bila tidak ditemukan)
+- `GET /api/web/cari-guru?nama=...` → mengembalikan daftar array `{ nama, nip, email }` (maks 50 hasil)
+- Tanpa parameter pencarian → mengembalikan `422`. Tidak ada data sensitif lain yang ditampilkan.
+
+```bash
+# Cari siswa dari NISN / NIS / Nama
+curl -sS -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" -H "Accept: application/json" \
+  "https://domain-sekolah.sch.id/api/web/cari-siswa?nisn=0012345678"
+
+# Cari guru dari NIP / Email / Nama
+curl -sS -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" -H "Accept: application/json" \
+  "https://domain-sekolah.sch.id/api/web/cari-guru?nip=198001012010011001"
+```
+
+### H. Ganti Password Siswa & Guru (`/api/web/ganti-password-siswa`, `/api/web/ganti-password-guru`)
+- `POST /api/web/ganti-password-siswa` — body JSON: `{ "nisn": "...", "password_baru": "..." }`
+- `POST /api/web/ganti-password-guru` — body JSON: `{ "nip": "...", "password_baru": "..." }`
+- Validasi: `password_baru` wajib minimal **8 karakter**, disimpan ter-hash (`bcrypt`), dan **tidak pernah dikembalikan** di respons JSON.
+- Respons sukses (`200`):
+  - Siswa: `{ "status": "success", "message": "Password login siswa berhasil diperbarui.", "data": { "nama": "...", "nisn": "..." } }`
+  - Guru: `{ "status": "success", "message": "Password login guru berhasil diperbarui.", "data": { "nama": "...", "nip": "..." } }`
+
+```bash
+# Ganti password siswa
+curl -X POST "https://domain-sekolah.sch.id/api/web/ganti-password-siswa" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"nisn": "0012345678", "password_baru": "PasswordBaru123"}'
+
+# Ganti password guru
+curl -X POST "https://domain-sekolah.sch.id/api/web/ganti-password-guru" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"nip": "198001012010011001", "password_baru": "PasswordBaru123"}'
 ```
 
 ---
