@@ -87,6 +87,39 @@ Route::get('/panduan/assets/{path}', function (string $path) {
   ])
   ->name('panduan.asset');
 
+// Panduan Integrasi API Muse (HTML & Raw Markdown)
+Route::get('/panduan-api-muse', function () {
+    $file = base_path('docs/POSTING_API_MUSE.md');
+    abort_unless(is_file($file), 404);
+
+    $markdown = (string) file_get_contents($file);
+    $htmlContent = \Illuminate\Support\Str::markdown($markdown, [
+        'html_input' => 'strip',
+        'allow_unsafe_links' => false,
+    ]);
+    $schoolName = \App\Models\PengaturanSekolah::current()?->school_name ?? config('app.name', 'Sekolah');
+
+    return response()->view('panduan.api-muse', compact('htmlContent', 'schoolName'));
+})->withoutMiddleware([
+    \Illuminate\Session\Middleware\StartSession::class,
+    \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+    \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+])->name('panduan.api-muse');
+
+Route::get('/panduan-api-muse/raw', function () {
+    $file = base_path('docs/POSTING_API_MUSE.md');
+    abort_unless(is_file($file), 404);
+
+    return \Illuminate\Support\Facades\Response::make((string) file_get_contents($file), 200, [
+        'Content-Type' => 'text/markdown; charset=UTF-8',
+        'Cache-Control' => 'no-cache, must-revalidate',
+    ]);
+})->withoutMiddleware([
+    \Illuminate\Session\Middleware\StartSession::class,
+    \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+    \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+])->name('panduan.api-muse.raw');
+
 // Hub Pemilihan Portal untuk pengguna yang sudah login
 Route::get('/pilih-portal', function () {
     /** @var \App\Models\User|null $user */
@@ -334,10 +367,23 @@ Route::middleware('auth')->group(function () {
         );
     })->name('admin.siswa.download-template');
 
-    Route::get('/admin/siswa/download-data', function () {
+    Route::get('/admin/siswa/download-data', function (\Illuminate\Http\Request $request) {
+        $classId = $request->query('class_id');
+        if ($classId && $classId !== 'all') {
+            $activeYearId = \App\Models\PengaturanSekolah::current()?->academic_year_id_active;
+            $kelas = \App\Models\Kelas::find($classId);
+            if ($kelas && $activeYearId) {
+                $slug = \Illuminate\Support\Str::slug($kelas->name, '_');
+                return \Maatwebsite\Excel\Facades\Excel::download(
+                    new \App\Exports\SiswaUpdateDataByClassExport($kelas->id, $activeYearId),
+                    "update_data_siswa_kelas_{$slug}.xlsx"
+                );
+            }
+        }
+
         return \Maatwebsite\Excel\Facades\Excel::download(
             new \App\Exports\SiswaUpdateDataExport,
-            'update_data_siswa.xlsx'
+            'update_data_siswa_semua_kelas.xlsx'
         );
     })->name('admin.siswa.download-data');
 

@@ -19,6 +19,8 @@ Dokumen ini menjelaskan cara mengirim serta mengelola postingan otomatis (**beri
 | **Rate Limit** | Maksimal **30 request / menit** per IP per website |
 | **Status Publikasi** | Langsung **published** (`is_published = true`, `published_at = now()`) |
 | **Slug** | Dibuat otomatis & unik dari `title` (untuk `berita`, `pengumuman`, dan `prestasi`) |
+| **Panduan Web & Raw `.md`** | `https://{DOMAIN_SEKOLAH}/panduan-api-muse` (HTML) • `https://{DOMAIN_SEKOLAH}/panduan-api-muse/raw` (Markdown mentah) |
+| **Buku Panduan Aplikasi** | `https://{DOMAIN_SEKOLAH}/panduan` |
 
 Contoh pemetaan multi-website di sisi Muse:
 ```json

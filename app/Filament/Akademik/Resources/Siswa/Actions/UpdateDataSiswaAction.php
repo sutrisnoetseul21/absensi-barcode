@@ -27,21 +27,45 @@ class UpdateDataSiswaAction extends Action
             ->modalDescription('Perbarui informasi siswa (biodata, nomor HP, orang tua, dsb) secara massal menggunakan file Excel.')
             ->modalWidth('4xl')
             ->form([
-                // ── Tombol Download Data Siswa Aktif ─────────────────────────
+                // ── Filter Kelas & Tombol Download Data Siswa Aktif ───────────
+                \Filament\Forms\Components\Select::make('download_class_id')
+                    ->label('Filter Kelas untuk Unduhan Excel')
+                    ->options(fn () => ['all' => 'Semua Kelas (Seluruh Siswa Aktif)'] + \App\Models\Kelas::query()
+                        ->orderBy('grade_level')
+                        ->orderBy('name')
+                        ->pluck('name', 'id')
+                        ->toArray())
+                    ->default('all')
+                    ->searchable()
+                    ->live()
+                    ->dehydrated(false)
+                    ->helperText('Pilih satu kelas atau unduh seluruh siswa aktif.'),
+
                 \Filament\Forms\Components\Placeholder::make('download_data_box')
                     ->label('')
-                    ->content(new \Illuminate\Support\HtmlString('
-                        <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background-color: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; margin-bottom: 4px;">
-                            <div>
-                                <span style="font-weight: 700; color: #92400E; display: block; font-size: 0.9rem;">Unduh data siswa terkini untuk diedit</span>
-                                <span style="font-size: 0.8rem; color: #B45309;">File Excel berisi seluruh data siswa aktif lengkap beserta kolom ID pengenal.</span>
+                    ->content(function (\Filament\Schemas\Components\Utilities\Get $get) {
+                        $selectedClass = $get('download_class_id') ?: 'all';
+                        $downloadUrl = $selectedClass !== 'all'
+                            ? route('admin.siswa.download-data', ['class_id' => $selectedClass])
+                            : route('admin.siswa.download-data');
+
+                        $desc = $selectedClass !== 'all'
+                            ? 'File Excel berisi data siswa aktif kelas terpilih lengkap beserta kolom Kelas & ID.'
+                            : 'File Excel berisi seluruh data siswa aktif lengkap beserta kolom Kelas & ID.';
+
+                        return new \Illuminate\Support\HtmlString('
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background-color: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; margin-bottom: 4px;">
+                                <div>
+                                    <span style="font-weight: 700; color: #92400E; display: block; font-size: 0.9rem;">Unduh data siswa terkini untuk diedit</span>
+                                    <span style="font-size: 0.8rem; color: #B45309;">' . e($desc) . '</span>
+                                </div>
+                                <a href="' . e($downloadUrl) . '" target="_blank" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; background-color: #D97706; color: white; border-radius: 6px; font-weight: 600; font-size: 0.825rem; text-decoration: none; box-shadow: 0 1px 2px rgba(0,0,0,0.05); white-space: nowrap;">
+                                    <svg style="width: 16px; height: 16px;" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                                    Download Data Siswa (.xlsx)
+                                </a>
                             </div>
-                            <a href="' . route('admin.siswa.download-data') . '" target="_blank" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; background-color: #D97706; color: white; border-radius: 6px; font-weight: 600; font-size: 0.825rem; text-decoration: none; box-shadow: 0 1px 2px rgba(0,0,0,0.05); white-space: nowrap;">
-                                <svg style="width: 16px; height: 16px;" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                                Download Data Siswa (.xlsx)
-                            </a>
-                        </div>
-                    ')),
+                        ');
+                    }),
 
                 \Filament\Forms\Components\FileUpload::make('file')
                     ->label('Pilih file Excel yang telah diperbarui (.xlsx)')
@@ -104,8 +128,10 @@ class UpdateDataSiswaAction extends Action
                                 $nisn    = trim((string)($row[1] ?? ''));
                                 $nis     = trim((string)($row[2] ?? ''));
                                 $name    = trim((string)($row[3] ?? ''));
-                                $tgl     = trim((string)($row[5] ?? ''));
-                                $jk      = trim((string)($row[6] ?? ''));
+                                $hasKelas = str_contains(strtolower(trim((string)($headers[4] ?? ''))), 'kelas')
+                                    && !str_contains(strtolower(trim((string)($headers[4] ?? ''))), 'masuk');
+                                $offset  = $hasKelas ? 1 : 0;
+                                $jk      = trim((string)($row[6 + $offset] ?? ''));
 
                                 $tableRows .= '<tr style="border-bottom: 1px solid #E5E7EB;">';
                                 $tableRows .= '<td style="padding: 8px 12px; color: #374151; border-right: 1px solid #E5E7EB; white-space: nowrap;">' . htmlspecialchars($nisn) . '</td>';
@@ -173,7 +199,7 @@ class UpdateDataSiswaAction extends Action
                     return;
                 }
 
-                $importer = new SiswaUpdateDataImport();
+                $importer = new SiswaUpdateDataImport(allowIdentityUpdate: true);
                 Excel::import($importer, $filePath);
                 $summary  = $importer->getSummary();
 

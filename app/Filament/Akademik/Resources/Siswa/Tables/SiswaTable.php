@@ -38,6 +38,8 @@ class SiswaTable
             \App\Filament\Akademik\Resources\Siswa\Actions\ImportSiswaBaruAction::make()
                 ->visible($canEdit),
 
+            \App\Filament\Akademik\Resources\Siswa\Actions\ExportDataSiswaAction::make(),
+
             \App\Filament\Akademik\Resources\Siswa\Actions\CetakBiodataRaportAction::makeForClass(),
 
             \Filament\Actions\ActionGroup::make([
