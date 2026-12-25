@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Symfony\Component\HttpFoundation\Response;
 
 class SpikapDetailController extends SpikapBaseController
@@ -61,16 +62,15 @@ class SpikapDetailController extends SpikapBaseController
             'lainnya' => 'Lainnya',
         ];
 
-        // Format berkas lampiran
-        $lampirans = $laporan->lampiran->map(function (SpikapLampiran $lamp) use ($request) {
-            $identifierParam = $request->input('identifier') ? '?identifier=' . $request->input('identifier') : '';
+        // Format berkas lampiran menggunakan Temporary Signed URL (30 menit)
+        $lampirans = $laporan->lampiran->map(function (SpikapLampiran $lamp) {
             return [
                 'id' => $lamp->id,
                 'tipe_file' => $lamp->tipe_file, // 'foto' atau 'video'
                 'nama_asli' => $lamp->nama_asli,
                 'ukuran_bytes' => $lamp->ukuran_bytes,
                 'ukuran_label' => $this->formatBytes($lamp->ukuran_bytes),
-                'url' => url("/api/v1/guru/spikap/lampiran/{$lamp->id}{$identifierParam}"),
+                'url' => URL::temporarySignedRoute('api.mobile.guru.spikap.lampiran', now()->addMinutes(30), ['id' => $lamp->id]),
             ];
         });
 
@@ -236,13 +236,12 @@ class SpikapDetailController extends SpikapBaseController
 
     /**
      * GET /api/v1/guru/spikap/lampiran/{id}
-     * Streaming / preview berkas bukti lampiran kasus secara aman.
+     * Streaming / preview berkas bukti lampiran kasus via Temporary Signed URL.
      */
     public function lampiran(Request $request, $id): Response
     {
-        $user = $this->resolveUser($request);
-        if (!$user) {
-            abort(401, 'Silakan login terlebih dahulu.');
+        if (!$request->hasValidSignature()) {
+            abort(403, 'Tautan lampiran tidak valid atau sudah kedaluwarsa.');
         }
 
         $lampiran = SpikapLampiran::find($id);
@@ -250,17 +249,14 @@ class SpikapDetailController extends SpikapBaseController
             abort(404, 'Berkas bukti tidak ditemukan.');
         }
 
-        // Pastikan user memiliki hak akses ke laporan terkait
-        $hasAccess = SpikapLaporan::forUser($user)->where('id', $lampiran->laporan_id)->exists();
-        if (!$hasAccess) {
-            abort(403, 'Akses ditolak. Anda tidak memiliki izin untuk melihat bukti kasus ini.');
-        }
-
         if (!Storage::disk('local')->exists($lampiran->path_file)) {
             abort(404, 'File lampiran tidak tersedia di server.');
         }
 
-        return Storage::disk('local')->response($lampiran->path_file, $lampiran->nama_asli);
+        return Storage::disk('local')->response($lampiran->path_file, $lampiran->nama_asli, [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, max-age=1800',
+        ]);
     }
 
     /**

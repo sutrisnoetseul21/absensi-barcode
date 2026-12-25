@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -166,18 +167,16 @@ class SiswaSpikapController extends BaseSiswaApiController
             ], 404);
         }
 
-        $identifierParam = $request->input('identifier') ? '?identifier=' . urlencode($request->input('identifier')) : '';
-
-        // Format lampiran berkas bukti
-        $lampirans = $laporan->lampiran->map(function (SpikapLampiran $lamp) use ($identifierParam) {
+        // Format lampiran berkas bukti menggunakan Temporary Signed URL (30 menit)
+        $lampirans = $laporan->lampiran->map(function (SpikapLampiran $lamp) {
             return [
                 'id' => $lamp->id,
                 'tipe_file' => $lamp->tipe_file, // 'foto' atau 'video'
                 'nama_asli' => $lamp->nama_asli,
                 'ukuran_bytes' => $lamp->ukuran_bytes,
                 'ukuran_label' => $lamp->ukuran_readable,
-                'url' => url("/api/v1/siswa/spikap/lampiran/{$lamp->id}{$identifierParam}"),
-                'download_url' => url("/api/v1/siswa/spikap/lampiran/{$lamp->id}/download{$identifierParam}"),
+                'url' => URL::temporarySignedRoute('api.mobile.siswa.spikap.lampiran', now()->addMinutes(30), ['id' => $lamp->id]),
+                'download_url' => URL::temporarySignedRoute('api.mobile.siswa.spikap.lampiran.download', now()->addMinutes(30), ['id' => $lamp->id]),
             ];
         });
 
@@ -386,51 +385,45 @@ class SiswaSpikapController extends BaseSiswaApiController
 
     /**
      * GET /api/v1/siswa/spikap/lampiran/{id}
-     * Menampilkan berkas foto/video bukti secara inline/stream ke aplikasi mobile.
+     * Menampilkan berkas foto/video bukti via Temporary Signed URL.
      */
     public function streamLampiran(Request $request, $id): Response
     {
-        $student = $this->resolveStudent($request);
-        if (!$student) {
-            abort(403, 'Sesi tidak valid.');
+        if (!$request->hasValidSignature()) {
+            abort(403, 'Tautan lampiran tidak valid atau sudah kedaluwarsa.');
         }
 
         $lampiran = SpikapLampiran::with('laporan')->findOrFail($id);
-
-        // Pastikan hanya siswa pemilik laporan yang bisa mengakses berkas
-        if ($lampiran->laporan->student_id !== $student->id) {
-            abort(403, 'Akses ditolak. Anda tidak memiliki izin untuk berkas ini.');
-        }
 
         if (!Storage::disk('local')->exists($lampiran->path_file)) {
             abort(404, 'Berkas lampiran tidak ditemukan di penyimpanan server.');
         }
 
-        return Storage::disk('local')->response($lampiran->path_file, $lampiran->nama_asli);
+        return Storage::disk('local')->response($lampiran->path_file, $lampiran->nama_asli, [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, max-age=1800',
+        ]);
     }
 
     /**
      * GET /api/v1/siswa/spikap/lampiran/{id}/download
-     * Mengunduh berkas lampiran bukti.
+     * Mengunduh berkas lampiran bukti via Temporary Signed URL.
      */
     public function downloadLampiran(Request $request, $id): Response
     {
-        $student = $this->resolveStudent($request);
-        if (!$student) {
-            abort(403, 'Sesi tidak valid.');
+        if (!$request->hasValidSignature()) {
+            abort(403, 'Tautan unduhan tidak valid atau sudah kedaluwarsa.');
         }
 
         $lampiran = SpikapLampiran::with('laporan')->findOrFail($id);
-
-        if ($lampiran->laporan->student_id !== $student->id) {
-            abort(403, 'Akses ditolak. Anda tidak memiliki izin untuk berkas ini.');
-        }
 
         if (!Storage::disk('local')->exists($lampiran->path_file)) {
             abort(404, 'Berkas lampiran tidak ditemukan di penyimpanan server.');
         }
 
-        return Storage::disk('local')->download($lampiran->path_file, $lampiran->nama_asli);
+        return Storage::disk('local')->download($lampiran->path_file, $lampiran->nama_asli, [
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     /**
@@ -438,7 +431,6 @@ class SiswaSpikapController extends BaseSiswaApiController
      */
     private function formatLaporanItem(SpikapLaporan $item, Request $request): array
     {
-        $identifierParam = $request->input('identifier') ? '?identifier=' . urlencode($request->input('identifier')) : '';
 
         return [
             'id' => $item->id,
@@ -462,13 +454,13 @@ class SiswaSpikapController extends BaseSiswaApiController
             'status' => $item->status,
             'label_status' => $item->label_status,
             'jumlah_lampiran' => $item->lampiran->count(),
-            'lampiran_preview' => $item->lampiran->take(3)->map(function (SpikapLampiran $lamp) use ($identifierParam) {
+            'lampiran_preview' => $item->lampiran->take(3)->map(function (SpikapLampiran $lamp) {
                 return [
                     'id' => $lamp->id,
                     'tipe_file' => $lamp->tipe_file,
                     'nama_asli' => $lamp->nama_asli,
                     'ukuran_label' => $lamp->ukuran_readable,
-                    'url' => url("/api/v1/siswa/spikap/lampiran/{$lamp->id}{$identifierParam}"),
+                    'url' => URL::temporarySignedRoute('api.mobile.siswa.spikap.lampiran', now()->addMinutes(30), ['id' => $lamp->id]),
                 ];
             }),
             'created_at' => $item->created_at?->toIso8601String(),

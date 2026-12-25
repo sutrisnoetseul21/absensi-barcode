@@ -12,69 +12,12 @@ use Illuminate\Http\Request;
 abstract class DataSiswaBaseController extends Controller
 {
     /**
-     * Resolusi user yang terautentikasi (Sanctum Token / Fallback Base64 Token / Identifier Header / Query).
+     * Resolusi user yang terautentikasi (Hanya Sanctum Personal Access Token).
      */
     protected function resolveUser(Request $request): ?User
     {
-        try {
-            $sanctumUser = auth('sanctum')->user();
-            if ($sanctumUser instanceof User) {
-                return $sanctumUser;
-            }
-        } catch (\Throwable $e) {}
-
-        $bearer = $request->bearerToken() ?: (string) $request->input('token', '');
-        if (!empty($bearer) && !str_contains($bearer, '|')) {
-            $decoded = base64_decode($bearer, true);
-            if ($decoded && str_contains($decoded, '|')) {
-                $parts = explode('|', $decoded);
-                $userId = $parts[0] ?? null;
-                if ($userId) {
-                    $user = User::find($userId);
-                    if ($user) {
-                        return $user;
-                    }
-                }
-            }
-        }
-
-        $identifier = trim((string) ($request->header('X-User-Identifier') ?: $request->input('identifier', '')));
-        if ($identifier !== '') {
-            $guru = Guru::where('nip', $identifier)
-                ->orWhere('name', $identifier)
-                ->first();
-            if ($guru) {
-                if ($guru->user_id) {
-                    $user = User::find($guru->user_id);
-                    if ($user) {
-                        return $user;
-                    }
-                }
-                $userByTeacher = User::where('teacher_id', $guru->id)->first();
-                if ($userByTeacher) {
-                    return $userByTeacher;
-                }
-
-                $virtualUser = new User();
-                $virtualUser->id = $guru->id;
-                $virtualUser->name = $guru->name;
-                $virtualUser->email = ($guru->nip ?: 'guru') . '@sekolah.id';
-                $virtualUser->teacher_id = $guru->id;
-                $virtualUser->setRelation('teacher', $guru);
-                $virtualUser->setRelation('guru', $guru);
-                return $virtualUser;
-            }
-
-            $user = User::where('email', $identifier)
-                ->orWhere('name', $identifier)
-                ->orWhere('email', 'like', $identifier . '@%')
-                ->first();
-            if ($user) {
-                return $user;
-            }
-        }
-
-        return null;
+        $user = auth('sanctum')->user() ?? $request->user();
+        return $user instanceof User ? $user : null;
     }
 
     /**
@@ -223,27 +166,58 @@ abstract class DataSiswaBaseController extends Controller
             }
         }
 
-        // Jika wali kelas tidak ditemukan (misal akun testing), ambil kelas di mana ada kelasAjarans untuk tahun ini
-        if ($merged->isEmpty()) {
-            $fallback = Kelas::whereHas('kelasAjarans', function ($q) use ($academicYearId) {
-                $q->where('academic_year_id', $academicYearId);
-            })->orderBy('name', 'asc')->get();
-
-            $merged = $fallback->map(fn(Kelas $c) => [
-                'id' => $c->id,
-                'name' => $c->name,
-                'grade_level' => $c->grade_level,
-                'access_type' => 'penugasan',
-                'access_label' => 'Kelas ' . $c->name,
-            ]);
-        }
-
         return [
             'classes' => $merged->values(),
             'is_bk' => $isGuruBk,
             'is_bypass' => false,
             'role_summary' => $isGuruBk ? 'Guru BK' : 'Wali Kelas',
         ];
+    }
+
+    /**
+     * Pastikan user guru berhak mengakses kelas tertentu (anti-IDOR).
+     */
+    protected function canAccessClass(?User $user, ?string $classId, ?string $academicYearId = null): bool
+    {
+        if (! $user || ! $classId) {
+            return false;
+        }
+
+        $yearId = $academicYearId ?: $this->getActiveAcademicYear()?->id;
+        $access = $this->getAccessibleClasses($user, $yearId);
+
+        if ($access['is_bypass']) {
+            return true;
+        }
+
+        return $access['classes']->contains(fn ($c) => (string) $c['id'] === (string) $classId);
+    }
+
+    /**
+     * Pastikan user guru berhak mengakses data siswa tertentu berdasarkan kelas ampu / BK / admin bypass.
+     */
+    protected function canAccessStudent(?User $user, \App\Models\Siswa $student): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        $yearId = $this->getActiveAcademicYear()?->id;
+        $access = $this->getAccessibleClasses($user, $yearId);
+
+        if ($access['is_bypass']) {
+            return true;
+        }
+
+        $allowedClassIds = $access['classes']->pluck('id')->map(fn ($id) => (string) $id)->toArray();
+        if (empty($allowedClassIds)) {
+            return false;
+        }
+
+        return $student->enrollments()
+            ->when($yearId, fn ($q) => $q->where('academic_year_id', $yearId))
+            ->whereIn('class_id', $allowedClassIds)
+            ->exists();
     }
 
     /**

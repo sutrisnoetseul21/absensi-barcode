@@ -57,6 +57,7 @@ Contoh pemetaan multi-website di sisi Muse:
 | `GET` / `PATCH` | `/api/web/direktori-siswa` (+ `/{id}`) | Lihat daftar siswa aktif (`id`, `nama`, `kelas`, `foto_url` — tanpa data sensitif) & upload `foto` siswa |
 | `GET` | `/api/web/cari-siswa` | Cari siswa berdasarkan `?nisn=`, `?nis=`, atau `?nama=` (`nama`, `kelas`, `nis`, `nisn`) |
 | `GET` | `/api/web/cari-guru` | Cari guru berdasarkan `?nip=`, `?email=`, atau `?nama=` (`nama`, `nip`, `email`) |
+| `GET` | `/api/web/tugas-guru` | Lihat tugas mengajar (mapel & kelas) serta status wali kelas guru pada tahun ajaran aktif |
 | `POST` | `/api/web/ganti-password-siswa` | Ganti password login siswa berdasarkan `nisn` dan `password_baru` (min 8 karakter) |
 | `POST` | `/api/web/ganti-password-guru` | Ganti password login guru berdasarkan `nip` dan `password_baru` (min 8 karakter) |
 
@@ -642,6 +643,26 @@ curl -X POST "https://domain-sekolah.sch.id/api/web/ganti-password-guru" \
   -H "Content-Type: application/json" \
   -H "Accept: application/json" \
   -d '{"nip": "198001012010011001", "password_baru": "PasswordBaru123"}'
+```
+
+### I. Tugas Mengajar & Status Wali Kelas Guru (`/api/web/tugas-guru`)
+- `GET /api/web/tugas-guru` → mengembalikan daftar seluruh guru beserta mapel/kelas yang diajar dan status wali kelas pada **tahun ajaran aktif**.
+- Lookup 1 guru (`404` bila tidak ditemukan): `?nip=...`, `?email=...`, atau `?id=...`.
+- Filter daftar (opsional): `?nama=...` / `?search=...`, `?mapel=...` (nama/kode mapel), `?wali_kelas=1|0` (atau `true|false`, `ya|tidak`).
+- Field yang dikembalikan (tanpa data sensitif): `id`, `nama`, `nip`, `is_wali_kelas`, `kelas_wali`, `mata_pelajaran`, `mengajar` (dikelompokkan per mapel beserta daftar kelas), dan `ringkasan_mengajar`.
+
+```bash
+# Ambil semua guru beserta mapel & status wali kelas
+curl -sS -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" -H "Accept: application/json" \
+  "https://domain-sekolah.sch.id/api/web/tugas-guru"
+
+# Cek 1 guru berdasarkan NIP atau email
+curl -sS -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" -H "Accept: application/json" \
+  "https://domain-sekolah.sch.id/api/web/tugas-guru?nip=198001012010011001"
+
+# Filter hanya wali kelas atau guru mapel tertentu
+curl -sS -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" -H "Accept: application/json" \
+  "https://domain-sekolah.sch.id/api/web/tugas-guru?wali_kelas=1"
 ```
 
 ---

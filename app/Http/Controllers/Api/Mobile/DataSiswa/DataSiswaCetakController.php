@@ -20,9 +20,18 @@ class DataSiswaCetakController extends DataSiswaBaseController
      */
     public function cetakKartu(Request $request, string $id)
     {
+        $user = $this->resolveUser($request);
+        if (!$user) {
+            return response()->json(['success' => false, 'message' => 'Autentikasi diperlukan.'], 401);
+        }
+
         $student = Siswa::with(['presensiProfile', 'enrollmentAktif.kelas'])->find($id);
         if (!$student) {
             return response()->json(['success' => false, 'message' => 'Data siswa tidak ditemukan.'], 404);
+        }
+
+        if (!$this->canAccessStudent($user, $student)) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak. Siswa di luar kelas binaan Anda.'], 403);
         }
 
         $settings = PengaturanSekolah::current();
@@ -92,9 +101,18 @@ class DataSiswaCetakController extends DataSiswaBaseController
      */
     public function cetakBiodata(Request $request, string $id)
     {
+        $user = $this->resolveUser($request);
+        if (!$user) {
+            return response()->json(['success' => false, 'message' => 'Autentikasi diperlukan.'], 401);
+        }
+
         $siswa = Siswa::find($id);
         if (!$siswa) {
             return response()->json(['success' => false, 'message' => 'Data siswa tidak ditemukan.'], 404);
+        }
+
+        if (!$this->canAccessStudent($user, $siswa)) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak. Siswa di luar kelas binaan Anda.'], 403);
         }
 
         $settings = PengaturanSekolah::first();
@@ -122,12 +140,21 @@ class DataSiswaCetakController extends DataSiswaBaseController
      */
     public function cetakKartuMassal(Request $request)
     {
+        $user = $this->resolveUser($request);
+        if (!$user) {
+            return response()->json(['success' => false, 'message' => 'Autentikasi diperlukan.'], 401);
+        }
+
         $classId = $request->query('class_id');
         $academicYear = $this->getActiveAcademicYear();
         $academicYearId = $request->query('academic_year_id') ?: $academicYear?->id;
 
         if (!$classId) {
             return response()->json(['success' => false, 'message' => 'Parameter class_id diperlukan.'], 422);
+        }
+
+        if (!$this->canAccessClass($user, (string) $classId, $academicYearId ? (string) $academicYearId : null)) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak. Kelas di luar binaan Anda.'], 403);
         }
 
         $students = Siswa::where('status', 'aktif')
@@ -161,12 +188,21 @@ class DataSiswaCetakController extends DataSiswaBaseController
      */
     public function cetakBiodataMassal(Request $request)
     {
+        $user = $this->resolveUser($request);
+        if (!$user) {
+            return response()->json(['success' => false, 'message' => 'Autentikasi diperlukan.'], 401);
+        }
+
         $classId = $request->query('class_id');
         $academicYear = $this->getActiveAcademicYear();
         $academicYearId = $request->query('academic_year_id') ?: $academicYear?->id;
 
         if (!$classId) {
             return response()->json(['success' => false, 'message' => 'Parameter class_id diperlukan.'], 422);
+        }
+
+        if (!$this->canAccessClass($user, (string) $classId, $academicYearId ? (string) $academicYearId : null)) {
+            return response()->json(['success' => false, 'message' => 'Akses ditolak. Kelas di luar binaan Anda.'], 403);
         }
 
         $siswas = Siswa::where('status', 'aktif')

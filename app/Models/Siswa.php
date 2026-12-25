@@ -301,6 +301,11 @@ class Siswa extends Authenticatable
             ->where('status_aktif', true);
     }
 
+    public function profileChangeRequests(): HasMany
+    {
+        return $this->hasMany(StudentProfileChangeRequest::class, 'student_id');
+    }
+
 
 
     protected function noHp(): Attribute

@@ -37,8 +37,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'auth.web'         => \App\Http\Middleware\EnsureIsAdminWeb::class,
             'auth.setup'       => \App\Http\Middleware\EnsureCanAccessSetup::class,
             'maintenance'      => \App\Http\Middleware\CheckPortalMaintenance::class,
-            'auth.mobile'      => \App\Http\Middleware\AuthenticateMobileToken::class,
-            'auth.posting-api' => \App\Http\Middleware\AuthenticatePostingApiToken::class,
+            'auth.mobile'       => \App\Http\Middleware\AuthenticateMobileToken::class,
+            'auth.mobile-guru'  => \App\Http\Middleware\EnsureMobileGuru::class,
+            'auth.mobile-siswa' => \App\Http\Middleware\EnsureMobileSiswa::class,
+            'auth.posting-api'  => \App\Http\Middleware\AuthenticatePostingApiToken::class,
         ]);
 
         $middleware->redirectUsersTo(function (Request $request) {

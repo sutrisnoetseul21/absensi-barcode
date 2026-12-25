@@ -18,77 +18,18 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
 
 class GuruIjinKehadiranController extends Controller
 {
     /**
-     * Resolusi user yang terautentikasi (Sanctum Token / Fallback Base64 Token / Identifier Header / Query).
+     * Resolusi user yang terautentikasi (Hanya Sanctum Personal Access Token).
      */
     protected function resolveUser(Request $request): ?User
     {
-        try {
-            $sanctumUser = auth('sanctum')->user();
-            if ($sanctumUser instanceof User) {
-                return $sanctumUser;
-            }
-        } catch (\Throwable $e) {
-            // Abaikan jika tabel personal_access_tokens belum dimigrasi
-        }
-
-        $bearer = $request->bearerToken() ?: (string) $request->input('token', '');
-        if (!empty($bearer) && !str_contains($bearer, '|')) {
-            $decoded = base64_decode($bearer, true);
-            if ($decoded && str_contains($decoded, '|')) {
-                $parts = explode('|', $decoded);
-                $userId = $parts[0] ?? null;
-                if ($userId) {
-                    $user = User::find($userId);
-                    if ($user) {
-                        return $user;
-                    }
-                }
-            }
-        }
-
-        $identifier = trim((string) ($request->header('X-User-Identifier') ?: $request->input('identifier', '')));
-        if ($identifier !== '') {
-            $guru = Guru::where('nip', $identifier)
-                ->orWhere('name', $identifier)
-                ->first();
-            if ($guru) {
-                if ($guru->user_id) {
-                    $user = User::find($guru->user_id);
-                    if ($user) {
-                        return $user;
-                    }
-                }
-                $userByTeacher = User::where('teacher_id', $guru->id)->first();
-                if ($userByTeacher) {
-                    return $userByTeacher;
-                }
-
-                // Fallback objek user jika profil guru belum ter-link ke akun user
-                $virtualUser = new User();
-                $virtualUser->id = $guru->id;
-                $virtualUser->name = $guru->name;
-                $virtualUser->email = ($guru->nip ?: 'guru') . '@sekolah.id';
-                $virtualUser->teacher_id = $guru->id;
-                $virtualUser->setRelation('teacher', $guru);
-                $virtualUser->setRelation('guru', $guru);
-                return $virtualUser;
-            }
-
-            $user = User::where('email', $identifier)
-                ->orWhere('name', $identifier)
-                ->orWhere('email', 'like', $identifier . '@%')
-                ->first();
-            if ($user) {
-                return $user;
-            }
-        }
-
-        return null;
+        $user = auth('sanctum')->user() ?? $request->user();
+        return $user instanceof User ? $user : null;
     }
 
     /**
@@ -138,13 +79,6 @@ class GuruIjinKehadiranController extends Controller
         $actor = $user->teacher
             ?: ($user->teacher_id ? Guru::find($user->teacher_id) : null)
             ?: Guru::where('user_id', $user->id)->first();
-
-        if (!$actor) {
-            $reqIdent = trim((string) (request()->header('X-User-Identifier') ?: request()->input('identifier', '')));
-            if ($reqIdent !== '') {
-                $actor = Guru::where('nip', $reqIdent)->orWhere('name', $reqIdent)->first();
-            }
-        }
 
         if ($isAdminMode || $hasBypass) {
             $rawClasses = Kelas::whereHas('kelasAjarans', function ($query) use ($activeYearId) {
@@ -346,7 +280,11 @@ class GuruIjinKehadiranController extends Controller
             if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
                 $url = $path;
             } else {
-                $url = url('/api/v1/guru/ijin-kehadiran/file-stream?path=' . urlencode($cleanPath));
+                $url = URL::temporarySignedRoute(
+                    'api.mobile.ijin.file-stream',
+                    now()->addMinutes(30),
+                    ['path' => $cleanPath]
+                );
             }
 
             $attachmentsData[] = [
@@ -384,25 +322,32 @@ class GuruIjinKehadiranController extends Controller
         if (empty($accessInfo['all_class_ids'])) {
             return response()->json([
                 'success' => true,
+                'message' => 'Akun Anda belum ditugaskan sebagai Wali Kelas atau Guru BK pada tahun ajaran aktif.',
                 'data' => [
-                    'academic_year' => $activeYear?->name ?? 'Belum Diatur',
-                    'role_summary'  => $accessInfo['role_summary'] ?? 'Guru',
-                    'is_wali_kelas' => false,
-                    'is_bk'         => false,
-                    'classes'       => [],
-                    'counts'        => [
-                        'all'      => 0,
-                        'pending'  => 0,
+                    'requests' => [],
+                    'pagination' => [
+                        'current_page' => 1,
+                        'last_page' => 1,
+                        'per_page' => 15,
+                        'total' => 0,
+                    ],
+                    'today_stats' => [
+                        'pending' => 0,
                         'approved' => 0,
                         'rejected' => 0,
+                        'total' => 0,
                     ],
+                    'accessible_classes' => [],
                     'available_months' => [],
-                    'leave_requests'   => [
-                        'data'         => [],
-                        'current_page' => 1,
-                        'last_page'    => 1,
-                        'total'        => 0,
-                        'per_page'     => 15,
+                    'user_info' => [
+                        'name' => $user->name,
+                        'is_wali_kelas' => false,
+                        'is_bk' => (bool) ($accessInfo['is_bk'] ?? false),
+                        'role_summary' => $accessInfo['role_summary'] ?? 'Guru',
+                    ],
+                    'academic_year' => [
+                        'id' => $activeYear?->id,
+                        'name' => $activeYear?->name ?? 'Belum Diatur',
                     ],
                     'notice' => 'Akun Anda belum ditugaskan sebagai Wali Kelas atau Guru BK pada tahun ajaran aktif.',
                 ],
@@ -1097,52 +1042,57 @@ class GuruIjinKehadiranController extends Controller
 
     /**
      * GET /api/v1/guru/ijin-kehadiran/file-stream
-     * Melayani file lampiran dengan header Access-Control-Allow-Origin: *
-     * agar gambar dapat dimuat di Flutter Web / Mobile tanpa terblokir CORS policy browser.
+     * Melayani file lampiran ijin siswa menggunakan Temporary Signed URL.
+     * Hanya mengizinkan berkas di dalam direktori leave-requests/ (anti path-traversal).
      */
     public function streamFile(Request $request): \Symfony\Component\HttpFoundation\Response
     {
-        $path = $request->input('path');
-        if (empty($path)) {
+        if (!$request->hasValidSignature()) {
+            abort(403, 'Tautan lampiran tidak valid atau sudah kedaluwarsa.');
+        }
+
+        $path = (string) $request->query('path', '');
+        if ($path === '') {
             abort(404, 'Path berkas tidak diberikan.');
         }
 
-        $cleanPath = ltrim(str_replace(['public/', '/storage/', 'storage/'], '', $path), '/');
+        $cleanPath = ltrim(str_replace(['public/', '/storage/', 'storage/', '\\'], ['', '', '', '/'], $path), '/');
 
-        // Cegah path traversal
-        if (str_contains($cleanPath, '..')) {
+        // Cegah path traversal & batasi hanya ke folder leave-requests
+        if (str_contains($cleanPath, '..') || str_contains($cleanPath, "\0")) {
             abort(403, 'Akses path tidak valid.');
+        }
+
+        if (!str_starts_with($cleanPath, 'leave-requests/')) {
+            if (!str_contains($cleanPath, '/')) {
+                $cleanPath = 'leave-requests/' . $cleanPath;
+            } else {
+                abort(403, 'Akses direktori tidak diizinkan.');
+            }
         }
 
         $disk = Storage::disk('public');
         if (!$disk->exists($cleanPath)) {
-            if (!str_contains($cleanPath, '/') && $disk->exists('leave-requests/' . $cleanPath)) {
-                $cleanPath = 'leave-requests/' . $cleanPath;
-            } else {
-                // Jika file fisik tidak ada di disk (misal dump db tanpa folder storage), kembalikan SVG placeholder
-                $fileNameEscaped = htmlspecialchars(basename($cleanPath));
-                $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240" viewBox="0 0 400 240"><rect width="100%" height="100%" fill="#F1F5F9" rx="12"/><path d="M170 80h60v20h-60zm-20 30h100v12H150zm10 20h80v12h-80z" fill="#94A3B8"/><text x="50%" y="68%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="bold" fill="#334155">' . $fileNameEscaped . '</text><text x="50%" y="82%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#64748B">(Berkas lampiran tercatat di database)</text></svg>';
-                return response($svg, 200, [
-                    'Content-Type' => 'image/svg+xml',
-                    'Access-Control-Allow-Origin' => '*',
-                    'Access-Control-Allow-Methods' => 'GET, OPTIONS',
-                    'Access-Control-Allow-Headers' => '*',
-                    'Cache-Control' => 'no-cache',
-                ]);
-            }
+            return response()->json([
+                'success' => false,
+                'message' => 'Berkas lampiran tidak ditemukan di penyimpanan server.',
+            ], 404);
         }
 
-        $fullPath = $disk->path($cleanPath);
+        $allowedBase = realpath($disk->path('leave-requests'));
+        $fullPath = realpath($disk->path($cleanPath));
+        if (!$allowedBase || !$fullPath || !str_starts_with($fullPath, $allowedBase . DIRECTORY_SEPARATOR)) {
+            abort(403, 'Akses path di luar direktori yang diizinkan.');
+        }
+
         $mime = $disk->mimeType($cleanPath) ?: 'application/octet-stream';
-        $filename = basename($cleanPath);
+        $filename = basename($fullPath);
 
         return response()->file($fullPath, [
             'Content-Type' => $mime,
             'Content-Disposition' => 'inline; filename="' . $filename . '"',
-            'Access-Control-Allow-Origin' => '*',
-            'Access-Control-Allow-Methods' => 'GET, OPTIONS',
-            'Access-Control-Allow-Headers' => '*',
-            'Cache-Control' => 'public, max-age=86400',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, max-age=1800',
         ]);
     }
 }

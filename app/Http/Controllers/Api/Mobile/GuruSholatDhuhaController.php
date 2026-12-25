@@ -25,51 +25,13 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class GuruSholatDhuhaController extends Controller
 {
+    /**
+     * Resolusi user yang terautentikasi (Hanya Sanctum Personal Access Token).
+     */
     protected function resolveUser(Request $request): ?User
     {
-        try {
-            $sanctumUser = auth('sanctum')->user();
-            if ($sanctumUser instanceof User) {
-                return $sanctumUser;
-            }
-        } catch (\Throwable) {
-            // Abaikan jika sanctum token tidak tersedia
-        }
-
-        $bearer = $request->bearerToken();
-        if (! empty($bearer) && ! str_contains($bearer, '|')) {
-            $decoded = base64_decode($bearer, true);
-            if ($decoded && str_contains($decoded, '|')) {
-                $parts = explode('|', $decoded);
-                if (! empty($parts[0])) {
-                    $user = User::find($parts[0]);
-                    if ($user) {
-                        return $user;
-                    }
-                }
-            }
-        }
-
-        $identifier = trim((string) ($request->header('X-User-Identifier') ?: $request->input('identifier', '')));
-        if ($identifier !== '') {
-            $guru = Guru::where('nip', $identifier)->orWhere('name', $identifier)->first();
-            if ($guru) {
-                $user = $guru->user_id ? User::find($guru->user_id) : User::where('teacher_id', $guru->id)->first();
-                if ($user) {
-                    return $user;
-                }
-            }
-
-            $user = User::where('email', $identifier)
-                ->orWhere('name', $identifier)
-                ->orWhere('email', 'like', $identifier . '@%')
-                ->first();
-            if ($user) {
-                return $user;
-            }
-        }
-
-        return null;
+        $user = auth('sanctum')->user() ?? $request->user();
+        return $user instanceof User ? $user : null;
     }
 
     protected function isSholatDhuhaEnabled(): bool

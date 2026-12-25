@@ -26,62 +26,12 @@ use Maatwebsite\Excel\Facades\Excel;
 class GuruSholatDhuhurController extends Controller
 {
     /**
-     * Resolusi user yang terautentikasi (Sanctum Token / Fallback Base64 Token / Identifier Header).
+     * Resolusi user yang terautentikasi (Hanya Sanctum Personal Access Token).
      */
     protected function resolveUser(Request $request): ?User
     {
-        try {
-            $sanctumUser = auth('sanctum')->user();
-            if ($sanctumUser instanceof User) {
-                return $sanctumUser;
-            }
-        } catch (\Throwable $e) {
-            // Abaikan jika tabel personal_access_tokens belum dimigrasi
-        }
-
-        $bearer = $request->bearerToken();
-        if (!empty($bearer) && !str_contains($bearer, '|')) {
-            $decoded = base64_decode($bearer, true);
-            if ($decoded && str_contains($decoded, '|')) {
-                $parts = explode('|', $decoded);
-                $userId = $parts[0] ?? null;
-                if ($userId) {
-                    $user = User::find($userId);
-                    if ($user) {
-                        return $user;
-                    }
-                }
-            }
-        }
-
-        $identifier = trim((string) ($request->header('X-User-Identifier') ?: $request->input('identifier', '')));
-        if ($identifier !== '') {
-            $guru = Guru::where('nip', $identifier)
-                ->orWhere('name', $identifier)
-                ->first();
-            if ($guru) {
-                if ($guru->user_id) {
-                    $user = User::find($guru->user_id);
-                    if ($user) {
-                        return $user;
-                    }
-                }
-                $userByTeacher = User::where('teacher_id', $guru->id)->first();
-                if ($userByTeacher) {
-                    return $userByTeacher;
-                }
-            }
-
-            $user = User::where('email', $identifier)
-                ->orWhere('name', $identifier)
-                ->orWhere('email', 'like', $identifier . '@%')
-                ->first();
-            if ($user) {
-                return $user;
-            }
-        }
-
-        return null;
+        $user = auth('sanctum')->user() ?? $request->user();
+        return $user instanceof User ? $user : null;
     }
 
     /**
@@ -1051,6 +1001,47 @@ class GuruSholatDhuhurController extends Controller
             'success' => false,
             'message' => 'Gagal mengirim via sistem gateway WhatsApp. Anda dapat menggunakan tombol "Buka di WA" sebagai alternatif.',
         ], 500);
+    }
+
+    /**
+     * POST /api/v1/guru/sholat-dhuhur/export-link
+     * Menerbitkan temporary signed URL (2 menit) agar browser eksternal dapat mengunduh
+     * laporan Excel/PDF tanpa meletakkan Bearer token di URL query string.
+     */
+    public function exportLink(Request $request): JsonResponse
+    {
+        if (!$this->isSholatDhuhurEnabled()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Fitur Presensi Sholat Dhuhur sedang dinonaktifkan di Pengaturan Presensi.',
+            ], 403);
+        }
+
+        $user = $this->resolveUser($request);
+        if (!$user) {
+            return response()->json(['success' => false, 'message' => 'Autentikasi diperlukan.'], 401);
+        }
+
+        $params = array_filter([
+            'academic_year_id' => $request->input('academic_year_id'),
+            'class_id' => $request->input('class_id'),
+            'jenis' => strtolower((string) $request->input('jenis', 'bulanan')),
+            'month_year' => $request->input('month_year', date('m-Y')),
+            'semester' => $request->input('semester', (int) date('m') >= 7 ? 'ganjil' : 'genap'),
+            'date' => $request->input('date'),
+            'koordinator_id' => $request->input('koordinator_id'),
+        ], fn ($v) => $v !== null && $v !== '');
+
+        $url = \Illuminate\Support\Facades\URL::temporarySignedRoute(
+            'api.mobile.guru.sholat-dhuhur.export-signed',
+            now()->addMinutes(2),
+            $params
+        );
+
+        return response()->json([
+            'success' => true,
+            'data' => ['url' => $url],
+        ]);
     }
 
     /**

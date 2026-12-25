@@ -5,6 +5,9 @@ namespace Tests\Feature\Api;
 use App\Models\EnrollmentSiswa;
 use App\Models\Guru;
 use App\Models\Kelas;
+use App\Models\KelasAjaran;
+use App\Models\MataPelajaran;
+use App\Models\Pengajaran;
 use App\Models\PengaturanSekolah;
 use App\Models\Siswa;
 use App\Models\TahunAjaran;
@@ -86,6 +89,7 @@ class DirektoriLookupApiTest extends TestCase
     {
         $this->getJson('/api/web/cari-siswa?nisn=0012345678')->assertStatus(401);
         $this->getJson('/api/web/cari-guru?nip=198501012010012001')->assertStatus(401);
+        $this->getJson('/api/web/tugas-guru')->assertStatus(401);
         $this->postJson('/api/web/ganti-password-siswa', ['nisn' => '0012345678', 'password_baru' => 'PasswordBaru123'])->assertStatus(401);
         $this->postJson('/api/web/ganti-password-guru', ['nip' => '198501012010012001', 'password_baru' => 'PasswordBaru123'])->assertStatus(401);
     }
@@ -213,5 +217,163 @@ class DirektoriLookupApiTest extends TestCase
         $this->withToken($this->token)
             ->postJson('/api/web/ganti-password-guru', ['nip' => '9999999999', 'password_baru' => 'ValidPass123'])
             ->assertStatus(404);
+    }
+
+    public function test_tugas_guru_returns_subjects_classes_and_wali_kelas_status(): void
+    {
+        [, , $guruWali] = $this->seedData();
+        $tahun = TahunAjaran::where('status', 'aktif')->firstOrFail();
+        $kelas7A = Kelas::where('name', '7A')->firstOrFail();
+        $kelas7B = Kelas::create(['name' => '7B', 'grade_level' => 7]);
+
+        // Tahun ajaran arsip untuk memastikan tidak tercampur
+        $tahunArsip = TahunAjaran::create([
+            'name'       => '2025/2026',
+            'start_year' => 2025,
+            'end_year'   => 2026,
+            'status'     => 'arsip',
+        ]);
+
+        $ka7A = KelasAjaran::create([
+            'class_id'         => $kelas7A->id,
+            'academic_year_id' => $tahun->id,
+            'teacher_id'       => $guruWali->id,
+        ]);
+        $ka7B = KelasAjaran::create([
+            'class_id'         => $kelas7B->id,
+            'academic_year_id' => $tahun->id,
+            'teacher_id'       => null,
+        ]);
+        $kaArsip = KelasAjaran::create([
+            'class_id'         => $kelas7B->id,
+            'academic_year_id' => $tahunArsip->id,
+            'teacher_id'       => $guruWali->id,
+        ]);
+
+        $guruNonWaliUser = User::factory()->create([
+            'name'  => 'Budi Santoso, S.Pd.',
+            'email' => 'budi.santoso@sekolah.test',
+        ]);
+        $guruNonWali = Guru::create([
+            'user_id' => $guruNonWaliUser->id,
+            'name'    => 'Budi Santoso, S.Pd.',
+            'nip'     => '198602022011011002',
+            'no_hp'   => '085699998888',
+        ]);
+
+        $mtk = MataPelajaran::create([
+            'nama_mapel' => 'Matematika',
+            'kode_mapel' => 'MTK',
+            'kategori'   => 'Umum',
+        ]);
+        $inf = MataPelajaran::create([
+            'nama_mapel' => 'Informatika',
+            'kode_mapel' => 'INF',
+            'kategori'   => 'Umum',
+        ]);
+        $ipa = MataPelajaran::create([
+            'nama_mapel' => 'IPA',
+            'kode_mapel' => 'IPA',
+            'kategori'   => 'Umum',
+        ]);
+
+        // Guru wali mengajar Matematika di 7A & 7B (TA aktif) + pivot Informatika (tanpa kelas)
+        Pengajaran::create([
+            'class_academic_year_id' => $ka7B->id,
+            'teacher_id'             => $guruWali->id,
+            'mata_pelajaran_id'      => $mtk->id,
+        ]);
+        Pengajaran::create([
+            'class_academic_year_id' => $ka7A->id,
+            'teacher_id'             => $guruWali->id,
+            'mata_pelajaran_id'      => $mtk->id,
+        ]);
+        $guruWali->mataPelajarans()->attach([$mtk->id, $inf->id]);
+
+        // Penugasan di TA arsip tidak boleh muncul
+        Pengajaran::create([
+            'class_academic_year_id' => $kaArsip->id,
+            'teacher_id'             => $guruNonWali->id,
+            'mata_pelajaran_id'      => $ipa->id,
+        ]);
+        $guruNonWali->mataPelajarans()->attach([$ipa->id]);
+
+        // 1. Semua guru
+        $all = $this->withToken($this->token)
+            ->getJson('/api/web/tugas-guru')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('meta.tahun_ajaran_aktif', '2026/2027');
+
+        $expectedKeys = [
+            'id',
+            'is_wali_kelas',
+            'kelas_wali',
+            'mata_pelajaran',
+            'mengajar',
+            'nama',
+            'nip',
+            'ringkasan_mengajar',
+        ];
+        $itemKeys = array_keys($all->json('data.0'));
+        sort($itemKeys);
+        $this->assertSame($expectedKeys, $itemKeys);
+
+        // 2. Lookup by NIP (guru wali)
+        $byNip = $this->withToken($this->token)
+            ->getJson('/api/web/tugas-guru?nip=198501012010012001')
+            ->assertOk()
+            ->assertJsonPath('tahun_ajaran_aktif', '2026/2027')
+            ->assertJsonPath('data.is_wali_kelas', true)
+            ->assertJsonPath('data.kelas_wali', ['7A'])
+            ->assertJsonPath('data.mata_pelajaran', ['Informatika', 'Matematika'])
+            ->assertJsonPath('data.mengajar.0.mata_pelajaran', 'Matematika')
+            ->assertJsonPath('data.mengajar.0.kode_mapel', 'MTK')
+            ->assertJsonPath('data.mengajar.0.kelas', ['7A', '7B'])
+            ->assertJsonPath('data.ringkasan_mengajar', ['Matematika (7A, 7B)']);
+
+        $singleKeys = array_keys($byNip->json('data'));
+        sort($singleKeys);
+        $this->assertSame($expectedKeys, $singleKeys);
+
+        // 3. Lookup by email (non-wali, TA arsip tidak masuk mengajar)
+        $this->withToken($this->token)
+            ->getJson('/api/web/tugas-guru?email=BUDI.SANTOSO@sekolah.test')
+            ->assertOk()
+            ->assertJsonPath('data.is_wali_kelas', false)
+            ->assertJsonPath('data.kelas_wali', [])
+            ->assertJsonPath('data.mata_pelajaran', ['IPA'])
+            ->assertJsonPath('data.mengajar', [])
+            ->assertJsonPath('data.ringkasan_mengajar', []);
+
+        // 4. Filter wali_kelas=1 / 0
+        $this->withToken($this->token)
+            ->getJson('/api/web/tugas-guru?wali_kelas=1')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.nip', '198501012010012001');
+
+        $this->withToken($this->token)
+            ->getJson('/api/web/tugas-guru?wali_kelas=tidak')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.nip', '198602022011011002');
+
+        // 5. Filter mapel & nama
+        $this->withToken($this->token)
+            ->getJson('/api/web/tugas-guru?mapel=MTK')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.nip', '198501012010012001');
+
+        $this->withToken($this->token)
+            ->getJson('/api/web/tugas-guru?nama=Budi')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.nip', '198602022011011002');
+
+        // 6. Invalid wali_kelas -> 422, NIP not found -> 404
+        $this->withToken($this->token)->getJson('/api/web/tugas-guru?wali_kelas=mungkin')->assertStatus(422);
+        $this->withToken($this->token)->getJson('/api/web/tugas-guru?nip=0000000000')->assertStatus(404);
     }
 }

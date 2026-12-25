@@ -15,6 +15,8 @@ use App\Models\Peminjaman;
 use App\Models\JurnalPembelajaran;
 use App\Models\KonsultasiGuruWali;
 use App\Models\SpikapLaporan;
+use App\Models\StudentProfileChangeRequest;
+use App\Models\Ekstrakurikuler;
 use App\Models\PengaturanSekolah;
 use App\Models\PresensiNotificationSetting;
 use App\Services\PresensiRekapService;
@@ -31,65 +33,12 @@ use Illuminate\Http\Request;
 class GuruPresensiController extends Controller
 {
     /**
-     * Resolusi user yang terautentikasi (Sanctum Token / Fallback Base64 Token / Identifier Header).
+     * Resolusi user yang terautentikasi (Hanya Sanctum Personal Access Token).
      */
     protected function resolveUser(Request $request): ?User
     {
-        // 1. Coba melalui guard Sanctum
-        try {
-            $sanctumUser = auth('sanctum')->user();
-            if ($sanctumUser instanceof User) {
-                return $sanctumUser;
-            }
-        } catch (\Throwable $e) {
-            // Abaikan jika tabel personal_access_tokens belum dimigrasi
-        }
-
-        // 2. Coba decode Fallback Token (base64: user_id|timestamp|random)
-        $bearer = $request->bearerToken();
-        if (!empty($bearer) && !str_contains($bearer, '|')) {
-            $decoded = base64_decode($bearer, true);
-            if ($decoded && str_contains($decoded, '|')) {
-                $parts = explode('|', $decoded);
-                $userId = $parts[0] ?? null;
-                if ($userId) {
-                    $user = User::find($userId);
-                    if ($user) {
-                        return $user;
-                    }
-                }
-            }
-        }
-
-        // 3. Coba melalui parameter atau header identifier (prioritaskan pencocokan NIP Guru lebih dulu)
-        $identifier = trim((string) ($request->header('X-User-Identifier') ?: $request->input('identifier', '')));
-        if ($identifier !== '') {
-            $guru = Guru::where('nip', $identifier)
-                ->orWhere('name', $identifier)
-                ->first();
-            if ($guru) {
-                if ($guru->user_id) {
-                    $user = User::find($guru->user_id);
-                    if ($user) {
-                        return $user;
-                    }
-                }
-                $userByTeacher = User::where('teacher_id', $guru->id)->first();
-                if ($userByTeacher) {
-                    return $userByTeacher;
-                }
-            }
-
-            $user = User::where('email', $identifier)
-                ->orWhere('name', $identifier)
-                ->orWhere('email', 'like', $identifier . '@%')
-                ->first();
-            if ($user) {
-                return $user;
-            }
-        }
-
-        return null;
+        $user = auth('sanctum')->user() ?? $request->user();
+        return $user instanceof User ? $user : null;
     }
 
     /**
@@ -194,9 +143,11 @@ class GuruPresensiController extends Controller
             ];
         })->values();
 
-        $roleSummary = 'Wali Kelas';
-        if ($isGuruBk && !empty($pantauClassIds) && !empty($waliClassIds)) {
+        $roleSummary = 'Guru';
+        if (!empty($waliClassIds) && ($isGuruBk || !empty($pantauClassIds))) {
             $roleSummary = 'Wali Kelas & Guru BK';
+        } elseif (!empty($waliClassIds)) {
+            $roleSummary = 'Wali Kelas';
         } elseif ($isGuruBk || !empty($pantauClassIds)) {
             $roleSummary = 'Guru BK';
         }
@@ -228,9 +179,16 @@ class GuruPresensiController extends Controller
         $jurnalHariIniCount = 0;
         $totalJurnalCount = 0;
         $pendingKonsultasiCount = 0;
+        $pendingProfileChangeCount = 0;
         $spikapCount = 0;
         $spikapAktifCount = 0;
         $spikapDaruratCount = 0;
+        $spikapSingleDaruratId = null;
+        $spikapSingleDaruratTicket = null;
+        $enableSholatDhuha = (bool) ($sekolah?->enable_sholat_dhuha ?? false);
+        $enableEkstrakurikuler = (bool) ($sekolah?->enable_ekstrakurikuler ?? true);
+        $canAccessEkskul = false;
+        $ekskulBinaanCount = 0;
 
         $activeYear = $this->getActiveAcademicYear();
         $accessInfo = $this->getAccessibleClasses($user, $activeYear?->id);
@@ -292,10 +250,33 @@ class GuruPresensiController extends Controller
             } catch (\Throwable $e) {}
         }
 
+        $canAccessAkademik = false;
+        $canAccessIjin = false;
+        $canAccessGuruWali = false;
         $canAccessSpikap = false;
         $spikapRoleLabel = 'Guru Mata Pelajaran';
 
         if ($user) {
+            try {
+                $isWaliAktif = method_exists($user, 'isWaliKelasAktif') && $user->isWaliKelasAktif();
+                $isWaliMurni = method_exists($user, 'isWaliKelasMurni') && $user->isWaliKelasMurni();
+                $isGuruBk = method_exists($user, 'isGuruBk') && $user->isGuruBk();
+                $hasKelasPantau = $teacher && $teacher->kelasPantau()
+                    ->when($activeYear, fn ($q) => $q->where('academic_year_id', $activeYear->id))
+                    ->exists();
+
+                $canAccessAkademik = $isWaliAktif || !empty($accessInfo['is_bypass']);
+                $canAccessIjin = $isWaliMurni || ($isGuruBk && $hasKelasPantau) || !empty($accessInfo['is_bypass']);
+            } catch (\Throwable $e) {
+                $canAccessAkademik = !empty($accessibleClassIds);
+                $canAccessIjin = !empty($accessibleClassIds);
+            }
+
+            try {
+                $kelompokGw = $teacher?->kelompokGuruWali;
+                $canAccessGuruWali = (bool) ($kelompokGw && $kelompokGw->status_aktif);
+            } catch (\Throwable $e) {}
+
             try {
                 $isAdmin = $user->hasAnyRole(['super_admin', 'spikap_admin']);
                 $isKs = $user->isKepalaSekolah() || $user->hasRole('spikap_kepala_sekolah');
@@ -322,8 +303,61 @@ class GuruPresensiController extends Controller
                     $spikapCount = SpikapLaporan::forUser($user)->count();
                     $spikapAktifCount = SpikapLaporan::forUser($user)->aktif()->count();
                     $spikapDaruratCount = SpikapLaporan::forUser($user)->darurat()->aktif()->count();
+                    if ($spikapDaruratCount === 1) {
+                        $singleDarurat = SpikapLaporan::forUser($user)
+                            ->darurat()
+                            ->aktif()
+                            ->latest('created_at')
+                            ->first(['id', 'nomor_tiket']);
+                        $spikapSingleDaruratId = $singleDarurat ? (int) $singleDarurat->id : null;
+                        $spikapSingleDaruratTicket = $singleDarurat?->nomor_tiket;
+                    }
                 }
             } catch (\Throwable $e) {}
+
+            // Hitung ajuan perubahan Alamat & No. HP siswa yang menunggu persetujuan Wali Kelas
+            if ($canAccessAkademik && $activeYear && !empty($accessibleClassIds)) {
+                try {
+                    $pendingProfileChangeCount = StudentProfileChangeRequest::where('status', 'pending')
+                        ->whereHas('student.enrollments', function ($q) use ($accessibleClassIds, $activeYear) {
+                            $q->whereIn('class_id', $accessibleClassIds)
+                                ->where('academic_year_id', $activeYear->id)
+                                ->where('status', 'aktif');
+                        })
+                        ->count();
+                } catch (\Throwable $e) {}
+            }
+
+            // Cek akses Pembina Ekstrakurikuler (atau Admin) jika fitur aktif
+            if ($enableEkstrakurikuler && $activeYear) {
+                try {
+                    $isAdminEkskul = (method_exists($user, 'isSuperAdmin') && $user->isSuperAdmin())
+                        || $user->hasAnyRole(['super_admin', 'admin_presensi', 'admin_presensi_editor', 'admin_akademik_editor']);
+
+                    $ekskulQuery = Ekstrakurikuler::aktif()
+                        ->where('academic_year_id', $activeYear->id);
+
+                    if (!$isAdminEkskul) {
+                        if ($teacher) {
+                            $ekskulQuery->whereHas('pembinas', fn ($q) => $q->where('teachers.id', $teacher->id));
+                        } else {
+                            $ekskulQuery->whereRaw('1 = 0');
+                        }
+                    }
+
+                    $ekskulBinaanCount = $ekskulQuery->count();
+                    $canAccessEkskul = $ekskulBinaanCount > 0;
+                } catch (\Throwable $e) {}
+            }
+        }
+
+        if (!$canAccessIjin) {
+            $pendingLeaveCount = 0;
+            $approvedLeaveCount = 0;
+            $rejectedLeaveCount = 0;
+        }
+        if (!$canAccessGuruWali) {
+            $pendingKonsultasiCount = 0;
         }
 
         return response()->json([
@@ -334,6 +368,9 @@ class GuruPresensiController extends Controller
                 'photo_url' => $teacher?->photo_path ? asset('storage/' . $teacher->photo_path) : null,
                 'role_summary' => $accessInfo['role_summary'],
                 'is_bk' => $accessInfo['is_bk'],
+                'can_access_akademik' => $canAccessAkademik,
+                'can_access_ijin' => $canAccessIjin,
+                'can_access_guru_wali' => $canAccessGuruWali,
                 'kelas_ampu_count' => $kelasAmpuCount,
                 'total_students_count' => $totalStudentsCount,
                 'jurnal_hari_ini_count' => $jurnalHariIniCount,
@@ -341,6 +378,7 @@ class GuruPresensiController extends Controller
                 'pending_leave_count' => $pendingLeaveCount,
                 'approved_leave_count' => $approvedLeaveCount,
                 'rejected_leave_count' => $rejectedLeaveCount,
+                'pending_profile_change_count' => $pendingProfileChangeCount,
                 'active_books_count' => $activeBooksCount,
                 'pending_konsultasi_count' => $pendingKonsultasiCount,
                 'can_access_spikap' => $canAccessSpikap,
@@ -348,7 +386,13 @@ class GuruPresensiController extends Controller
                 'spikap_count' => $spikapCount,
                 'spikap_aktif_count' => $spikapAktifCount,
                 'spikap_darurat_count' => $spikapDaruratCount,
+                'spikap_single_darurat_id' => $spikapSingleDaruratId,
+                'spikap_single_darurat_ticket' => $spikapSingleDaruratTicket,
                 'enable_sholat_dhuhur' => (bool) ($sekolah?->enable_sholat_dhuhur ?? true),
+                'enable_sholat_dhuha' => $enableSholatDhuha,
+                'enable_ekstrakurikuler' => $enableEkstrakurikuler,
+                'can_access_ekskul' => $canAccessEkskul,
+                'ekskul_binaan_count' => $ekskulBinaanCount,
             ],
         ]);
     }
@@ -849,6 +893,39 @@ class GuruPresensiController extends Controller
             'success' => false,
             'message' => 'Gagal mengirim pesan WhatsApp via sistem gateway. Silakan periksa koneksi WhatsApp Gateway.',
         ], 500);
+    }
+
+    /**
+     * POST /api/v1/guru/presensi/export-link
+     * Menerbitkan temporary signed URL (2 menit) agar browser eksternal dapat mengunduh
+     * laporan Excel/PDF tanpa meletakkan Bearer token di URL query string.
+     */
+    public function exportLink(Request $request): JsonResponse
+    {
+        $user = $this->resolveUser($request);
+        if (!$user) {
+            return response()->json(['success' => false, 'message' => 'Autentikasi diperlukan.'], 401);
+        }
+
+        $params = array_filter([
+            'academic_year_id' => $request->input('academic_year_id'),
+            'class_id' => $request->input('class_id'),
+            'jenis' => $request->input('jenis', 'bulanan'),
+            'month_year' => $request->input('month_year', date('m-Y')),
+            'semester' => $request->input('semester', (int) date('m') >= 7 ? 'ganjil' : 'genap'),
+            'format' => strtolower((string) $request->input('format', 'excel')),
+        ], fn ($v) => $v !== null && $v !== '');
+
+        $url = \Illuminate\Support\Facades\URL::temporarySignedRoute(
+            'api.mobile.guru.presensi.export-signed',
+            now()->addMinutes(2),
+            $params
+        );
+
+        return response()->json([
+            'success' => true,
+            'data' => ['url' => $url],
+        ]);
     }
 
     /**

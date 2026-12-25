@@ -35,6 +35,13 @@ class DataSiswaEditController extends DataSiswaBaseController
             ], 404);
         }
 
+        if (!$this->canAccessStudent($user, $student)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Siswa ini berada di luar kelas binaan Anda.',
+            ], 403);
+        }
+
         $photoUrl = null;
         if ($student->photo_path && Storage::disk('public')->exists($student->photo_path)) {
             $photoUrl = url(Storage::url($student->photo_path));
@@ -96,6 +103,13 @@ class DataSiswaEditController extends DataSiswaBaseController
                 'success' => false,
                 'message' => 'Data siswa tidak ditemukan.',
             ], 404);
+        }
+
+        if (!$this->canAccessStudent($user, $student)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Anda tidak memiliki kewenangan memperbarui biodata siswa ini.',
+            ], 403);
         }
 
         $request->validate([
@@ -175,6 +189,13 @@ class DataSiswaEditController extends DataSiswaBaseController
             ], 404);
         }
 
+        if (!$this->canAccessStudent($user, $student)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Anda tidak memiliki kewenangan mengubah nomor HP siswa ini.',
+            ], 403);
+        }
+
         $request->validate([
             'no_hp' => 'nullable|string|max:30',
             'no_hp_orang_tua' => 'nullable|string|max:30',
@@ -215,6 +236,13 @@ class DataSiswaEditController extends DataSiswaBaseController
                 'success' => false,
                 'message' => 'Data siswa tidak ditemukan.',
             ], 404);
+        }
+
+        if (!$this->canAccessStudent($user, $student)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Anda tidak memiliki kewenangan mereset password siswa ini.',
+            ], 403);
         }
 
         if (!$student->user_id) {
@@ -268,6 +296,13 @@ class DataSiswaEditController extends DataSiswaBaseController
                 'success' => false,
                 'message' => 'Data siswa tidak ditemukan.',
             ], 404);
+        }
+
+        if (!$this->canAccessStudent($user, $student)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Anda tidak memiliki kewenangan mengubah foto siswa ini.',
+            ], 403);
         }
 
         $request->validate([

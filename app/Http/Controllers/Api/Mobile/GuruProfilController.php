@@ -15,69 +15,12 @@ use Illuminate\Validation\ValidationException;
 class GuruProfilController extends Controller
 {
     /**
-     * Resolusi user yang terautentikasi (Sanctum Token / Fallback Base64 Token / Header X-User-Identifier / Query).
+     * Resolusi user yang terautentikasi (Hanya Sanctum Personal Access Token).
      */
     protected function resolveUser(Request $request): ?User
     {
-        try {
-            $sanctumUser = auth('sanctum')->user();
-            if ($sanctumUser instanceof User) {
-                return $sanctumUser;
-            }
-        } catch (\Throwable $e) {}
-
-        $bearer = $request->bearerToken() ?: (string) $request->input('token', '');
-        if (!empty($bearer) && !str_contains($bearer, '|')) {
-            $decoded = base64_decode($bearer, true);
-            if ($decoded && str_contains($decoded, '|')) {
-                $parts = explode('|', $decoded);
-                $userId = $parts[0] ?? null;
-                if ($userId) {
-                    $user = User::find($userId);
-                    if ($user) {
-                        return $user;
-                    }
-                }
-            }
-        }
-
-        $identifier = trim((string) ($request->header('X-User-Identifier') ?: $request->input('identifier', '')));
-        if ($identifier !== '') {
-            $guru = Guru::where('nip', $identifier)
-                ->orWhere('name', $identifier)
-                ->first();
-            if ($guru) {
-                if ($guru->user_id) {
-                    $user = User::find($guru->user_id);
-                    if ($user) {
-                        return $user;
-                    }
-                }
-                $userByTeacher = User::where('teacher_id', $guru->id)->first();
-                if ($userByTeacher) {
-                    return $userByTeacher;
-                }
-
-                $virtualUser = new User();
-                $virtualUser->id = $guru->id;
-                $virtualUser->name = $guru->name;
-                $virtualUser->email = ($guru->nip ?: 'guru') . '@sekolah.id';
-                $virtualUser->teacher_id = $guru->id;
-                $virtualUser->setRelation('teacher', $guru);
-                $virtualUser->setRelation('guru', $guru);
-                return $virtualUser;
-            }
-
-            $user = User::where('email', $identifier)
-                ->orWhere('name', $identifier)
-                ->orWhere('email', 'like', $identifier . '@%')
-                ->first();
-            if ($user) {
-                return $user;
-            }
-        }
-
-        return null;
+        $user = auth('sanctum')->user() ?? $request->user();
+        return $user instanceof User ? $user : null;
     }
 
     /**

@@ -92,13 +92,15 @@ class AuthController extends Controller
             $roleLabel = 'Administrator';
         }
 
-        // 6. Terbitkan Sanctum Personal Access Token
+        // 6. Terbitkan Sanctum Personal Access Token (Wajib — tanpa fallback tidak aman)
         $deviceName = $request->device_name ?: 'Mobile App (' . ($request->header('User-Agent') ?: 'Flutter') . ')';
         try {
             $token = $user->createToken($deviceName)->plainTextToken;
         } catch (\Throwable $e) {
-            // Fallback token aman jika tabel personal_access_tokens belum dibuat/dimigrasi di database
-            $token = base64_encode($user->id . '|' . now()->timestamp . '|' . \Illuminate\Support\Str::random(40));
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menerbitkan token sesi. Pastikan migrasi Sanctum sudah dijalankan di server.',
+            ], 500);
         }
 
         // 7. Ambil Avatar / Foto Profil
@@ -164,7 +166,11 @@ class AuthController extends Controller
      */
     public function logout(Request $request): JsonResponse
     {
-        $request->user()->currentAccessToken()->delete();
+        $user = $request->user();
+        $currentToken = $user?->currentAccessToken();
+        if ($currentToken && method_exists($currentToken, 'delete')) {
+            $currentToken->delete();
+        }
 
         return response()->json([
             'success' => true,

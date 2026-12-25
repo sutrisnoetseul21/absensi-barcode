@@ -6,6 +6,10 @@ use App\Models\Presensi;
 use App\Models\PresensiSholatDhuha;
 use App\Models\PresensiSholatDhuhur;
 use App\Models\LeaveRequest;
+use App\Models\EkstrakurikulerPertemuan;
+use App\Models\EkstrakurikulerPresensi;
+use App\Models\EkstrakurikulerSiswa;
+use App\Models\KelompokGuruWaliSiswa;
 use App\Models\KonsultasiGuruWali;
 use App\Models\Peminjaman;
 use App\Models\SpikapLaporan;
@@ -135,6 +139,10 @@ class SiswaDashboardController extends BaseSiswaApiController
 
         $spikapReportsCount = SpikapLaporan::where('student_id', $student->id)->count();
 
+        $hasGuruWali = KelompokGuruWaliSiswa::where('student_id', $student->id)
+            ->where('status_aktif', true)
+            ->exists();
+
         // 4. Identitas Sekolah & Logo
         $schoolLogoUrl = null;
         $logoPath = $sekolah?->school_logo_path ?? $sekolah?->logo_path;
@@ -165,11 +173,19 @@ class SiswaDashboardController extends BaseSiswaApiController
                 ],
                 'today_attendance' => $attendanceToday,
                 'today_sholat' => $sholatToday,
+                'features' => [
+                    'enable_sholat_dhuhur' => (bool) ($sekolah?->enable_sholat_dhuhur ?? true),
+                    'enable_sholat_dhuha' => (bool) ($sekolah?->enable_sholat_dhuha ?? false),
+                    'enable_presensi_kbm' => (bool) ($sekolah?->enable_presensi_kbm ?? true),
+                    'enable_ekstrakurikuler' => (bool) ($sekolah?->enable_ekstrakurikuler ?? true),
+                    'has_guru_wali' => $hasGuruWali,
+                ],
                 'quick_stats' => [
                     'pending_leaves_count' => $pendingLeavesCount,
                     'active_counseling_count' => $activeCounselingCount,
                     'active_loans_count' => $activeLoansCount,
                     'spikap_reports_count' => $spikapReportsCount,
+                    'has_guru_wali' => $hasGuruWali,
                 ],
             ],
         ]);
@@ -350,7 +366,9 @@ class SiswaDashboardController extends BaseSiswaApiController
                 'holidays' => (object) $holidays,
                 'recent_activity' => $recentActivity,
                 'enable_sholat_dhuhur' => (bool) (PengaturanSekolah::current()?->enable_sholat_dhuhur ?? true),
+                'enable_sholat_dhuha' => (bool) (PengaturanSekolah::current()?->enable_sholat_dhuha ?? false),
                 'enable_presensi_kbm' => (bool) (PengaturanSekolah::current()?->enable_presensi_kbm ?? true),
+                'enable_ekstrakurikuler' => (bool) (PengaturanSekolah::current()?->enable_ekstrakurikuler ?? true),
             ],
         ]);
     }
@@ -1218,6 +1236,312 @@ class SiswaDashboardController extends BaseSiswaApiController
                 'available_months' => $availableMonths,
                 'summary' => $summary,
                 'subjects' => $subjectRows,
+                'recent_activity' => $recentActivity,
+            ],
+        ]);
+    }
+
+    /**
+     * GET /api/v1/siswa/ekstrakurikuler/dashboard
+     * Tab Dinamis Ekstrakurikuler: daftar ekskul aktif yang diikuti siswa, statistik, dan riwayat pertemuan.
+     */
+    public function ekstrakurikulerDashboard(Request $request): JsonResponse
+    {
+        $student = $this->resolveStudent($request);
+        if (!$student) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Data profil siswa tidak ditemukan.',
+            ], 404);
+        }
+
+        $sekolah = PengaturanSekolah::current();
+        $enableEkskul = (bool) ($sekolah?->enable_ekstrakurikuler ?? true);
+
+        $activeYear = $this->getActiveAcademicYear();
+        $enrollment = $student->enrollmentAktif()->with(['kelas', 'tahunAjaran'])->first()
+            ?: $student->enrollments()->with(['kelas', 'tahunAjaran'])->latest()->first();
+        $tahunAjaran = $enrollment?->tahunAjaran ?? $activeYear;
+        $className = $enrollment?->kelas?->name ?? 'Kelas Siswa';
+
+        // Daftar bulan tersedia berdasarkan tahun ajaran
+        $availableMonths = [];
+        if ($tahunAjaran) {
+            $sy = $tahunAjaran->start_year;
+            $ey = $tahunAjaran->end_year;
+            $monthNames = [
+                1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+                5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+                9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+            ];
+            for ($m = 7; $m <= 12; $m++) {
+                $availableMonths[] = ['value' => sprintf('%02d-%d', $m, $sy), 'label' => "{$monthNames[$m]} {$sy}"];
+            }
+            for ($m = 1; $m <= 6; $m++) {
+                $availableMonths[] = ['value' => sprintf('%02d-%d', $m, $ey), 'label' => "{$monthNames[$m]} {$ey}"];
+            }
+        }
+
+        $reqMonthYear = (string) $request->query('month_year', 'all');
+        $isAllMonths = ($reqMonthYear === '' || $reqMonthYear === 'all');
+        $month = null;
+        $year = null;
+        if (!$isAllMonths && preg_match('/^(\d{2})-(\d{4})$/', $reqMonthYear, $m)) {
+            $month = (int) $m[1];
+            $year = (int) $m[2];
+        } else {
+            $isAllMonths = true;
+            $reqMonthYear = 'all';
+        }
+
+        if (!$enableEkskul) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Fitur presensi ekstrakurikuler sedang dinonaktifkan oleh sekolah.',
+                'data' => [
+                    'enable_ekstrakurikuler' => false,
+                    'student' => [
+                        'name' => $student->name,
+                        'nisn' => $student->nisn,
+                        'class_name' => $className,
+                    ],
+                    'selected_period' => [
+                        'is_all_months' => $isAllMonths,
+                        'month_year' => $reqMonthYear,
+                        'month' => $month,
+                        'year' => $year,
+                    ],
+                    'available_months' => $availableMonths,
+                    'summary' => [
+                        'total_ekskul' => 0,
+                        'total_pertemuan' => 0,
+                        'total_hadir' => 0,
+                        'total_izin' => 0,
+                        'total_sakit' => 0,
+                        'total_alpa' => 0,
+                        'persentase_kehadiran' => 0,
+                    ],
+                    'ekskuls' => [],
+                    'recent_activity' => [],
+                ],
+            ]);
+        }
+
+        // Ambil keanggotaan ekskul aktif siswa (diutamakan tahun ajaran aktif bila ada)
+        $memberships = EkstrakurikulerSiswa::where('student_id', $student->id)
+            ->where('status_aktif', true)
+            ->with(['ekstrakurikuler.pembinas:id,name'])
+            ->whereHas('ekstrakurikuler', function ($q) use ($tahunAjaran) {
+                $q->where('status_aktif', true);
+                if ($tahunAjaran) {
+                    $q->where('academic_year_id', $tahunAjaran->id);
+                }
+            })
+            ->get();
+
+        $ekskulIds = $memberships->pluck('ekstrakurikuler_id')->filter()->unique()->values();
+
+        if ($ekskulIds->isEmpty()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Anda belum terdaftar pada kegiatan ekstrakurikuler aktif.',
+                'data' => [
+                    'enable_ekstrakurikuler' => true,
+                    'student' => [
+                        'name' => $student->name,
+                        'nisn' => $student->nisn,
+                        'class_name' => $className,
+                    ],
+                    'selected_period' => [
+                        'is_all_months' => $isAllMonths,
+                        'month_year' => $reqMonthYear,
+                        'month' => $month,
+                        'year' => $year,
+                    ],
+                    'available_months' => $availableMonths,
+                    'summary' => [
+                        'total_ekskul' => 0,
+                        'total_pertemuan' => 0,
+                        'total_hadir' => 0,
+                        'total_izin' => 0,
+                        'total_sakit' => 0,
+                        'total_alpa' => 0,
+                        'persentase_kehadiran' => 0,
+                    ],
+                    'ekskuls' => [],
+                    'recent_activity' => [],
+                ],
+            ]);
+        }
+
+        // Ambil seluruh pertemuan pada ekskul yang diikuti siswa
+        $pertemuanQuery = EkstrakurikulerPertemuan::whereIn('ekstrakurikuler_id', $ekskulIds)
+            ->with(['ekstrakurikuler:id,nama_ekskul', 'presensis' => function ($q) use ($student) {
+                $q->where('student_id', $student->id);
+            }])
+            ->orderBy('tanggal', 'desc')
+            ->orderBy('pertemuan_ke', 'desc');
+
+        if (!$isAllMonths && $month && $year) {
+            $pertemuanQuery->whereMonth('tanggal', $month)->whereYear('tanggal', $year);
+        }
+
+        $pertemuans = $pertemuanQuery->get();
+
+        $totalPertemuanAll = 0;
+        $totalHadirAll = 0;
+        $totalIzinAll = 0;
+        $totalSakitAll = 0;
+        $totalAlpaAll = 0;
+
+        $pertemuanByEkskul = $pertemuans->groupBy('ekstrakurikuler_id');
+        $ekskulItems = [];
+
+        foreach ($memberships as $membership) {
+            $ekskul = $membership->ekstrakurikuler;
+            if (!$ekskul) continue;
+
+            $rows = $pertemuanByEkskul->get($ekskul->id, collect());
+            $joinDate = $membership->tanggal_gabung?->toDateString();
+
+            $pCount = 0;
+            $h = 0;
+            $i = 0;
+            $s = 0;
+            $a = 0;
+
+            $history = [];
+            foreach ($rows as $pt) {
+                $ptDate = $pt->tanggal?->toDateString();
+                if ($joinDate && $ptDate && $ptDate < $joinDate && $pt->presensis->isEmpty()) {
+                    continue;
+                }
+
+                $presensi = $pt->presensis->first();
+                $rawStatus = strtolower((string) ($presensi?->status ?? 'alpa'));
+
+                $pCount++;
+                if (in_array($rawStatus, ['hadir', 'h', 'terlambat', 't'], true)) {
+                    $statusCode = 'hadir';
+                    $statusLabel = 'Hadir';
+                    $h++;
+                } elseif (in_array($rawStatus, ['izin', 'ijin', 'i'], true)) {
+                    $statusCode = 'izin';
+                    $statusLabel = 'Izin';
+                    $i++;
+                } elseif (in_array($rawStatus, ['sakit', 's'], true)) {
+                    $statusCode = 'sakit';
+                    $statusLabel = 'Sakit';
+                    $s++;
+                } else {
+                    $statusCode = 'alpa';
+                    $statusLabel = 'Belum Hadir / Alpa';
+                    $a++;
+                }
+
+                $history[] = [
+                    'pertemuan_id' => (string) $pt->id,
+                    'pertemuan_ke' => (int) $pt->pertemuan_ke,
+                    'tanggal' => $ptDate,
+                    'tanggal_formatted' => $pt->tanggal?->translatedFormat('d M Y') ?? '-',
+                    'judul_kegiatan' => $pt->judul_kegiatan ?: "Pertemuan ke-{$pt->pertemuan_ke}",
+                    'status' => $statusCode,
+                    'status_label' => $statusLabel,
+                    'scan_time' => $presensi?->scan_time,
+                    'keterangan' => $presensi?->keterangan,
+                ];
+            }
+
+            $pct = $pCount > 0 ? round(($h / $pCount) * 100, 1) : 0;
+
+            $totalPertemuanAll += $pCount;
+            $totalHadirAll += $h;
+            $totalIzinAll += $i;
+            $totalSakitAll += $s;
+            $totalAlpaAll += $a;
+
+            $pembinaNames = $ekskul->pembinas->pluck('name')->filter()->values()->all();
+
+            $ekskulItems[] = [
+                'id' => (string) $ekskul->id,
+                'nama_ekskul' => $ekskul->nama_ekskul,
+                'keterangan' => $ekskul->keterangan,
+                'pembinas' => $pembinaNames,
+                'pembina_label' => !empty($pembinaNames) ? implode(', ', $pembinaNames) : '-',
+                'tanggal_gabung' => $membership->tanggal_gabung?->translatedFormat('d M Y'),
+                'stats' => [
+                    'total_pertemuan' => $pCount,
+                    'hadir' => $h,
+                    'izin' => $i,
+                    'sakit' => $s,
+                    'alpa' => $a,
+                    'persentase' => $pct,
+                ],
+                'history' => $history,
+            ];
+        }
+
+        $recentActivity = [];
+        foreach ($pertemuans->take(10) as $pt) {
+            $presensi = $pt->presensis->first();
+            $rawStatus = strtolower((string) ($presensi?->status ?? 'alpa'));
+            if (in_array($rawStatus, ['hadir', 'h', 'terlambat', 't'], true)) {
+                $statusCode = 'hadir';
+                $statusLabel = 'Hadir';
+            } elseif (in_array($rawStatus, ['izin', 'ijin', 'i'], true)) {
+                $statusCode = 'izin';
+                $statusLabel = 'Izin';
+            } elseif (in_array($rawStatus, ['sakit', 's'], true)) {
+                $statusCode = 'sakit';
+                $statusLabel = 'Sakit';
+            } else {
+                $statusCode = 'alpa';
+                $statusLabel = 'Alpa';
+            }
+
+            $recentActivity[] = [
+                'pertemuan_id' => (string) $pt->id,
+                'ekskul_id' => (string) $pt->ekstrakurikuler_id,
+                'nama_ekskul' => $pt->ekstrakurikuler?->nama_ekskul ?? '-',
+                'pertemuan_ke' => (int) $pt->pertemuan_ke,
+                'judul_kegiatan' => $pt->judul_kegiatan ?: "Pertemuan ke-{$pt->pertemuan_ke}",
+                'tanggal' => $pt->tanggal?->format('Y-m-d'),
+                'tanggal_formatted' => $pt->tanggal?->translatedFormat('d M Y') ?? '-',
+                'status' => $statusCode,
+                'status_label' => $statusLabel,
+                'scan_time' => $presensi?->scan_time,
+            ];
+        }
+
+        $overallPct = $totalPertemuanAll > 0 ? round(($totalHadirAll / $totalPertemuanAll) * 100, 1) : 0;
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Data presensi ekstrakurikuler siswa berhasil dimuat.',
+            'data' => [
+                'enable_ekstrakurikuler' => true,
+                'student' => [
+                    'name' => $student->name,
+                    'nisn' => $student->nisn,
+                    'class_name' => $className,
+                ],
+                'selected_period' => [
+                    'is_all_months' => $isAllMonths,
+                    'month_year' => $reqMonthYear,
+                    'month' => $month,
+                    'year' => $year,
+                ],
+                'available_months' => $availableMonths,
+                'summary' => [
+                    'total_ekskul' => count($ekskulItems),
+                    'total_pertemuan' => $totalPertemuanAll,
+                    'total_hadir' => $totalHadirAll,
+                    'total_izin' => $totalIzinAll,
+                    'total_sakit' => $totalSakitAll,
+                    'total_alpa' => $totalAlpaAll,
+                    'persentase_kehadiran' => $overallPct,
+                ],
+                'ekskuls' => $ekskulItems,
                 'recent_activity' => $recentActivity,
             ],
         ]);

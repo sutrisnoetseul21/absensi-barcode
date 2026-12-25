@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Mobile\AuthController;
 use App\Http\Controllers\Api\Mobile\GuruPresensiController;
 use App\Http\Controllers\Api\Mobile\GuruSholatDhuhurController;
 use App\Http\Controllers\Api\Mobile\GuruSholatDhuhaController;
+use App\Http\Controllers\Api\Mobile\GuruEkstrakurikulerController;
 use App\Http\Controllers\Api\Mobile\GuruJurnalMengajarController;
 use App\Http\Controllers\Api\Mobile\GuruIjinKehadiranController;
 use App\Http\Controllers\Api\Mobile\GuruWali\GuruWaliDashboardController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Api\Mobile\GuruWali\GuruWaliLaporanController;
 use App\Http\Controllers\Api\Mobile\DataSiswa\DataSiswaListController;
 use App\Http\Controllers\Api\Mobile\DataSiswa\DataSiswaEditController;
 use App\Http\Controllers\Api\Mobile\DataSiswa\DataSiswaCetakController;
+use App\Http\Controllers\Api\Mobile\DataSiswa\DataSiswaProfileChangeController;
 use App\Http\Controllers\Api\Mobile\Spikap\SpikapInboxController;
 use App\Http\Controllers\Api\Mobile\Spikap\SpikapDetailController;
 use App\Http\Controllers\Api\Mobile\Spikap\SpikapAnalitikController;
@@ -53,11 +55,29 @@ Route::prefix('v1')->group(function () {
     Route::get('/school-info', [SchoolInfoController::class, 'index']);
     Route::get('/school-logo', [SchoolInfoController::class, 'logo']);
 
-    // 2. Otentikasi Terpadu (Unified Login: NISN / NIP / Email)
-    Route::post('/auth/login', [AuthController::class, 'login']);
+    // 2. Otentikasi Terpadu (Unified Login: NISN / NIP / Email) dengan Rate Limiting
+    Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
-    // 3. Modul Portal Guru (Mendukung Sanctum Token & Fallback Token)
-    Route::prefix('guru')->group(function () {
+    // 2B. Endpoint Berkas & Ekspor dengan Temporary Signed URL (tanpa Bearer token di URL)
+    Route::middleware(['signed', 'throttle:60,1'])->group(function () {
+        Route::get('/guru/ijin-kehadiran/file-stream', [GuruIjinKehadiranController::class, 'streamFile'])
+            ->name('api.mobile.ijin.file-stream');
+        Route::get('/guru/spikap/lampiran/{id}', [SpikapDetailController::class, 'lampiran'])
+            ->name('api.mobile.guru.spikap.lampiran');
+        Route::get('/siswa/spikap/lampiran/{id}', [SiswaSpikapController::class, 'streamLampiran'])
+            ->name('api.mobile.siswa.spikap.lampiran');
+        Route::get('/siswa/spikap/lampiran/{id}/download', [SiswaSpikapController::class, 'downloadLampiran'])
+            ->name('api.mobile.siswa.spikap.lampiran.download');
+        Route::get('/guru/presensi/export-signed', [GuruPresensiController::class, 'exportReport'])
+            ->name('api.mobile.guru.presensi.export-signed');
+        Route::get('/guru/jurnal-mengajar/export-signed', [GuruJurnalMengajarController::class, 'export'])
+            ->name('api.mobile.guru.jurnal.export-signed');
+        Route::get('/guru/sholat-dhuhur/export-signed', [GuruSholatDhuhurController::class, 'exportReport'])
+            ->name('api.mobile.guru.sholat-dhuhur.export-signed');
+    });
+
+    // 3. Modul Portal Guru (Wajib Sanctum Token + Role Guru/Admin)
+    Route::prefix('guru')->middleware(['auth:sanctum', 'auth.mobile-guru', 'throttle:120,1'])->group(function () {
         Route::get('/dashboard-summary', [GuruPresensiController::class, 'dashboardSummary']);
 
         // Menu 1: Presensi Kelas (/portal-guru/akademik)
@@ -66,6 +86,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/presensi/manual-input', [GuruPresensiController::class, 'saveManualInput']);
         Route::post('/presensi/send-wa', [GuruPresensiController::class, 'sendWaDirect']);
         Route::get('/presensi/export', [GuruPresensiController::class, 'exportReport']);
+        Route::post('/presensi/export-link', [GuruPresensiController::class, 'exportLink']);
         Route::get('/presensi/student/{id}', [GuruPresensiController::class, 'studentDetail']);
 
         // Menu 2: Presensi Sholat Dhuhur (/portal-guru/sholat-dhuhur)
@@ -75,6 +96,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/sholat-dhuhur/sync-morning', [GuruSholatDhuhurController::class, 'syncFromMorning']);
         Route::post('/sholat-dhuhur/send-wa', [GuruSholatDhuhurController::class, 'sendWaDirect']);
         Route::get('/sholat-dhuhur/export', [GuruSholatDhuhurController::class, 'exportReport']);
+        Route::post('/sholat-dhuhur/export-link', [GuruSholatDhuhurController::class, 'exportLink']);
 
         // Menu 2B: Presensi Sholat Dhuha (/portal-guru/sholat-dhuha)
         Route::get('/sholat-dhuha/dashboard', [GuruSholatDhuhaController::class, 'dashboard']);
@@ -84,11 +106,21 @@ Route::prefix('v1')->group(function () {
         Route::post('/sholat-dhuha/send-wa', [GuruSholatDhuhaController::class, 'sendWaDirect']);
         Route::get('/sholat-dhuha/export', [GuruSholatDhuhaController::class, 'exportReport']);
 
+        // Menu 2C: Presensi Ekstrakurikuler Pembina (/portal-guru/ekstrakurikuler)
+        Route::prefix('ekstrakurikuler')->group(function () {
+            Route::get('/dashboard', [GuruEkstrakurikulerController::class, 'dashboard']);
+            Route::post('/pertemuan', [GuruEkstrakurikulerController::class, 'createPertemuan']);
+            Route::get('/pertemuan/{pertemuanId}', [GuruEkstrakurikulerController::class, 'showPertemuan']);
+            Route::post('/pertemuan/{pertemuanId}/presensi', [GuruEkstrakurikulerController::class, 'savePresensi']);
+            Route::delete('/pertemuan/{pertemuanId}', [GuruEkstrakurikulerController::class, 'deletePertemuan']);
+        });
+
         // Menu 3: Jurnal Mengajar (/portal-guru/jurnal-mengajar)
         Route::get('/jurnal-mengajar', [GuruJurnalMengajarController::class, 'index']);
         Route::get('/jurnal-mengajar/form-options', [GuruJurnalMengajarController::class, 'formOptions']);
         Route::get('/jurnal-mengajar/students', [GuruJurnalMengajarController::class, 'students']);
         Route::get('/jurnal-mengajar/export', [GuruJurnalMengajarController::class, 'export']);
+        Route::post('/jurnal-mengajar/export-link', [GuruJurnalMengajarController::class, 'exportLink']);
         Route::post('/jurnal-mengajar', [GuruJurnalMengajarController::class, 'store']);
         Route::get('/jurnal-mengajar/{id}', [GuruJurnalMengajarController::class, 'show']);
         Route::put('/jurnal-mengajar/{id}', [GuruJurnalMengajarController::class, 'update']);
@@ -97,7 +129,6 @@ Route::prefix('v1')->group(function () {
         // Menu 4: Persetujuan Ijin (/portal-guru/ijin-kehadiran)
         Route::get('/ijin-kehadiran', [GuruIjinKehadiranController::class, 'index']);
         Route::get('/ijin-kehadiran/notification-check', [GuruIjinKehadiranController::class, 'notificationCheck']);
-        Route::get('/ijin-kehadiran/file-stream', [GuruIjinKehadiranController::class, 'streamFile']);
         Route::get('/ijin-kehadiran/{id}', [GuruIjinKehadiranController::class, 'show']);
         Route::post('/ijin-kehadiran/{id}/approve', [GuruIjinKehadiranController::class, 'approve']);
         Route::post('/ijin-kehadiran/{id}/reject', [GuruIjinKehadiranController::class, 'reject']);
@@ -144,6 +175,11 @@ Route::prefix('v1')->group(function () {
             Route::get('/student/{id}/cetak-biodata', [DataSiswaCetakController::class, 'cetakBiodata']);
             Route::get('/cetak-kartu-massal', [DataSiswaCetakController::class, 'cetakKartuMassal']);
             Route::get('/cetak-biodata-massal', [DataSiswaCetakController::class, 'cetakBiodataMassal']);
+
+            // Review Perubahan Profil Siswa (Alamat & No. HP)
+            Route::get('/change-requests', [DataSiswaProfileChangeController::class, 'index']);
+            Route::post('/change-requests/{id}/approve', [DataSiswaProfileChangeController::class, 'approve']);
+            Route::post('/change-requests/{id}/reject', [DataSiswaProfileChangeController::class, 'reject']);
         });
 
         // Menu 7: SPIKAP (/portal-guru/spikap) - Proteksi Khusus BK, Wali Kelas, dan Kepala Sekolah
@@ -152,7 +188,6 @@ Route::prefix('v1')->group(function () {
             Route::get('/inbox', [SpikapInboxController::class, 'inbox']);
             Route::get('/laporan/{id}', [SpikapDetailController::class, 'detail']);
             Route::post('/laporan/{id}/status', [SpikapDetailController::class, 'updateStatus']);
-            Route::get('/lampiran/{id}', [SpikapDetailController::class, 'lampiran']);
             Route::get('/analitik', [SpikapAnalitikController::class, 'analitik']);
         });
 
@@ -182,14 +217,15 @@ Route::prefix('v1')->group(function () {
         });
     });
 
-    // 4. Modul Portal Siswa (Mendukung Sanctum Token & Fallback Token)
-    Route::prefix('siswa')->group(function () {
+    // 4. Modul Portal Siswa (Wajib Sanctum Token + Role Siswa)
+    Route::prefix('siswa')->middleware(['auth:sanctum', 'auth.mobile-siswa', 'throttle:120,1'])->group(function () {
         // Menu 1: Dashboard & Presensi / Kalender Akademik & Sholat Dhuhur
         Route::get('/dashboard-summary', [SiswaDashboardController::class, 'dashboardSummary']);
         Route::get('/akademik/dashboard', [SiswaDashboardController::class, 'akademikDashboard']);
         Route::get('/sholat-dhuhur/dashboard', [SiswaDashboardController::class, 'sholatDhuhurDashboard']);
         Route::get('/sholat-dhuha/dashboard', [SiswaDashboardController::class, 'sholatDhuhaDashboard']);
         Route::get('/presensi-kbm/dashboard', [SiswaDashboardController::class, 'presensiKbmDashboard']);
+        Route::get('/ekstrakurikuler/dashboard', [SiswaDashboardController::class, 'ekstrakurikulerDashboard']);
 
         // Menu 2: Pengajuan Ijin Kehadiran
         Route::prefix('ijin-kehadiran')->group(function () {
@@ -218,8 +254,6 @@ Route::prefix('v1')->group(function () {
             Route::get('/laporan', [SiswaSpikapController::class, 'index']);
             Route::post('/laporan', [SiswaSpikapController::class, 'store']);
             Route::get('/laporan/{id}', [SiswaSpikapController::class, 'show']);
-            Route::get('/lampiran/{id}', [SiswaSpikapController::class, 'streamLampiran']);
-            Route::get('/lampiran/{id}/download', [SiswaSpikapController::class, 'downloadLampiran']);
         });
 
         // Menu 5: Perpustakaan Siswa (Pinjaman Aktif, Riwayat, & Kunjungan)
@@ -354,9 +388,10 @@ Route::prefix('web')
         Route::get('/direktori-siswa', [WebPageApiController::class, 'indexDirektoriSiswa'])->name('api.web.direktori-siswa.index');
         Route::match(['put', 'patch', 'post'], '/direktori-siswa/{id}', [WebPageApiController::class, 'updateDirektoriSiswa'])->name('api.web.direktori-siswa.update');
 
-        // Pencarian & Ganti Password Siswa/Guru (tanpa data sensitif)
+        // Pencarian, Tugas Mengajar/Wali Kelas & Ganti Password Siswa/Guru (tanpa data sensitif)
         Route::get('/cari-siswa', [DirektoriLookupApiController::class, 'cariSiswa'])->name('api.web.cari-siswa');
         Route::get('/cari-guru', [DirektoriLookupApiController::class, 'cariGuru'])->name('api.web.cari-guru');
+        Route::get('/tugas-guru', [DirektoriLookupApiController::class, 'tugasGuru'])->name('api.web.tugas-guru');
         Route::post('/ganti-password-siswa', [DirektoriLookupApiController::class, 'gantiPasswordSiswa'])->name('api.web.ganti-password-siswa');
         Route::post('/ganti-password-guru', [DirektoriLookupApiController::class, 'gantiPasswordGuru'])->name('api.web.ganti-password-guru');
     });
