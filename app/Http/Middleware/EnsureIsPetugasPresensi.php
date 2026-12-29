@@ -29,7 +29,7 @@ class EnsureIsPetugasPresensi
         $user = Auth::user();
 
         // Cek apakah route yang diakses adalah Kiosk (scan)
-        if ($request->routeIs('kiosk.scan') || $request->routeIs('kiosk.scan-nis') || $request->routeIs('kiosk.scan-sholat-dhuhur') || $request->is('portal-presensi/scan*')) {
+        if ($request->routeIs('kiosk.scan') || $request->routeIs('kiosk.scan-nis') || $request->routeIs('kiosk.scan-sholat-dhuhur') || $request->routeIs('kiosk.scan-sholat-dhuha') || $request->is('portal-presensi/scan*')) {
             // Semua akun KECUALI akun siswa diperkenankan membuka Kiosk Scanner
             if ($user->hasRole('siswa') || $user->student()->exists()) {
                 if ($request->expectsJson() || ($request->is('portal-presensi/scan*') && $request->isMethod('post'))) {

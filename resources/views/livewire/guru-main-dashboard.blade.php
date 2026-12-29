@@ -15,27 +15,35 @@
                 </p>
             </div>
 
-            <!-- Action Buttons -->
-            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <!-- Action Buttons (2x2 Grid / 2 Baris Rapi) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 shrink-0 w-full md:w-auto">
                 <a href="{{ \App\Models\PengaturanSekolah::current()?->barcode_scan_mode === 'nis' ? route('kiosk.scan-nis') : route('kiosk.scan') }}"
                    target="_blank"
-                   class="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl text-xs font-bold transition-all shadow-md flex items-center gap-2">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm14 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
-                    Presensi Digital
+                   class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl text-xs font-bold whitespace-nowrap transition-all shadow-md">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm14 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
+                    <span>Presensi Digital</span>
                 </a>
-                @if(\App\Models\PengaturanSekolah::current()->enable_sholat_dhuhur ?? true)
+                @if($enableSholatDhuhur)
                 <a href="{{ route('kiosk.scan-sholat-dhuhur') }}"
                    target="_blank"
-                   class="px-4 py-2.5 bg-teal-500 hover:bg-teal-600 text-white rounded-2xl text-xs font-bold transition-all shadow-md flex items-center gap-2">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
-                    Sholat Dhuhur
+                   class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-teal-500 hover:bg-teal-600 text-white rounded-2xl text-xs font-bold whitespace-nowrap transition-all shadow-md">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+                    <span>Sholat Dhuhur</span>
+                </a>
+                @endif
+                @if($isHariSholatDhuha)
+                <a href="{{ route('kiosk.scan-sholat-dhuha') }}"
+                   target="_blank"
+                   class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-2xl text-xs font-bold whitespace-nowrap transition-all shadow-md">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+                    <span>Sholat Dhuha</span>
                 </a>
                 @endif
                 @if($isGuruWaliAktif)
                 <button type="button" @click="quickModal = 'siwali'"
-                   class="px-4 py-2.5 bg-white/20 hover:bg-white/30 text-white rounded-2xl text-xs font-bold transition-all border border-white/30 backdrop-blur-sm flex items-center gap-2 relative cursor-pointer">
-                    <img src="{{ asset('images/logo-si-wali.png') }}" class="w-4 h-4 object-contain" alt="Logo SI-WALI">
-                    <span>SI-WALI</span>
+                   class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white/20 hover:bg-white/30 text-white rounded-2xl text-xs font-bold whitespace-nowrap transition-all border border-white/30 backdrop-blur-sm relative cursor-pointer">
+                    <img src="{{ asset('images/logo-si-wali.png') }}" class="w-4 h-4 object-contain shrink-0" alt="Logo SI-WALI">
+                    <span>SI-WALI (Guru Wali)</span>
                     @if($pendingKonsultasiCount > 0)
                         <span class="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white shadow-xs animate-pulse">
                             {{ $pendingKonsultasiCount }}
@@ -166,7 +174,7 @@
             @endif
 
             <!-- 3. Presensi Sholat Dhuhur -->
-            @if(\App\Models\PengaturanSekolah::current()->enable_sholat_dhuhur ?? true)
+            @if($enableSholatDhuhur)
             <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs hover:shadow-md hover:border-teal-300 transition-all flex flex-col justify-between group">
                 <div>
                     <div class="flex items-center justify-between gap-2 mb-3">
@@ -191,6 +199,40 @@
                     </a>
                     @if($isWaliKelasAktif)
                     <a href="{{ route('portal-guru.sholat-dhuhur') }}"
+                       class="py-1.5 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition-all">
+                        Matriks
+                    </a>
+                    @endif
+                </div>
+            </div>
+            @endif
+
+            <!-- 3B. Presensi Sholat Dhuha (Hanya tampil pada hari jadwal Sholat Dhuha) -->
+            @if($isHariSholatDhuha)
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs hover:shadow-md hover:border-amber-300 transition-all flex flex-col justify-between group">
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center group-hover:bg-amber-500 group-hover:text-white transition-colors shrink-0">
+                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+                        </div>
+                        <span class="text-[11px] font-extrabold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-100">
+                            Hari Ini
+                        </span>
+                    </div>
+                    <h3 class="text-sm font-extrabold text-slate-900 group-hover:text-amber-600 transition-colors">Sholat Dhuha</h3>
+                    <ul class="mt-1.5 space-y-0.5 text-[11px] text-slate-500">
+                        <li>&bull; Scan pembiasaan pagi</li>
+                        <li>&bull; Rekap matriks kelas</li>
+                    </ul>
+                </div>
+                <div class="mt-3.5 pt-3 border-t border-slate-100 flex items-center gap-1.5">
+                    <a href="{{ route('kiosk.scan-sholat-dhuha') }}"
+                       target="_blank"
+                       class="flex-1 py-1.5 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold transition-all text-center">
+                        Scan Dhuha
+                    </a>
+                    @if($isWaliKelasAktif)
+                    <a href="{{ route('portal-guru.sholat-dhuha') }}"
                        class="py-1.5 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition-all">
                         Matriks
                     </a>

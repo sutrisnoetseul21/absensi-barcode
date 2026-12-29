@@ -9,6 +9,8 @@ use App\Models\Peminjaman;
 use App\Models\TahunAjaran;
 use App\Models\LeaveRequest;
 use App\Models\EnrollmentSiswa;
+use App\Services\PresensiSholatDhuhaService;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 
 class GuruMainDashboard extends Component
@@ -52,6 +54,11 @@ class GuruMainDashboard extends Component
     public $ekskulItems = [];
     public $canAccessEkskulCard = false;
     public $canAccessAnalitik = false;
+
+    // Presensi Sholat Flags
+    public bool $enableSholatDhuhur = true;
+    public bool $enableSholatDhuha = false;
+    public bool $isHariSholatDhuha = false;
 
     public function mount()
     {
@@ -186,6 +193,10 @@ class GuruMainDashboard extends Component
 
         // Ekstrakurikuler Binaan
         $schoolSetting = \App\Models\PengaturanSekolah::current();
+        $this->enableSholatDhuhur = (bool) ($schoolSetting?->enable_sholat_dhuhur ?? true);
+        $this->enableSholatDhuha = (bool) ($schoolSetting?->enable_sholat_dhuha ?? false);
+        $this->isHariSholatDhuha = $this->enableSholatDhuha
+            && app(PresensiSholatDhuhaService::class)->isHariSholatDhuha(Carbon::today('Asia/Jakarta'));
         $enableEkskulGlobal = (bool) ($schoolSetting?->enable_ekstrakurikuler ?? true);
         $activeYearId = $schoolSetting?->academic_year_id_active ?? $activeYear?->id;
         $ekskulCollection = collect();
@@ -242,6 +253,9 @@ class GuruMainDashboard extends Component
             'hasPerpusAccess'            => $this->hasPerpusAccess,
             'hasWebAccess'               => $this->hasWebAccess,
             'isSuperAdmin'               => $this->isSuperAdmin,
+            'enableSholatDhuhur'         => $this->enableSholatDhuhur,
+            'enableSholatDhuha'          => $this->enableSholatDhuha,
+            'isHariSholatDhuha'          => $this->isHariSholatDhuha,
         ]);
     }
 }
