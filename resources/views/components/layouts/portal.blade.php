@@ -297,7 +297,8 @@
                         $isPilar      = request()->routeIs('portal-web.pilar-keunggulan');
                         $isStatistik  = request()->routeIs('portal-web.statistik');
                         $isAksesCepat = request()->routeIs('portal-web.akses-cepat');
-                        $isSetupWeb   = $isPengaturan || $isAkademik || $isSarpras || $isPilar || $isStatistik || $isAksesCepat;
+                        $isMenuAplikasi = request()->routeIs('portal-web.menu-aplikasi');
+                        $isSetupWeb   = $isPengaturan || $isAkademik || $isSarpras || $isPilar || $isStatistik || $isAksesCepat || $isMenuAplikasi;
 
                         $activeClass  = 'bg-violet-50 text-violet-700 font-bold border-r-2 border-violet-600';
                         $inactiveClass = 'text-slate-600 hover:bg-violet-50 hover:text-violet-700 font-semibold';
@@ -383,6 +384,7 @@
                             <a href="{{ route('portal-web.pilar-keunggulan') }}" class="block py-2 text-sm rounded-lg transition-colors {{ $isPilar ? 'text-violet-700 font-bold' : 'text-slate-500 hover:text-violet-600' }}">Pilar Keunggulan</a>
                             <a href="{{ route('portal-web.statistik') }}" class="block py-2 text-sm rounded-lg transition-colors {{ $isStatistik ? 'text-violet-700 font-bold' : 'text-slate-500 hover:text-violet-600' }}">Statistik &amp; Info</a>
                             <a href="{{ route('portal-web.akses-cepat') }}" class="block py-2 text-sm rounded-lg transition-colors {{ $isAksesCepat ? 'text-violet-700 font-bold' : 'text-slate-500 hover:text-violet-600' }}">Akses Cepat</a>
+                            <a href="{{ route('portal-web.menu-aplikasi') }}" class="block py-2 text-sm rounded-lg transition-colors {{ $isMenuAplikasi ? 'text-violet-700 font-bold' : 'text-slate-500 hover:text-violet-600' }}">Menu Aplikasi</a>
                         </div>
                     </div>
 

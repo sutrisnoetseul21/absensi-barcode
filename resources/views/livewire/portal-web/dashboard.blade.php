@@ -322,6 +322,21 @@
                     </div>
                     <span class="text-slate-400 group-hover:text-purple-600 text-sm font-bold">&rarr;</span>
                 </a>
+
+                <a href="{{ route('portal-web.menu-aplikasi') }}"
+                   class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs hover:shadow-md hover:border-violet-300 transition-all group flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0 group-hover:bg-violet-600 group-hover:text-white transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2">
+                            <h4 class="font-bold text-slate-900 text-sm group-hover:text-violet-700 truncate">Menu Aplikasi</h4>
+                            <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">{{ $totalMenuAplikasi }}</span>
+                        </div>
+                        <p class="text-xs text-slate-500 truncate">Dropdown tautan "Aplikasi" di navbar web</p>
+                    </div>
+                    <span class="text-slate-400 group-hover:text-violet-600 text-sm font-bold">&rarr;</span>
+                </a>
             </div>
         </div>
     </div>

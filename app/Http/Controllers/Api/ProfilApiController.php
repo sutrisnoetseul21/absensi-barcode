@@ -7,8 +7,10 @@ use App\Http\Requests\Api\UpdateProfilPengaturanRequest;
 use App\Http\Requests\Api\UpdateProfilVisiMisiRequest;
 use App\Models\PengaturanSekolah;
 use App\Models\WebSetting;
+use App\Support\WebTemplateRegistry;
 use DOMDocument;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
@@ -78,6 +80,7 @@ class ProfilApiController extends Controller
         $sekolah = PengaturanSekolah::current();
 
         $webData = [];
+        $schoolData = [];
         $newUploadedPaths = [];
         $oldReplacedPaths = [];
 
@@ -151,25 +154,72 @@ class ProfilApiController extends Controller
                 }
             }
 
-            DB::transaction(function () use ($request, $setting, &$sekolah, $webData): void {
+            // Field pelengkap identitas sekolah (tanpa mengubah school_name / school_level / school_status)
+            if ($request->exists('nama_kepala_sekolah')) {
+                $rawName = $request->input('nama_kepala_sekolah');
+                $schoolData['principal_name'] = is_string($rawName) && trim($rawName) !== '' ? trim($rawName) : null;
+            }
+
+            if ($request->exists('school_npsn') || $request->exists('npsn')) {
+                $rawNpsn = $request->exists('school_npsn') ? $request->input('school_npsn') : $request->input('npsn');
+                $schoolData['school_npsn'] = is_string($rawNpsn) && trim($rawNpsn) !== '' ? trim($rawNpsn) : null;
+            }
+
+            foreach (['school_address', 'kota', 'school_email', 'school_phone', 'principal_nip'] as $schoolField) {
+                if ($request->exists($schoolField)) {
+                    $val = $request->input($schoolField);
+                    $schoolData[$schoolField] = is_string($val) && trim($val) !== '' ? trim($val) : null;
+                }
+            }
+
+            if ($request->exists('web_template')) {
+                $schoolData['web_template'] = WebTemplateRegistry::resolve((string) $request->input('web_template'));
+            }
+
+            foreach (['theme_primary', 'theme_secondary', 'theme_accent', 'theme_warning', 'theme_danger', 'theme_info'] as $themeField) {
+                if ($request->exists($themeField)) {
+                    $schoolData[$themeField] = strtolower(trim((string) $request->input($themeField)));
+                }
+            }
+
+            $logoMap = [
+                'school_logo'   => 'school_logo_path',
+                'district_logo' => 'district_logo_path',
+            ];
+            foreach ($logoMap as $inputKey => $column) {
+                if ($request->hasFile($inputKey)) {
+                    $stored = $request->file($inputKey)->store('school-assets', 'public');
+                    $newUploadedPaths[] = $stored;
+
+                    $oldPath = $sekolah?->getAttribute($column);
+                    if ($oldPath && $oldPath !== $stored) {
+                        $oldReplacedPaths[] = $oldPath;
+                    }
+
+                    $schoolData[$column] = $stored;
+                }
+            }
+
+            DB::transaction(function () use ($setting, &$sekolah, $webData, $schoolData): void {
                 if (!empty($webData)) {
                     $setting->update($webData);
                 }
 
-                if ($request->exists('nama_kepala_sekolah')) {
-                    $rawName = $request->input('nama_kepala_sekolah');
-                    $name = is_string($rawName) && trim($rawName) !== '' ? trim($rawName) : null;
-
+                if (!empty($schoolData)) {
                     if ($sekolah) {
-                        $sekolah->update(['principal_name' => $name]);
+                        $sekolah->update($schoolData);
                     } else {
-                        $sekolah = PengaturanSekolah::create([
-                            'school_name'    => (string) config('app.name', 'Sekolah'),
-                            'principal_name' => $name,
-                        ]);
+                        $sekolah = PengaturanSekolah::create(array_merge(
+                            ['school_name' => (string) config('app.name', 'Sekolah')],
+                            $schoolData
+                        ));
                     }
                 }
             });
+
+            if (!empty($schoolData)) {
+                Cache::forget('public_pengaturan_sekolah');
+            }
 
             $setting->refresh();
             $sekolah = $sekolah ? $sekolah->fresh() : PengaturanSekolah::current();
@@ -206,7 +256,33 @@ class ProfilApiController extends Controller
     {
         return [
             'nama_sekolah'             => $sekolah?->school_name,
+            'school_npsn'              => $sekolah?->school_npsn,
+            'school_level'             => $sekolah?->school_level,
+            'school_status'            => $sekolah?->school_status,
+            'school_address'           => $sekolah?->school_address,
+            'kota'                     => $sekolah?->kota,
+            'school_email'             => $sekolah?->school_email,
+            'school_phone'             => $sekolah?->school_phone,
             'nama_kepala_sekolah'      => $sekolah?->principal_name,
+            'principal_nip'            => $sekolah?->principal_nip,
+            'school_logo_url'          => $sekolah?->school_logo_path ? asset('storage/' . $sekolah->school_logo_path) : null,
+            'district_logo_url'        => $sekolah?->district_logo_path ? asset('storage/' . $sekolah->district_logo_path) : null,
+            'web_template'             => WebTemplateRegistry::resolve($sekolah?->web_template),
+            'available_templates'      => array_values(array_map(
+                static fn (array $t): array => [
+                    'key'         => $t['key'],
+                    'name'        => $t['name'],
+                    'tagline'     => $t['tagline'],
+                    'description' => $t['description'],
+                ],
+                WebTemplateRegistry::all()
+            )),
+            'theme_primary'            => $sekolah?->theme_primary ?? '#0284c7',
+            'theme_secondary'          => $sekolah?->theme_secondary ?? '#0369a1',
+            'theme_accent'             => $sekolah?->theme_accent ?? '#10b981',
+            'theme_warning'            => $sekolah?->theme_warning ?? '#f59e0b',
+            'theme_danger'             => $sekolah?->theme_danger ?? '#ef4444',
+            'theme_info'               => $sekolah?->theme_info ?? '#0ea5e9',
             'sambutan'                 => $this->htmlToPlainText($setting->sambutan_kepsek),
             'kutipan_kepsek'           => $setting->kutipan_kepsek,
             'profil_singkat'           => $this->htmlToPlainText($setting->profil_singkat),

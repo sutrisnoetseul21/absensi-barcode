@@ -78,7 +78,13 @@ class SchoolSettingsPage extends Page implements HasForms
                                             ->label('Nama Sekolah')
                                             ->required()
                                             ->maxLength(255),
-                
+
+                                        TextInput::make('school_npsn')
+                                            ->label('NPSN')
+                                            ->maxLength(30)
+                                            ->placeholder('Contoh: 20300548')
+                                            ->helperText('Nomor Pokok Sekolah Nasional (tampil di footer web publik & kartu ujian).'),
+
                                         Textarea::make('school_address')
                                             ->label('Alamat Sekolah')
                                             ->required()

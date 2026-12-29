@@ -36,6 +36,7 @@ use App\Http\Controllers\Api\Mobile\Siswa\SiswaProfilController;
 use App\Http\Controllers\Api\DirektoriLookupApiController;
 use App\Http\Controllers\Api\PostingApiController;
 use App\Http\Controllers\Api\ProfilApiController;
+use App\Http\Controllers\Api\SetupApiController;
 use App\Http\Controllers\Api\WebComponentApiController;
 use App\Http\Controllers\Api\WebPageApiController;
 
@@ -352,6 +353,13 @@ Route::prefix('web')
         Route::match(['put', 'patch'], '/akses-cepat/{id}', [WebComponentApiController::class, 'updateAksesCepat'])->name('api.web.akses-cepat.update');
         Route::delete('/akses-cepat/{id}', [WebComponentApiController::class, 'destroyAksesCepat'])->name('api.web.akses-cepat.destroy');
 
+        // Menu Aplikasi Navbar (WebAplikasi)
+        Route::get('/menu-aplikasi', [WebComponentApiController::class, 'indexMenuAplikasi'])->name('api.web.menu-aplikasi.index');
+        Route::post('/menu-aplikasi', [WebComponentApiController::class, 'storeMenuAplikasi'])->name('api.web.menu-aplikasi.store');
+        Route::get('/menu-aplikasi/{id}', [WebComponentApiController::class, 'showMenuAplikasi'])->name('api.web.menu-aplikasi.show');
+        Route::match(['put', 'patch'], '/menu-aplikasi/{id}', [WebComponentApiController::class, 'updateMenuAplikasi'])->name('api.web.menu-aplikasi.update');
+        Route::delete('/menu-aplikasi/{id}', [WebComponentApiController::class, 'destroyMenuAplikasi'])->name('api.web.menu-aplikasi.destroy');
+
         // Halaman Akademik (WebHalamanAkademik — Tahap 4)
         Route::get('/halaman-akademik', [WebPageApiController::class, 'indexAkademik'])->name('api.web.halaman-akademik.index');
         Route::post('/halaman-akademik', [WebPageApiController::class, 'storeAkademik'])->name('api.web.halaman-akademik.store');
@@ -394,5 +402,36 @@ Route::prefix('web')
         Route::get('/tugas-guru', [DirektoriLookupApiController::class, 'tugasGuru'])->name('api.web.tugas-guru');
         Route::post('/ganti-password-siswa', [DirektoriLookupApiController::class, 'gantiPasswordSiswa'])->name('api.web.ganti-password-siswa');
         Route::post('/ganti-password-guru', [DirektoriLookupApiController::class, 'gantiPasswordGuru'])->name('api.web.ganti-password-guru');
+    });
+
+// External Setup Master, Tahun Ajaran & Kenaikan Kelas API (Muse — Aturan Ketat)
+Route::prefix('setup')
+    ->middleware(['auth.posting-api', 'throttle:30,1'])
+    ->group(function () {
+        // Tahun Ajaran (hanya lihat & tambah berurutan status arsip saat sakelar aktif)
+        Route::get('/tahun-ajaran', [SetupApiController::class, 'indexTahunAjaran'])->name('api.setup.tahun-ajaran.index');
+        Route::post('/tahun-ajaran', [SetupApiController::class, 'storeTahunAjaran'])->name('api.setup.tahun-ajaran.store');
+
+        // Kenaikan Kelas (wajib sakelar aktif, dukung simulasi dry_run, JSON & upload Excel .xlsx)
+        Route::get('/naik-kelas/kandidat', [SetupApiController::class, 'kandidatNaikKelas'])->name('api.setup.naik-kelas.kandidat');
+        Route::get('/naik-kelas/template', [SetupApiController::class, 'templateNaikKelas'])->name('api.setup.naik-kelas.template');
+        Route::post('/naik-kelas', [SetupApiController::class, 'executeNaikKelas'])->name('api.setup.naik-kelas.execute');
+
+        // Master Kelas (tanpa delete)
+        Route::get('/kelas', [SetupApiController::class, 'indexKelas'])->name('api.setup.kelas.index');
+        Route::post('/kelas', [SetupApiController::class, 'storeKelas'])->name('api.setup.kelas.store');
+        Route::match(['put', 'patch'], '/kelas/{id}', [SetupApiController::class, 'updateKelas'])->name('api.setup.kelas.update');
+
+        // Master Jabatan
+        Route::get('/jabatan', [SetupApiController::class, 'indexJabatan'])->name('api.setup.jabatan.index');
+        Route::post('/jabatan', [SetupApiController::class, 'storeJabatan'])->name('api.setup.jabatan.store');
+        Route::match(['put', 'patch'], '/jabatan/{id}', [SetupApiController::class, 'updateJabatan'])->name('api.setup.jabatan.update');
+        Route::delete('/jabatan/{id}', [SetupApiController::class, 'destroyJabatan'])->name('api.setup.jabatan.destroy');
+
+        // Master Mata Pelajaran
+        Route::get('/mapel', [SetupApiController::class, 'indexMapel'])->name('api.setup.mapel.index');
+        Route::post('/mapel', [SetupApiController::class, 'storeMapel'])->name('api.setup.mapel.store');
+        Route::match(['put', 'patch'], '/mapel/{id}', [SetupApiController::class, 'updateMapel'])->name('api.setup.mapel.update');
+        Route::delete('/mapel/{id}', [SetupApiController::class, 'destroyMapel'])->name('api.setup.mapel.destroy');
     });
 

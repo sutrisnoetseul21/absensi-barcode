@@ -196,10 +196,16 @@
             <hr class="border-slate-100">
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div class="md:col-span-2">
+                <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1.5">Nama Sekolah <span class="text-rose-600">*</span></label>
                     <input type="text" wire:model="school_name" placeholder="Contoh: SMK Negeri 1 Kedungreja" class="{{ $inputClass }}" @disabled($schoolLocked)>
                     @error('school_name') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">NPSN</label>
+                    <input type="text" wire:model="school_npsn" placeholder="Contoh: 20300548" maxlength="30" class="{{ $inputClass }}" @disabled($schoolLocked)>
+                    @error('school_npsn') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
                 </div>
 
                 <div class="md:col-span-2">

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\WebAplikasi;
 use App\Models\WebPillar;
 use App\Models\WebQuickLink;
 use App\Models\WebSarpra;
@@ -234,6 +235,59 @@ class WebComponentApiTest extends TestCase
             ->assertOk();
 
         $this->assertNull(WebQuickLink::find($id));
+    }
+
+    public function test_menu_aplikasi_crud_and_filtering(): void
+    {
+        $this->getJson('/api/web/menu-aplikasi')->assertStatus(401);
+
+        $this->withToken($this->token)
+            ->postJson('/api/web/menu-aplikasi', [
+                'name' => 'Link Tidak Valid',
+                'url'  => 'bukan-url',
+            ])
+            ->assertStatus(422)
+            ->assertJsonStructure(['errors' => ['url']]);
+
+        $create = $this->withToken($this->token)
+            ->postJson('/api/web/menu-aplikasi', [
+                'name'       => 'E-Learning Sekolah',
+                'url'        => 'https://elearning.sekolah.sch.id',
+                'icon'       => 'fas fa-graduation-cap',
+                'icon_color' => 'text-blue-500',
+                'is_active'  => true,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.name', 'E-Learning Sekolah');
+
+        $id = $create->json('id');
+
+        $this->withToken($this->token)
+            ->getJson('/api/web/menu-aplikasi?is_active=1')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'E-Learning Sekolah');
+
+        $this->withToken($this->token)
+            ->patchJson("/api/web/menu-aplikasi/{$id}", [
+                'is_active'  => false,
+                'name'       => 'E-Learning Arsip',
+                'icon_color' => 'text-slate-600',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.is_active', false)
+            ->assertJsonPath('data.name', 'E-Learning Arsip');
+
+        $this->withToken($this->token)
+            ->getJson('/api/web/menu-aplikasi?active_only=1')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+
+        $this->withToken($this->token)
+            ->deleteJson("/api/web/menu-aplikasi/{$id}")
+            ->assertOk();
+
+        $this->assertNull(WebAplikasi::find($id));
     }
 }
 

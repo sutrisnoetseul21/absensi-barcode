@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Akademik\Pages\AkademikDashboard;
+use App\Filament\Akademik\Pages\AkademikSettingsPage;
 use App\Filament\Akademik\Pages\AnalisaGuruWaliSiswaPage;
 use App\Filament\Akademik\Pages\AnalisaPresensiKbmSiswaPage;
 use App\Filament\Akademik\Pages\MonitoringEkstrakurikulerPage;
@@ -15,10 +16,12 @@ use App\Filament\Akademik\Resources\GuruWali\JurnalGuruWaliResource;
 use App\Filament\Akademik\Resources\GuruWali\KelompokGuruWaliResource;
 use App\Filament\Akademik\Resources\JurnalPembelajaranResource;
 use App\Filament\Akademik\Resources\Kelas\KelasResource;
+use App\Filament\Akademik\Resources\MataPelajarans\MataPelajaranResource;
 use App\Filament\Akademik\Resources\PindahKelasResource;
 use App\Filament\Akademik\Resources\Siswa\SiswaResource;
 use App\Filament\Akademik\Resources\SiswaLulusResource;
 use App\Filament\Akademik\Resources\SiswaMutasiResource;
+use App\Filament\Akademik\Resources\TahunAjarans\TahunAjaranResource;
 use App\Filament\Akademik\Widgets\AkademikStatsWidget;
 use App\Http\Middleware\EnsureCanAccessAkademik;
 use App\Http\Middleware\FilamentAuthenticate;
@@ -147,6 +150,8 @@ class AkademikPanelProvider extends PanelProvider
                 GuruResource::class,
                 SiswaResource::class,
                 KelasResource::class,
+                MataPelajaranResource::class,
+                TahunAjaranResource::class,
                 EnrollmentResource::class,
                 PindahKelasResource::class,
                 SiswaLulusResource::class,
@@ -158,6 +163,7 @@ class AkademikPanelProvider extends PanelProvider
             ])
             ->pages([
                 AkademikDashboard::class,
+                AkademikSettingsPage::class,
                 MonitoringGuruKelasJurnalPage::class,
                 AnalisaPresensiKbmSiswaPage::class,
                 MonitoringGuruWaliPage::class,

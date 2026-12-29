@@ -36,6 +36,13 @@
                         </div>
                     </div>
                     
+                    @if($sekolah?->school_npsn)
+                        <p class="text-xs text-white/85 leading-relaxed mb-2 flex items-center gap-2 max-w-sm">
+                            <i class="fas fa-id-card text-amber-300 shrink-0"></i>
+                            <span>NPSN: <strong class="font-semibold text-white">{{ $sekolah->school_npsn }}</strong></span>
+                        </p>
+                    @endif
+
                     @if($sekolah?->school_address)
                         <p class="text-xs text-white/80 leading-relaxed mb-6 flex items-start gap-2 max-w-sm">
                             <i class="fas fa-map-marker-alt text-amber-300 mt-0.5 shrink-0"></i>

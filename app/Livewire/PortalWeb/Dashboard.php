@@ -6,6 +6,7 @@ use App\Models\Alumni;
 use App\Models\Pengaduan;
 use App\Models\Presensi;
 use App\Models\TahunAjaran;
+use App\Models\WebAplikasi;
 use App\Models\WebArtikel;
 use App\Models\WebFaq;
 use App\Models\WebGaleri;
@@ -35,6 +36,7 @@ class Dashboard extends Component
         $totalMicrosite      = WebMicrosite::where('is_active', true)->count();
         $totalAlumni         = Alumni::count();
         $totalAksesCepat     = WebQuickLink::where('is_active', true)->count();
+        $totalMenuAplikasi   = WebAplikasi::where('is_active', true)->count();
         $totalAkademik       = WebHalamanAkademik::where('is_active', true)->count();
         $totalHalamanLayanan = WebHalamanLayanan::where('is_active', true)->count();
         $totalFaq            = WebFaq::where('is_active', true)->count();
@@ -77,6 +79,7 @@ class Dashboard extends Component
             'totalMicrosite'      => $totalMicrosite,
             'totalAlumni'         => $totalAlumni,
             'totalAksesCepat'     => $totalAksesCepat,
+            'totalMenuAplikasi'   => $totalMenuAplikasi,
             'totalAkademik'       => $totalAkademik,
             'totalHalamanLayanan' => $totalHalamanLayanan,
             'totalFaq'            => $totalFaq,

@@ -14,6 +14,7 @@ class PengaturanSekolah extends Model
 
     protected $fillable = [
         'school_name',
+        'school_npsn',
         'school_level',
         'school_status',
         'nama_perpustakaan',
@@ -111,6 +112,12 @@ class PengaturanSekolah extends Model
         'tanggal_rapor'                   => 'date',
         'cbt_api_key'                     => 'encrypted',
     ];
+
+    // Alias kompatibilitas untuk API Mobile ($settings->npsn)
+    public function getNpsnAttribute(): ?string
+    {
+        return $this->school_npsn;
+    }
 
     // Tahun ajaran yang sedang aktif
     public function tahunAjaranAktif(): BelongsTo

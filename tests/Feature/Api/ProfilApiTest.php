@@ -256,5 +256,116 @@ class ProfilApiTest extends TestCase
             ->assertOk()
             ->assertSee('--marquee-speed-mobile: 45s; --marquee-speed-desktop: 28s;', false);
     }
+
+    public function test_school_npsn_and_complementary_fields_update_while_blocking_school_identity_change(): void
+    {
+        $sekolah = PengaturanSekolah::create([
+            'school_name'    => 'SMP Negeri 3 Kedungreja',
+            'school_level'   => 'SMP',
+            'school_status'  => 'negeri',
+            'principal_name' => 'Anni Sulistyawati, S.Pd.',
+        ]);
+
+        // Dilarang mengubah school_name / nama_sekolah / school_level / school_status -> 422
+        $this->withToken($this->token)
+            ->patchJson('/api/profil/pengaturan', [
+                'school_name'   => 'Sekolah Lain',
+                'school_level'  => 'SMA',
+                'school_status' => 'swasta',
+            ])
+            ->assertStatus(422)
+            ->assertJsonStructure(['errors' => ['school_name', 'school_level', 'school_status']]);
+
+        $this->withToken($this->token)
+            ->patchJson('/api/profil/pengaturan', [
+                'nama_sekolah' => 'Nama Lain',
+            ])
+            ->assertStatus(422)
+            ->assertJsonStructure(['errors' => ['nama_sekolah']]);
+
+        $this->assertSame('SMP Negeri 3 Kedungreja', $sekolah->fresh()->school_name);
+        $this->assertSame('SMP', $sekolah->fresh()->school_level);
+        $this->assertSame('negeri', $sekolah->fresh()->school_status);
+
+        // Update NPSN & pelengkap identitas sekolah (sukses)
+        $this->withToken($this->token)
+            ->patchJson('/api/profil/pengaturan', [
+                'school_npsn'    => '20300548',
+                'school_address' => 'Jl. Raya Kedungreja No. 1',
+                'kota'           => 'Cilacap',
+                'school_email'   => 'info@smpn3kedungreja.sch.id',
+                'school_phone'   => '(0280) 123456',
+                'principal_nip'  => '197001011998022001',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.school_npsn', '20300548')
+            ->assertJsonPath('data.school_address', 'Jl. Raya Kedungreja No. 1')
+            ->assertJsonPath('data.kota', 'Cilacap')
+            ->assertJsonPath('data.school_email', 'info@smpn3kedungreja.sch.id')
+            ->assertJsonPath('data.school_phone', '(0280) 123456')
+            ->assertJsonPath('data.principal_nip', '197001011998022001');
+
+        // Upload logo sekolah & logo pemda via POST multipart
+        $logoFile = UploadedFile::fake()->image('logo.png', 300, 300);
+        $districtFile = UploadedFile::fake()->image('district.png', 300, 300);
+
+        $this->withToken($this->token)
+            ->post('/api/profil/pengaturan', [
+                'school_logo'   => $logoFile,
+                'district_logo' => $districtFile,
+            ], ['Accept' => 'application/json'])
+            ->assertOk();
+
+        $fresh = $sekolah->fresh();
+        $this->assertNotNull($fresh->school_logo_path);
+        $this->assertNotNull($fresh->district_logo_path);
+        $this->assertTrue(Storage::disk('public')->exists($fresh->school_logo_path));
+        $this->assertTrue(Storage::disk('public')->exists($fresh->district_logo_path));
+
+        // GET /api/profil mengembalikan semua field pelengkap + URL logo
+        $this->withToken($this->token)
+            ->getJson('/api/profil')
+            ->assertOk()
+            ->assertJsonPath('data.nama_sekolah', 'SMP Negeri 3 Kedungreja')
+            ->assertJsonPath('data.school_npsn', '20300548')
+            ->assertJsonPath('data.school_level', 'SMP')
+            ->assertJsonPath('data.school_status', 'negeri')
+            ->assertJsonPath('data.principal_nip', '197001011998022001');
+    }
+
+    public function test_web_template_and_theme_colors_via_profil_api(): void
+    {
+        PengaturanSekolah::create([
+            'school_name'  => 'SMP Negeri 3 Kedungreja',
+            'web_template' => 'classic',
+        ]);
+
+        // Invalid template & invalid hex -> 422
+        $this->withToken($this->token)
+            ->patchJson('/api/profil/pengaturan', [
+                'web_template'  => 'tidak-ada',
+                'theme_primary' => 'biru',
+            ])
+            ->assertStatus(422)
+            ->assertJsonStructure(['errors' => ['web_template', 'theme_primary']]);
+
+        // Valid template & hex colors
+        $this->withToken($this->token)
+            ->patchJson('/api/profil/pengaturan', [
+                'web_template'    => 'academy',
+                'theme_primary'   => '#059669',
+                'theme_secondary' => '#047857',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.web_template', 'academy')
+            ->assertJsonPath('data.theme_primary', '#059669')
+            ->assertJsonPath('data.theme_secondary', '#047857');
+
+        $this->withToken($this->token)
+            ->getJson('/api/profil')
+            ->assertOk()
+            ->assertJsonPath('data.web_template', 'academy')
+            ->assertJsonCount(6, 'data.available_templates');
+    }
 }
 

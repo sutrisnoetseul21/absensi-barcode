@@ -35,6 +35,7 @@ class SetupDasar extends Component
     public string $school_level = 'SMP';
     public string $school_status = 'negeri';
     public string $school_name = '';
+    public string $school_npsn = '';
     public string $school_address = '';
     public string $kota = '';
     public string $school_email = '';
@@ -107,6 +108,7 @@ class SetupDasar extends Component
             $this->school_level = $school->school_level ?: 'SMP';
             $this->school_status = $school->school_status ?: 'negeri';
             $this->school_name = $school->school_name ?? '';
+            $this->school_npsn = $school->school_npsn ?? '';
             $this->school_address = $school->school_address ?? '';
             $this->kota = $school->kota ?? '';
             $this->school_email = $school->school_email ?? '';
@@ -305,6 +307,7 @@ class SetupDasar extends Component
             'school_level'         => 'required|in:SD,SMP,SMA,SMK',
             'school_status'        => 'required|in:negeri,swasta',
             'school_name'          => 'required|string|max:255',
+            'school_npsn'          => 'nullable|string|max:30',
             'school_address'       => 'required|string|max:500',
             'kota'                 => 'nullable|string|max:100',
             'school_email'         => 'nullable|email|max:255',
@@ -350,6 +353,7 @@ class SetupDasar extends Component
             'school_level'    => $this->school_level,
             'school_status'   => $this->school_status,
             'school_name'     => trim($this->school_name),
+            'school_npsn'     => trim($this->school_npsn) ?: null,
             'school_address'  => trim($this->school_address),
             'kota'            => trim($this->kota) ?: null,
             'school_email'    => trim($this->school_email) ?: null,

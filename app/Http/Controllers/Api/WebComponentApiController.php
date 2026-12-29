@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\WebAplikasi;
 use App\Models\WebPillar;
 use App\Models\WebQuickLink;
 use App\Models\WebSarpra;
@@ -600,6 +601,148 @@ class WebComponentApiController extends Controller
     }
 
     // =========================================================================
+    // 5. MENU APLIKASI NAVBAR (web_aplikasis)
+    // =========================================================================
+
+    public function indexMenuAplikasi(Request $request): JsonResponse
+    {
+        $search = trim((string) $request->query('search', ''));
+        $activeOnly = $request->boolean('active_only');
+        $isActiveParam = $request->query('is_active');
+
+        $query = WebAplikasi::query()
+            ->when($search !== '', fn ($q) => $q->where(function ($inner) use ($search): void {
+                $inner->where('name', 'like', "%{$search}%")
+                    ->orWhere('url', 'like', "%{$search}%");
+            }));
+
+        if ($activeOnly) {
+            $query->where('is_active', true);
+        } elseif ($isActiveParam !== null && $isActiveParam !== '') {
+            $query->where('is_active', filter_var($isActiveParam, FILTER_VALIDATE_BOOLEAN));
+        }
+
+        $items = $query
+            ->orderBy('order')
+            ->orderBy('name')
+            ->get()
+            ->map(fn (WebAplikasi $item): array => $this->serializeMenuAplikasi($item))
+            ->values();
+
+        return $this->listResponse($items->all());
+    }
+
+    public function showMenuAplikasi(string $id): JsonResponse
+    {
+        $item = WebAplikasi::find($id);
+        if (!$item) {
+            return $this->notFoundResponse('Menu aplikasi tidak ditemukan.');
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data'   => $this->serializeMenuAplikasi($item),
+        ]);
+    }
+
+    public function storeMenuAplikasi(Request $request): JsonResponse
+    {
+        $validated = $this->validateOrFail($request->all(), [
+            'name'       => ['required', 'string', 'max:255'],
+            'url'        => ['required', 'url', 'max:500'],
+            'icon'       => ['nullable', 'string', 'max:100'],
+            'icon_color' => ['nullable', 'string', 'max:100'],
+            'is_active'  => ['nullable', 'boolean'],
+            'order'      => ['nullable', 'integer', 'min:0'],
+        ]);
+        if ($validated instanceof JsonResponse) {
+            return $validated;
+        }
+
+        $item = WebAplikasi::create([
+            'name'       => trim((string) $validated['name']),
+            'url'        => trim((string) $validated['url']),
+            'icon'       => $this->nullableTrimmed($validated['icon'] ?? null) ?? 'fas fa-th-large',
+            'icon_color' => $this->nullableTrimmed($validated['icon_color'] ?? null) ?? 'text-blue-500',
+            'is_active'  => array_key_exists('is_active', $validated) ? (bool) $validated['is_active'] : true,
+            'order'      => (int) ($validated['order'] ?? ((WebAplikasi::max('order') ?? 0) + 1)),
+        ]);
+
+        return response()->json([
+            'status'  => 'success',
+            'message' => 'Menu aplikasi berhasil ditambahkan.',
+            'id'      => $item->id,
+            'data'    => $this->serializeMenuAplikasi($item->fresh()),
+        ], 201);
+    }
+
+    public function updateMenuAplikasi(Request $request, string $id): JsonResponse
+    {
+        $item = WebAplikasi::find($id);
+        if (!$item) {
+            return $this->notFoundResponse('Menu aplikasi tidak ditemukan.');
+        }
+
+        $allowed = ['name', 'url', 'icon', 'icon_color', 'is_active', 'order'];
+        if (!$this->hasAnyInput($request, $allowed)) {
+            return $this->emptyPayloadResponse();
+        }
+
+        $validated = $this->validateOrFail($request->all(), [
+            'name'       => ['sometimes', 'required', 'string', 'max:255'],
+            'url'        => ['sometimes', 'required', 'url', 'max:500'],
+            'icon'       => ['sometimes', 'nullable', 'string', 'max:100'],
+            'icon_color' => ['sometimes', 'required', 'string', 'max:100'],
+            'is_active'  => ['sometimes', 'boolean'],
+            'order'      => ['sometimes', 'integer', 'min:0'],
+        ]);
+        if ($validated instanceof JsonResponse) {
+            return $validated;
+        }
+
+        $data = [];
+        foreach (['name', 'url', 'icon_color'] as $reqText) {
+            if ($request->exists($reqText)) {
+                $data[$reqText] = trim((string) $validated[$reqText]);
+            }
+        }
+        if ($request->exists('icon')) {
+            $data['icon'] = $this->nullableTrimmed($validated['icon'] ?? null) ?? 'fas fa-th-large';
+        }
+        if ($request->exists('is_active')) {
+            $data['is_active'] = (bool) $validated['is_active'];
+        }
+        if ($request->exists('order')) {
+            $data['order'] = (int) $validated['order'];
+        }
+
+        $item->update($data);
+
+        return response()->json([
+            'status'  => 'success',
+            'message' => 'Menu aplikasi berhasil diperbarui.',
+            'id'      => $item->id,
+            'data'    => $this->serializeMenuAplikasi($item->fresh()),
+        ]);
+    }
+
+    public function destroyMenuAplikasi(string $id): JsonResponse
+    {
+        $item = WebAplikasi::find($id);
+        if (!$item) {
+            return $this->notFoundResponse('Menu aplikasi tidak ditemukan.');
+        }
+
+        $item->delete();
+
+        return response()->json([
+            'status'  => 'success',
+            'message' => 'Menu aplikasi berhasil dihapus.',
+            'id'      => $item->id,
+        ]);
+    }
+
+    // =========================================================================
     // HELPERS & SERIALIZERS
     // =========================================================================
 
@@ -736,6 +879,21 @@ class WebComponentApiController extends Controller
             'order'       => (int) ($item->order ?? 0),
             'created_at'  => $item->created_at?->toIso8601String(),
             'updated_at'  => $item->updated_at?->toIso8601String(),
+        ];
+    }
+
+    private function serializeMenuAplikasi(WebAplikasi $item): array
+    {
+        return [
+            'id'         => $item->id,
+            'name'       => $item->name,
+            'url'        => $item->url,
+            'icon'       => $item->icon,
+            'icon_color' => $item->icon_color,
+            'is_active'  => (bool) $item->is_active,
+            'order'      => (int) ($item->order ?? 0),
+            'created_at' => $item->created_at?->toIso8601String(),
+            'updated_at' => $item->updated_at?->toIso8601String(),
         ];
     }
 }

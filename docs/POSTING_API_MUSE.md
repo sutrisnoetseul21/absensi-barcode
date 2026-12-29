@@ -49,6 +49,7 @@ Contoh pemetaan multi-website di sisi Muse:
 | `GET/POST/PUT/PATCH/DELETE` | `/api/web/pilar-keunggulan` (+ `/{id}`) | CRUD pilar keunggulan beranda (`color_theme`, `icon`, `is_active`) |
 | `GET/POST/PUT/PATCH/DELETE` | `/api/web/statistik` (+ `/{id}`) | CRUD kartu angka statistik beranda (`value`, `label`, `icon`, `order`) |
 | `GET/POST/PUT/PATCH/DELETE` | `/api/web/akses-cepat` (+ `/{id}`) | CRUD tombol/kartu akses cepat (`title`, `url`, `color_class`, `is_active`) |
+| `GET/POST/PUT/PATCH/DELETE` | `/api/web/menu-aplikasi` (+ `/{id}`) | CRUD dropdown menu Aplikasi di navbar web (`name`, `url`, `icon`, `icon_color`, `is_active`, `order`) |
 | `GET/POST/PUT/PATCH/DELETE` | `/api/web/halaman-akademik` (+ `/{id}`) | CRUD halaman akademik (`/akademik/{slug}`, mendukung upload `file_pdf`) |
 | `GET/POST/PUT/PATCH/DELETE` | `/api/web/halaman-layanan` (+ `/{id}`) | CRUD halaman layanan publik (`/layanan-publik/{slug}`, `biaya`, `waktu_layanan`, `file_pdf`) |
 | `GET/POST/PUT/PATCH/DELETE` | `/api/web/faq` (+ `/{id}`) | CRUD daftar pertanyaan umum (`/faq`, filter `?kategori=`) |
@@ -60,6 +61,13 @@ Contoh pemetaan multi-website di sisi Muse:
 | `GET` | `/api/web/tugas-guru` | Lihat tugas mengajar (mapel & kelas) serta status wali kelas guru pada tahun ajaran aktif |
 | `POST` | `/api/web/ganti-password-siswa` | Ganti password login siswa berdasarkan `nisn` dan `password_baru` (min 8 karakter) |
 | `POST` | `/api/web/ganti-password-guru` | Ganti password login guru berdasarkan `nip` dan `password_baru` (min 8 karakter) |
+| `GET` / `POST` | `/api/setup/tahun-ajaran` | Lihat daftar Tahun Ajaran & tambah 1 TA berikutnya berstatus `arsip` *(wajib sakelar kenaikan kelas ON)* |
+| `GET` | `/api/setup/naik-kelas/kandidat` | Ringkasan kelas, warning kelas akhir belum lulus, & kandidat siswa naik kelas |
+| `GET` | `/api/setup/naik-kelas/template` | Unduh file Excel `.xlsx` Template Naik Kelas resmi (6 kolom + sheet Daftar Kelas) |
+| `POST` | `/api/setup/naik-kelas` | Simulasi (`dry_run=true`) & eksekusi (`dry_run=false`, `confirm=true`) naik kelas via JSON atau upload `.xlsx` *(wajib sakelar ON)* |
+| `GET/POST/PATCH` | `/api/setup/kelas` (+ `/{id}`) | Kelola master kelas (tanpa hapus, tingkat otomatis sesuai jenjang sekolah) |
+| `GET/POST/PATCH/DELETE` | `/api/setup/jabatan` (+ `/{id}`) | Kelola master jabatan (jabatan inti sistem & yang terpakai tidak bisa dihapus) |
+| `GET/POST/PATCH/DELETE` | `/api/setup/mapel` (+ `/{id}`) | Kelola master mata pelajaran (mapel terpakai tidak bisa dihapus) |
 
 ---
 
@@ -314,7 +322,27 @@ curl -X GET "https://domain-sekolah.sch.id/api/profil" \
   "status": "success",
   "data": {
     "nama_sekolah": "SMP Negeri Contoh",
+    "school_npsn": "20300548",
+    "school_level": "SMP",
+    "school_status": "negeri",
+    "school_address": "Jl. Pendidikan No. 1",
+    "kota": "Cilacap",
+    "school_email": "info@sekolah-anda.sch.id",
+    "school_phone": "(0280) 123456",
     "nama_kepala_sekolah": "Nama Kepala Sekolah, S.Pd., M.Pd.",
+    "principal_nip": "197001011998022001",
+    "school_logo_url": "https://domain-sekolah.sch.id/storage/school-assets/logo.png",
+    "district_logo_url": null,
+    "web_template": "classic",
+    "available_templates": [
+      { "key": "classic", "name": "Klasik Modern (Default)", "tagline": "...", "description": "..." }
+    ],
+    "theme_primary": "#0284c7",
+    "theme_secondary": "#0369a1",
+    "theme_accent": "#10b981",
+    "theme_warning": "#f59e0b",
+    "theme_danger": "#ef4444",
+    "theme_info": "#0ea5e9",
     "sambutan": "Assalamu'alaikum warahmatullahi wabarakatuh...",
     "kutipan_kepsek": "Mewujudkan generasi berprestasi dan berkarakter.",
     "profil_singkat": "SMP Negeri Contoh adalah...",
@@ -388,7 +416,13 @@ Hanya field yang dikirim yang akan diubah (field lain tidak ikut berubah).
 - Untuk upload gambar (`hero_image`, `foto_kepsek`, `struktur_organisasi`, maks 10 MB, otomatis dikompres `< 1 MB`), gunakan `POST /api/profil/pengaturan` dengan `multipart/form-data` *(karena keterbatasan PHP parsing `multipart` pada method `PATCH`)*.
 
 **Field yang didukung (semua opsional, minimal 1 field dikirim):**
-- `nama_kepala_sekolah` (string, mengubah `principal_name` di `school_settings`)
+- `school_npsn` / `npsn` (string, maks 30 karakter — tampil di footer web publik & kartu ujian)
+- `school_address` (string, maks 500 karakter), `kota` (string, maks 100 karakter)
+- `school_email` (email valid), `school_phone` (string, maks 50 karakter)
+- `nama_kepala_sekolah` (string, mengubah `principal_name` di `school_settings`), `principal_nip` (string, maks 50 karakter)
+- `school_logo`, `district_logo` (file gambar maks 2 MB via `POST` multipart)
+- `web_template` (string — salah satu dari `classic`, `editorial`, `corporate`, `showcase`, `academy`, `teladan`; daftar lengkap tampil di `GET /api/profil` → `available_templates`)
+- `theme_primary`, `theme_secondary`, `theme_accent`, `theme_warning`, `theme_danger`, `theme_info` (kode warna hex `#RRGGBB`, misal `#0284c7`)
 - `sambutan` / `sambutan_kepsek` (string, plain text paragraf atau HTML)
 - `kutipan_kepsek` (string, maks 1000 karakter)
 - `profil_singkat` (string)
@@ -400,6 +434,8 @@ Hanya field yang dikirim yang akan diubah (field lain tidak ikut berubah).
 - `stat_tenaga_kependidikan` (integer >= 0)
 - `posisi_foto_kepsek` (string, contoh `top`, `center`, `bottom`, atau persentase `25%`)
 - `hero_image`, `foto_kepsek`, `struktur_organisasi` (file gambar via `POST` multipart)
+
+> **Catatan Keamanan:** Mengubah `school_name` / `nama_sekolah`, `school_level`, dan `school_status` **dilarang melalui API** (read-only di `GET /api/profil`; jika dikirim di `PATCH/POST /api/profil/pengaturan` akan ditolak `422`).
 
 **Contoh `curl` Update Nama Kepala Sekolah & Running Text:**
 ```bash
@@ -490,6 +526,23 @@ curl -X POST "https://domain-sekolah.sch.id/api/web/pilar-keunggulan" \
 - `DELETE /api/web/akses-cepat/{id}`
 
 **Field:** `title` (**wajib**), `url` (**wajib**, URL valid), `description` (*opsional*, maks 500), `icon` (*opsional*, default `fas fa-link`), `color_class` (*opsional*, default `bg-blue-500`), `is_active` (boolean, default `true`), `order` (integer >= 0).
+
+### E. Menu Aplikasi Navbar (`/api/web/menu-aplikasi`)
+- `GET /api/web/menu-aplikasi` *(opsional `?active_only=1` atau `?is_active=1|0` & `?search=`)*
+- `POST /api/web/menu-aplikasi`
+- `GET /api/web/menu-aplikasi/{id}` *(ID integer)*
+- `PUT` / `PATCH /api/web/menu-aplikasi/{id}`
+- `DELETE /api/web/menu-aplikasi/{id}`
+
+**Field:** `name` (**wajib**), `url` (**wajib**, URL valid), `icon` (*opsional*, default `fas fa-th-large`), `icon_color` (*opsional*, default `text-blue-500`), `is_active` (boolean, default `true`), `order` (integer >= 0).
+
+```bash
+curl -X POST "https://domain-sekolah.sch.id/api/web/menu-aplikasi" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"name": "E-Learning", "url": "https://elearning.domain-sekolah.sch.id", "icon": "fas fa-graduation-cap", "icon_color": "text-blue-500"}'
+```
 
 ---
 
@@ -667,7 +720,105 @@ curl -sS -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" -H "Accept: applicati
 
 ---
 
-## 10. Cara Membuat & Mengganti Token (untuk Admin Server)
+## 10. API Setup Master, Tahun Ajaran & Kenaikan Kelas (`/api/setup/*`)
+
+Semua endpoint memakai header `Authorization: Bearer <POSTING_API_TOKEN>`, `Accept: application/json`, dan rate limit `30 request / menit`.
+
+> **Sakelar Pengaman Admin (`enable_promotion_features`):** Endpoint tulis untuk **Tahun Ajaran** (`POST /api/setup/tahun-ajaran`) dan **Kenaikan Kelas** (`POST /api/setup/naik-kelas`) **otomatis ditolak (`403 Forbidden`)** selama toggle *"Aktifkan Tombol Kenaikan & Kelulusan Kelas"* di `/portal-akademik/pengaturan-akademik` masih **OFF**.
+
+### A. Tahun Ajaran (`/api/setup/tahun-ajaran`)
+- `GET /api/setup/tahun-ajaran` — daftar seluruh TA, TA aktif, status `enable_promotion_features`, dan `next_allowed_start_year`.
+- `POST /api/setup/tahun-ajaran` — body JSON `{ "start_year": 2027 }`.
+  - Wajib `enable_promotion_features = true` (`403` jika mati).
+  - `start_year` wajib persis sama dengan `end_year` TA terakhir (berurutan langsung, tidak boleh lompat/mundur).
+  - Maksimal hanya 1 TA calon di depan TA aktif.
+  - Selalu disimpan dengan status **`arsip`** (aktivasi TA aktif tetap manual oleh Super Admin di `/admin/tahun-ajaran`; tidak ada endpoint edit/hapus TA).
+
+```bash
+# Cek daftar Tahun Ajaran & status sakelar kenaikan kelas
+curl -sS -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" -H "Accept: application/json" \
+  "https://domain-sekolah.sch.id/api/setup/tahun-ajaran"
+
+# Tambah 1 Tahun Ajaran berikutnya (wajib sakelar ON; status otomatis arsip)
+curl -X POST "https://domain-sekolah.sch.id/api/setup/tahun-ajaran" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"start_year": 2027}'
+```
+
+### B. Kenaikan Kelas (`/api/setup/naik-kelas`)
+- `GET /api/setup/naik-kelas/kandidat?source_academic_year_id=...&target_academic_year_id=...` — ringkasan per kelas, jumlah siswa tingkat akhir yang belum lulus, dan daftar kandidat siswa.
+- `GET /api/setup/naik-kelas/template?source_academic_year_id=...&target_academic_year_id=...` — mengunduh file Excel `.xlsx` **Template Naik Kelas** resmi (Sheet 1 `Template Naik Kelas`: kolom `A=NISN`, `B=Nama Siswa`, `C=Kelas Tingkat 7`, `D=Kelas Tingkat 8`, `E=Kelas Tingkat 9`, `F=Kelas Baru (TA)`; Sheet 2 `Daftar Kelas`).
+- `POST /api/setup/naik-kelas` — mendukung **JSON** (`items: [{ nisn, kelas_baru, tinggal_kelas? }]`) maupun **upload file Excel `.xlsx`** (`multipart/form-data` field `file`):
+  - Wajib `enable_promotion_features = true` (`403` jika mati) dan TA tujuan berurutan langsung (`target.start_year === source.end_year`).
+  - Default **`dry_run = true`** (simulasi aman tanpa menulis ke database). Eksekusi nyata wajib mengirim `dry_run = false` **dan** `confirm = true`.
+  - Menolak (`422`) jika siswa tingkat akhir masih aktif belum diluluskan (kecuali dikirim `abaikan_kelas_akhir = true`), jika ada siswa melompat > 1 tingkat, turun tingkat, atau tinggal kelas tanpa `tinggal_kelas = true` (pada mode JSON).
+  - Eksekusi nyata dicatat otomatis ke `promotion_logs` & `promotion_log_details`.
+
+```bash
+# 1. Unduh template Excel untuk guru
+curl -L -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  "https://domain-sekolah.sch.id/api/setup/naik-kelas/template" \
+  -o template_naik_kelas.xlsx
+
+# 2. Simulasi (dry-run) upload Excel dari guru
+curl -X POST "https://domain-sekolah.sch.id/api/setup/naik-kelas" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  -H "Accept: application/json" \
+  -F "source_academic_year_id=UUID_TA_ASAL" \
+  -F "target_academic_year_id=UUID_TA_TUJUAN" \
+  -F "dry_run=1" \
+  -F "file=@/path/to/template_naik_kelas.xlsx"
+
+# 3. Eksekusi nyata setelah konfirmasi guru
+curl -X POST "https://domain-sekolah.sch.id/api/setup/naik-kelas" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  -H "Accept: application/json" \
+  -F "source_academic_year_id=UUID_TA_ASAL" \
+  -F "target_academic_year_id=UUID_TA_TUJUAN" \
+  -F "dry_run=0" \
+  -F "confirm=1" \
+  -F "file=@/path/to/template_naik_kelas.xlsx"
+# 4. Alternatif JSON (tanpa Excel) — simulasi lalu eksekusi
+curl -X POST "https://domain-sekolah.sch.id/api/setup/naik-kelas" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "source_academic_year_id": "UUID_TA_ASAL",
+    "target_academic_year_id": "UUID_TA_TUJUAN",
+    "dry_run": true,
+    "items": [
+      {"nisn": "0011111111", "kelas_baru": "8A"},
+      {"nisn": "0022222222", "kelas_baru": "7A", "tinggal_kelas": true}
+    ]
+  }'
+```
+
+### C. Data Master Onboarding (`/api/setup/kelas`, `/api/setup/jabatan`, `/api/setup/mapel`)
+- **Master Kelas:** `GET /api/setup/kelas`, `POST /api/setup/kelas` (`name`, `grade_level`, `major?`), `PATCH /api/setup/kelas/{id}`. *(Tanpa `DELETE`; `grade_level` divalidasi sesuai jenjang sekolah).*
+- **Master Jabatan:** `GET /api/setup/jabatan`, `POST /api/setup/jabatan` (`nama_jabatan`), `PATCH /api/setup/jabatan/{id}`, `DELETE /api/setup/jabatan/{id}` *(menolak `422` jika jabatan inti sistem atau masih dipakai guru)*.
+- **Master Mapel:** `GET /api/setup/mapel`, `POST /api/setup/mapel` (`nama_mapel`, `kode_mapel?`, `kategori?`, `kkm_default?`), `PATCH /api/setup/mapel/{id}`, `DELETE /api/setup/mapel/{id}` *(menolak `422` jika masih dipakai)*.
+
+```bash
+# Tambah kelas, jabatan, atau mata pelajaran
+curl -X POST "https://domain-sekolah.sch.id/api/setup/kelas" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" -H "Content-Type: application/json" -H "Accept: application/json" \
+  -d '{"name": "7D", "grade_level": 7}'
+
+curl -X POST "https://domain-sekolah.sch.id/api/setup/jabatan" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" -H "Content-Type: application/json" -H "Accept: application/json" \
+  -d '{"nama_jabatan": "Pembina OSIS"}'
+
+curl -X POST "https://domain-sekolah.sch.id/api/setup/mapel" \
+  -H "Authorization: Bearer YOUR_POSTING_API_TOKEN" -H "Content-Type: application/json" -H "Accept: application/json" \
+  -d '{"nama_mapel": "Bahasa Jawa", "kode_mapel": "BJW", "kategori": "Muatan Lokal", "kkm_default": 75}'
+```
+
+---
+
+## 11. Cara Membuat & Mengganti Token (untuk Admin Server)
 
 1. **Generate token acak 64 karakter hex** di terminal server (atau komputer lokal):
    ```bash

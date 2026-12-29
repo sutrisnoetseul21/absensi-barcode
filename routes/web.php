@@ -629,6 +629,7 @@ Route::prefix('portal-web')->group(function () {
         Route::get('/alumni/jenjang', \App\Livewire\PortalWeb\AlumniJenjang::class)->name('portal-web.alumni.jenjang');
         Route::redirect('/alumni/pengaturan', '/portal-sistem/pengaturan-tracer-alumni')->name('portal-web.alumni.pengaturan');
         Route::get('/akses-cepat', \App\Livewire\PortalWeb\AksesCepat::class)->name('portal-web.akses-cepat');
+        Route::get('/menu-aplikasi', \App\Livewire\PortalWeb\MenuAplikasi::class)->name('portal-web.menu-aplikasi');
         Route::get('/sarpras', \App\Livewire\PortalWeb\Sarpras::class)->name('portal-web.sarpras');
         Route::get('/pilar-keunggulan', \App\Livewire\PortalWeb\PilarKeunggulan::class)->name('portal-web.pilar-keunggulan');
         Route::get('/statistik', \App\Livewire\PortalWeb\Statistik::class)->name('portal-web.statistik');
