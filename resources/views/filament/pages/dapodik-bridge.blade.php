@@ -145,26 +145,75 @@
                     </p>
                 </div>
                 @if ($pendingChanges->where('change_type', 'field_update')->isNotEmpty())
-                    <x-filament::button
-                        size="xs"
-                        color="success"
-                        wire:click="approveAllFieldUpdates"
-                        wire:confirm="Setujui dan terapkan semua perubahan biodata yang menunggu?"
-                    >
-                        Setujui Semua Perubahan Biodata
-                    </x-filament::button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <x-filament::button
+                            size="xs"
+                            color="success"
+                            wire:click="approveAllFieldUpdates"
+                            wire:confirm="Setujui dan terapkan SEMUA {{ $stats['pending_changes'] }} perubahan biodata yang menunggu?"
+                        >
+                            Setujui Semua ({{ $stats['pending_changes'] }})
+                        </x-filament::button>
+                        <x-filament::button
+                            size="xs"
+                            color="gray"
+                            wire:click="rejectAllFieldUpdates"
+                            wire:confirm="Tolak semua perubahan biodata (data ERP lama dipertahankan)?"
+                        >
+                            Tolak Semua
+                        </x-filament::button>
+                    </div>
                 @endif
             </div>
+
+            @if (! empty($selectedChangeIds))
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs dark:border-amber-800 dark:bg-amber-950/40">
+                    <span class="font-semibold text-amber-800 dark:text-amber-300">
+                        {{ count($selectedChangeIds) }} item dipilih
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <x-filament::button
+                            size="xs"
+                            color="success"
+                            wire:click="approveSelectedChanges"
+                            wire:confirm="Setujui {{ count($selectedChangeIds) }} perubahan terpilih?"
+                        >
+                            Setujui Terpilih
+                        </x-filament::button>
+                        <x-filament::button
+                            size="xs"
+                            color="danger"
+                            wire:click="rejectSelectedChanges"
+                            wire:confirm="Tolak {{ count($selectedChangeIds) }} perubahan terpilih?"
+                        >
+                            Tolak Terpilih
+                        </x-filament::button>
+                    </div>
+                </div>
+            @endif
 
             @if ($pendingChanges->isEmpty())
                 <div class="p-8 text-center text-sm text-gray-500 dark:text-gray-400">
                     Tidak ada perubahan data yang menunggu persetujuan.
                 </div>
             @else
+                @if ($stats['pending_changes'] > $pendingChanges->count())
+                    <div class="border-b border-gray-200 bg-gray-50 px-4 py-2 text-xs text-gray-600 dark:border-gray-700 dark:bg-gray-800/40 dark:text-gray-300">
+                        Menampilkan {{ $pendingChanges->count() }} dari <strong>{{ $stats['pending_changes'] }}</strong> total antrean. Tombol <strong>Setujui Semua</strong> memproses seluruh {{ $stats['pending_changes'] }} data sekaligus.
+                    </div>
+                @endif
                 <div class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-gray-200 text-xs dark:divide-gray-700">
                         <thead class="bg-gray-50 dark:bg-gray-800/60">
                             <tr>
+                                <th class="w-10 px-4 py-3 text-left">
+                                    <input
+                                        type="checkbox"
+                                        wire:click="toggleSelectAllChanges"
+                                        @checked(count($selectedChangeIds) > 0 && count($selectedChangeIds) === $pendingChanges->count())
+                                        class="rounded border-gray-300 text-amber-600 focus:ring-amber-500"
+                                    />
+                                </th>
                                 <th class="px-4 py-3 text-left font-semibold uppercase text-gray-500">Entitas</th>
                                 <th class="px-4 py-3 text-left font-semibold uppercase text-gray-500">Jenis</th>
                                 <th class="px-4 py-3 text-left font-semibold uppercase text-gray-500">Detail Perubahan (ERP → Dapodik)</th>
@@ -174,6 +223,14 @@
                         <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                             @foreach ($pendingChanges as $change)
                                 <tr>
+                                    <td class="px-4 py-3">
+                                        <input
+                                            type="checkbox"
+                                            value="{{ $change->id }}"
+                                            wire:model.live="selectedChangeIds"
+                                            class="rounded border-gray-300 text-amber-600 focus:ring-amber-500"
+                                        />
+                                    </td>
                                     <td class="px-4 py-3 font-medium text-gray-900 dark:text-white">
                                         {{ $change->entity_label }}
                                         <div class="text-[11px] uppercase text-gray-400">{{ $change->entity_type }}</div>
@@ -236,17 +293,67 @@
                         Siswa tidak pernah dihapus otomatis. Sistem memberi saran <strong>Luluskan</strong> untuk tingkat akhir dan <strong>Mutasi Keluar</strong> untuk tingkat lainnya.
                     </p>
                 </div>
-                @if ($missingStudents->where('suggested_action', 'graduate')->isNotEmpty())
-                    <x-filament::button
-                        size="xs"
-                        color="primary"
-                        wire:click="graduateAllFinalGrade"
-                        wire:confirm="Luluskan semua siswa tingkat akhir pada daftar ini?"
-                    >
-                        Luluskan Semua Tingkat Akhir
-                    </x-filament::button>
-                @endif
+                @php
+                    $finalGradeCount = $missingStudents->where('suggested_action', 'graduate')->count();
+                    $nonFinalCount = $missingStudents->where('suggested_action', 'mutate')->count();
+                @endphp
+                <div class="flex flex-wrap items-center gap-2">
+                    @if ($finalGradeCount > 0)
+                        <x-filament::button
+                            size="xs"
+                            color="primary"
+                            wire:click="graduateAllFinalGrade"
+                            wire:confirm="Luluskan SEMUA {{ $finalGradeCount }} siswa tingkat akhir pada daftar ini?"
+                        >
+                            Luluskan Semua Tingkat Akhir ({{ $finalGradeCount }})
+                        </x-filament::button>
+                    @endif
+                    @if ($nonFinalCount > 0)
+                        <x-filament::button
+                            size="xs"
+                            color="danger"
+                            wire:click="mutateAllNonFinalGrade"
+                            wire:confirm="Tandai SEMUA {{ $nonFinalCount }} siswa non-tingkat akhir sebagai MUTASI KELUAR?"
+                        >
+                            Mutasi Semua Non-Akhir ({{ $nonFinalCount }})
+                        </x-filament::button>
+                    @endif
+                </div>
             </div>
+
+            @if (! empty($selectedMissingIds))
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs dark:border-amber-800 dark:bg-amber-950/40">
+                    <span class="font-semibold text-amber-800 dark:text-amber-300">
+                        {{ count($selectedMissingIds) }} siswa dipilih
+                    </span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <x-filament::button
+                            size="xs"
+                            color="primary"
+                            wire:click="graduateSelectedMissing"
+                            wire:confirm="Luluskan {{ count($selectedMissingIds) }} siswa terpilih?"
+                        >
+                            Luluskan Terpilih ({{ count($selectedMissingIds) }})
+                        </x-filament::button>
+                        <x-filament::button
+                            size="xs"
+                            color="danger"
+                            wire:click="mutateSelectedMissing"
+                            wire:confirm="Tandai {{ count($selectedMissingIds) }} siswa terpilih sebagai MUTASI KELUAR?"
+                        >
+                            Mutasi Terpilih ({{ count($selectedMissingIds) }})
+                        </x-filament::button>
+                        <x-filament::button
+                            size="xs"
+                            color="gray"
+                            wire:click="ignoreSelectedMissing"
+                            wire:confirm="Abaikan {{ count($selectedMissingIds) }} siswa terpilih (tetap aktif)?"
+                        >
+                            Abaikan Terpilih
+                        </x-filament::button>
+                    </div>
+                </div>
+            @endif
 
             @if ($missingStudents->isEmpty())
                 <div class="p-8 text-center text-sm text-gray-500 dark:text-gray-400">
@@ -257,6 +364,14 @@
                     <table class="min-w-full divide-y divide-gray-200 text-xs dark:divide-gray-700">
                         <thead class="bg-gray-50 dark:bg-gray-800/60">
                             <tr>
+                                <th class="w-10 px-4 py-3 text-left">
+                                    <input
+                                        type="checkbox"
+                                        wire:click="toggleSelectAllMissing"
+                                        @checked(count($selectedMissingIds) > 0 && count($selectedMissingIds) === $missingStudents->count())
+                                        class="rounded border-gray-300 text-amber-600 focus:ring-amber-500"
+                                    />
+                                </th>
                                 <th class="px-4 py-3 text-left font-semibold uppercase text-gray-500">Siswa</th>
                                 <th class="px-4 py-3 text-left font-semibold uppercase text-gray-500">NISN / NIS</th>
                                 <th class="px-4 py-3 text-left font-semibold uppercase text-gray-500">Kelas Terakhir</th>
@@ -267,6 +382,14 @@
                         <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                             @foreach ($missingStudents as $item)
                                 <tr>
+                                    <td class="px-4 py-3">
+                                        <input
+                                            type="checkbox"
+                                            value="{{ $item->id }}"
+                                            wire:model.live="selectedMissingIds"
+                                            class="rounded border-gray-300 text-amber-600 focus:ring-amber-500"
+                                        />
+                                    </td>
                                     <td class="px-4 py-3 font-medium text-gray-900 dark:text-white">
                                         {{ $item->student?->name ?? '-' }}
                                     </td>

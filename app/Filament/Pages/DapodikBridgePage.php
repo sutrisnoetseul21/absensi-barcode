@@ -54,6 +54,12 @@ class DapodikBridgePage extends Page implements HasForms
 
     public string $activeTab = 'config';
 
+    /** @var array<int, string> */
+    public array $selectedChangeIds = [];
+
+    /** @var array<int, string> */
+    public array $selectedMissingIds = [];
+
     /**
      * Hanya Super Admin yang bisa mengakses halaman Dapodik Bridge.
      */
@@ -284,10 +290,49 @@ class DapodikBridgePage extends Page implements HasForms
     public function approveAllFieldUpdates(): void
     {
         $count = app(DapodikReviewActionService::class)->approveAllPendingFieldUpdates($this->currentUserId());
+        $this->selectedChangeIds = [];
         Notification::make()
             ->title("{$count} perubahan biodata berhasil disetujui")
             ->success()
             ->send();
+    }
+
+    public function rejectAllFieldUpdates(): void
+    {
+        $count = app(DapodikReviewActionService::class)->rejectAllPendingFieldUpdates($this->currentUserId());
+        $this->selectedChangeIds = [];
+        Notification::make()
+            ->title("{$count} perubahan biodata ditolak (data ERP dipertahankan)")
+            ->success()
+            ->send();
+    }
+
+    public function toggleSelectAllChanges(): void
+    {
+        $visibleIds = $this->pendingChanges->pluck('id')->all();
+        $this->selectedChangeIds = count($this->selectedChangeIds) === count($visibleIds)
+            ? []
+            : $visibleIds;
+    }
+
+    public function approveSelectedChanges(): void
+    {
+        if (empty($this->selectedChangeIds)) {
+            return;
+        }
+        $count = app(DapodikReviewActionService::class)->approveSelectedPendingChanges($this->selectedChangeIds, $this->currentUserId());
+        $this->selectedChangeIds = [];
+        Notification::make()->title("{$count} perubahan terpilih disetujui")->success()->send();
+    }
+
+    public function rejectSelectedChanges(): void
+    {
+        if (empty($this->selectedChangeIds)) {
+            return;
+        }
+        $count = app(DapodikReviewActionService::class)->rejectSelectedPendingChanges($this->selectedChangeIds, $this->currentUserId());
+        $this->selectedChangeIds = [];
+        Notification::make()->title("{$count} perubahan terpilih ditolak")->success()->send();
     }
 
     // ─── Tab 3: Siswa Tidak di Dapodik (Lulus / Mutasi) ───────────────────────
@@ -336,10 +381,59 @@ class DapodikBridgePage extends Page implements HasForms
     public function graduateAllFinalGrade(): void
     {
         $count = app(DapodikReviewActionService::class)->graduateAllFinalGradeMissing($this->currentUserId());
+        $this->selectedMissingIds = [];
         Notification::make()
             ->title("{$count} siswa tingkat akhir berhasil diluluskan")
             ->success()
             ->send();
+    }
+
+    public function mutateAllNonFinalGrade(): void
+    {
+        $count = app(DapodikReviewActionService::class)->mutateAllNonFinalGradeMissing($this->currentUserId());
+        $this->selectedMissingIds = [];
+        Notification::make()
+            ->title("{$count} siswa non-tingkat akhir berhasil ditandai Mutasi Keluar")
+            ->success()
+            ->send();
+    }
+
+    public function toggleSelectAllMissing(): void
+    {
+        $visibleIds = $this->pendingMissingStudents->pluck('id')->all();
+        $this->selectedMissingIds = count($this->selectedMissingIds) === count($visibleIds)
+            ? []
+            : $visibleIds;
+    }
+
+    public function graduateSelectedMissing(): void
+    {
+        if (empty($this->selectedMissingIds)) {
+            return;
+        }
+        $count = app(DapodikReviewActionService::class)->graduateSelectedMissing($this->selectedMissingIds, $this->currentUserId());
+        $this->selectedMissingIds = [];
+        Notification::make()->title("{$count} siswa terpilih berhasil diluluskan")->success()->send();
+    }
+
+    public function mutateSelectedMissing(): void
+    {
+        if (empty($this->selectedMissingIds)) {
+            return;
+        }
+        $count = app(DapodikReviewActionService::class)->mutateSelectedMissing($this->selectedMissingIds, $this->currentUserId());
+        $this->selectedMissingIds = [];
+        Notification::make()->title("{$count} siswa terpilih ditandai Mutasi Keluar")->success()->send();
+    }
+
+    public function ignoreSelectedMissing(): void
+    {
+        if (empty($this->selectedMissingIds)) {
+            return;
+        }
+        $count = app(DapodikReviewActionService::class)->ignoreSelectedMissing($this->selectedMissingIds, $this->currentUserId());
+        $this->selectedMissingIds = [];
+        Notification::make()->title("{$count} siswa terpilih diabaikan (tetap aktif)")->success()->send();
     }
 
     // ─── Tab 4: Konflik NISN (VervalPD) ───────────────────────────────────────
@@ -426,7 +520,6 @@ class DapodikBridgePage extends Page implements HasForms
             ->pending()
             ->orderByDesc('suggested_action')
             ->latest()
-            ->limit(200)
             ->get();
     }
 

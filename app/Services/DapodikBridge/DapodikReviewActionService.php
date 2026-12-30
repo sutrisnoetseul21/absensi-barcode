@@ -94,6 +94,8 @@ class DapodikReviewActionService
 
     public function approveAllPendingFieldUpdates(?string $userId = null): int
     {
+        set_time_limit(300);
+
         $items = DapodikPendingChange::pending()
             ->where('change_type', DapodikPendingChange::TYPE_FIELD_UPDATE)
             ->get();
@@ -105,6 +107,48 @@ class DapodikReviewActionService
         }
 
         return $count;
+    }
+
+    public function rejectAllPendingFieldUpdates(?string $userId = null): int
+    {
+        return DapodikPendingChange::pending()
+            ->where('change_type', DapodikPendingChange::TYPE_FIELD_UPDATE)
+            ->update([
+                'status'      => DapodikPendingChange::STATUS_REJECTED,
+                'resolved_by' => $userId,
+                'resolved_at' => now(),
+            ]);
+    }
+
+    /**
+     * @param  array<int, string>  $ids
+     */
+    public function approveSelectedPendingChanges(array $ids, ?string $userId = null): int
+    {
+        set_time_limit(300);
+
+        $items = DapodikPendingChange::pending()->whereIn('id', $ids)->get();
+        $count = 0;
+        foreach ($items as $item) {
+            $this->approvePendingChange($item, $userId);
+            $count++;
+        }
+
+        return $count;
+    }
+
+    /**
+     * @param  array<int, string>  $ids
+     */
+    public function rejectSelectedPendingChanges(array $ids, ?string $userId = null): int
+    {
+        return DapodikPendingChange::pending()
+            ->whereIn('id', $ids)
+            ->update([
+                'status'      => DapodikPendingChange::STATUS_REJECTED,
+                'resolved_by' => $userId,
+                'resolved_at' => now(),
+            ]);
     }
 
     public function graduateMissingStudent(DapodikMissingStudent $missing, ?string $userId = null): void
@@ -154,6 +198,8 @@ class DapodikReviewActionService
 
     public function graduateAllFinalGradeMissing(?string $userId = null): int
     {
+        set_time_limit(300);
+
         $items = DapodikMissingStudent::pending()
             ->where('suggested_action', DapodikMissingStudent::SUGGEST_GRADUATE)
             ->get();
@@ -165,5 +211,70 @@ class DapodikReviewActionService
         }
 
         return $count;
+    }
+
+    public function mutateAllNonFinalGradeMissing(?string $userId = null): int
+    {
+        set_time_limit(300);
+
+        $items = DapodikMissingStudent::pending()
+            ->where('suggested_action', DapodikMissingStudent::SUGGEST_MUTATE)
+            ->get();
+
+        $count = 0;
+        foreach ($items as $item) {
+            $this->mutateMissingStudent($item, $userId);
+            $count++;
+        }
+
+        return $count;
+    }
+
+    /**
+     * @param  array<int, string>  $ids
+     */
+    public function graduateSelectedMissing(array $ids, ?string $userId = null): int
+    {
+        set_time_limit(300);
+
+        $items = DapodikMissingStudent::pending()->whereIn('id', $ids)->get();
+        $count = 0;
+        foreach ($items as $item) {
+            $this->graduateMissingStudent($item, $userId);
+            $count++;
+        }
+
+        return $count;
+    }
+
+    /**
+     * @param  array<int, string>  $ids
+     */
+    public function mutateSelectedMissing(array $ids, ?string $userId = null): int
+    {
+        set_time_limit(300);
+
+        $items = DapodikMissingStudent::pending()->whereIn('id', $ids)->get();
+        $count = 0;
+        foreach ($items as $item) {
+            $this->mutateMissingStudent($item, $userId);
+            $count++;
+        }
+
+        return $count;
+    }
+
+    /**
+     * @param  array<int, string>  $ids
+     */
+    public function ignoreSelectedMissing(array $ids, ?string $userId = null): int
+    {
+        return DapodikMissingStudent::pending()
+            ->whereIn('id', $ids)
+            ->update([
+                'status'      => DapodikMissingStudent::STATUS_IGNORED,
+                'resolved_by' => $userId,
+                'resolved_at' => now(),
+            ]);
     }
 }
