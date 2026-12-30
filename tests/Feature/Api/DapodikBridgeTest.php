@@ -597,8 +597,17 @@ class DapodikBridgeTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Integrasi Dapodik Bridge');
 
+        $this->actingAs($superAdmin)
+            ->get('/portal-sistem/dapodik-bridge')
+            ->assertStatus(200)
+            ->assertSee('Integrasi Dapodik Bridge');
+
         $this->actingAs($regularUser)
             ->get('/admin/dapodik-bridge')
+            ->assertStatus(403);
+
+        $this->actingAs($regularUser)
+            ->get('/portal-sistem/dapodik-bridge')
             ->assertStatus(403);
     }
 

@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Resources\ManajemenAksesPortalResource;
 use App\Filament\Resources\UserResource;
 use App\Filament\Sistem\Pages\SistemDashboard;
+use App\Filament\Sistem\Pages\SistemDapodikBridgePage;
 use App\Filament\Sistem\Pages\SistemKoneksiWaPage;
 use App\Filament\Sistem\Pages\SistemMaintenancePortalPage;
 use App\Filament\Sistem\Pages\SistemPengaturanPelayananPublikPage;
@@ -146,6 +147,7 @@ class SistemPanelProvider extends PanelProvider
             ->pages([
                 SistemDashboard::class,
                 SistemKoneksiWaPage::class,
+                SistemDapodikBridgePage::class,
                 SistemPengaturanSpikapPage::class,
                 SistemPengaturanPelayananPublikPage::class,
                 SistemPengaturanTracerAlumniPage::class,
