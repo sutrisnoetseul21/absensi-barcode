@@ -122,18 +122,18 @@ class SendLeaveRequestWaNotificationJob implements ShouldQueue
                 // Gunakan teks UTAMA sebagai caption HANYA untuk lampiran pertama
                 $caption = ($idx === 0) ? $pesan : null;
 
-                // Buat Base64 string dari file
+                // Buat Base64 string dari file (fallback ke Temporary Signed URL bila file tidak lokal / base64 ditolak gateway)
                 $fullPath = \Illuminate\Support\Facades\Storage::disk('public')->path($path);
-                if (file_exists($fullPath)) {
-                    $base64 = base64_encode(file_get_contents($fullPath));
-                    $mediaData = $base64; // Raw base64 string tanpa prefix data:mime
-                } else {
-                    $mediaData = URL::temporarySignedRoute(
-                        'ijin.media',
-                        now()->addHours(6),
-                        ['leaveRequestId' => $record->id, 'index' => $index]
-                    );
-                }
+                $hasLocalFile = file_exists($fullPath);
+                $signedUrl = URL::temporarySignedRoute(
+                    'ijin.media',
+                    now()->addHours(6),
+                    ['leaveRequestId' => $record->id, 'index' => $index]
+                );
+
+                $mediaData = $hasLocalFile
+                    ? base64_encode((string) file_get_contents($fullPath))
+                    : $signedUrl;
 
                 $sent = $waService->sendMedia(
                     $toNumber,
@@ -147,9 +147,64 @@ class SendLeaveRequestWaNotificationJob implements ShouldQueue
                     'wali_kelas'
                 );
 
+                // Fallback 1: Jika pengiriman raw base64 gagal, coba sekali lagi memakai Temporary Signed URL
+                if (!$sent && $hasLocalFile) {
+                    $firstError = $waService->getLastError() ?? 'unknown';
+                    Log::warning("SendLeaveRequestWaNotificationJob: gagal kirim media base64 index {$index} untuk ijin {$this->leaveRequestId}, mencoba fallback signed URL.", [
+                        'error'     => $firstError,
+                        'file_name' => $name,
+                        'mime'      => $mime,
+                    ]);
+
+                    $sent = $waService->sendMedia(
+                        $toNumber,
+                        $signedUrl,
+                        $mediatype,
+                        $mime,
+                        $name,
+                        $caption,
+                        'leave_request',
+                        $record->id,
+                        'wali_kelas'
+                    );
+                }
+
                 if (!$sent) {
+                    $lastError = $waService->getLastError() ?? 'API WA return false';
+
+                    // Fallback 2: Untuk lampiran pertama (yang membawa teks utama), kirim pesan teks agar guru tetap mendapat notifikasi
+                    if ($idx === 0 && $record->wa_text_sent_at === null) {
+                        Log::warning("SendLeaveRequestWaNotificationJob: gagal kirim media index {$index} untuk ijin {$this->leaveRequestId} ({$lastError}), mencoba fallback pesan teks.", [
+                            'file_name' => $name,
+                            'mime'      => $mime,
+                        ]);
+
+                        $fallbackText = $pesan . "\n\n_(Lampiran berkas tidak dapat dikirim otomatis via WA — silakan cek langsung di Portal Guru)_";
+                        $textSent = $waService->sendMessage(
+                            $toNumber,
+                            $fallbackText,
+                            'leave_request',
+                            $record->id,
+                            'wali_kelas'
+                        );
+
+                        if ($textSent) {
+                            $record->forceFill(['wa_text_sent_at' => now()])->saveQuietly();
+                            $sentFiles[] = $index;
+                            $record->forceFill(['wa_sent_files' => $sentFiles])->saveQuietly();
+                            continue;
+                        }
+                    } elseif ($idx > 0) {
+                        // Teks utama sudah terkirim di lampiran pertama; catat warning tanpa menggagalkan seluruh job
+                        Log::warning("SendLeaveRequestWaNotificationJob: lampiran tambahan index {$index} gagal dikirim untuk ijin {$this->leaveRequestId} ({$lastError}).", [
+                            'file_name' => $name,
+                            'mime'      => $mime,
+                        ]);
+                        continue;
+                    }
+
                     throw new \RuntimeException(
-                        "SendLeaveRequestWaNotificationJob: gagal kirim media index {$index} untuk ijin {$this->leaveRequestId} — API WA return false."
+                        "SendLeaveRequestWaNotificationJob: gagal kirim media index {$index} untuk ijin {$this->leaveRequestId} — {$lastError}"
                     );
                 }
 

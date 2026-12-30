@@ -153,6 +153,14 @@ class SpikapDetailController extends SpikapBaseController
         }
         $user = $authResult;
 
+        // Kompatibilitas payload aplikasi mobile (mengirim status_baru & notify_wa)
+        if (!$request->has('status') && $request->has('status_baru')) {
+            $request->merge(['status' => $request->input('status_baru')]);
+        }
+        if (!$request->has('notify_whatsapp') && $request->has('notify_wa')) {
+            $request->merge(['notify_whatsapp' => $request->input('notify_wa')]);
+        }
+
         $request->validate([
             'status' => 'required|in:diterima,dalam_investigasi,selesai',
             'catatan' => 'nullable|string|max:1000',

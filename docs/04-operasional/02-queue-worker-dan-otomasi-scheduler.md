@@ -147,6 +147,13 @@ sudo supervisorctl update
 sudo supervisorctl start absensi-queue:*
 ```
 
+> [!IMPORTANT]
+> **Wajib untuk Broadcast FCM Android (`QUEUE_CONNECTION=database`):**
+> Karena aplikasi menggunakan `QUEUE_CONNECTION=database`, seluruh job notifikasi WhatsApp dan **broadcast push notification FCM ke aplikasi Android** dijalankan melalui queue worker. Jika worker (Supervisor/PM2) tidak aktif, broadcast FCM Android akan **macet di status `Diproses`** dan antrean di tabel `jobs` tidak akan pernah terkirim.
+>
+> **Catatan `.env` Firebase (FCM):**
+> Pastikan variabel `FIREBASE_PROJECT_ID` dan `FIREBASE_CREDENTIALS` **tidak ditulis ganda (duplikat)** di dalam file `.env` (cukup 1 baris masing-masing). Duplikasi key di `.env` dapat menyebabkan konfigurasi Firebase tertimpa nilai kosong/lama saat `php artisan config:cache`.
+
 ---
 
 ## 4. Konfigurasi Crontab Task Scheduler (`routes/console.php`)

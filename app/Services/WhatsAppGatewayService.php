@@ -5,10 +5,17 @@ namespace App\Services;
 use App\Models\WhatsAppSetting;
 use App\Models\WhatsAppNotificationLog;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 
 class WhatsAppGatewayService
 {
+    private ?string $lastError = null;
+
+    public function getLastError(): ?string
+    {
+        return $this->lastError;
+    }
     /**
      * Mengirim pesan ke Evolution API.
      */
@@ -197,10 +204,17 @@ class WhatsAppGatewayService
         string $recipientType = 'unknown',
         ?int $logId = null
     ): bool {
+        $this->lastError = null;
         $setting = WhatsAppSetting::current();
 
         if (!$setting->is_active) {
-            $errorPayload = json_encode(['error' => 'Gateway WhatsApp dinonaktifkan di pengaturan']);
+            $this->lastError = 'Gateway WhatsApp dinonaktifkan di pengaturan';
+            $errorPayload = json_encode(['error' => $this->lastError]);
+            Log::warning('WhatsAppGatewayService::sendMedia gagal — gateway nonaktif', [
+                'related_type' => $relatedType,
+                'related_id'   => $relatedId,
+                'file_name'    => $fileName,
+            ]);
             if ($logId) {
                 WhatsAppNotificationLog::where('id', $logId)->update([
                     'status'           => 'failed',
@@ -233,7 +247,14 @@ class WhatsAppGatewayService
             : ($currentTime < $start && $currentTime > $end);
 
         if ($isOutsideWindow) {
-            $errorPayload = json_encode(['error' => 'Di luar jam kirim (' . $start . ' - ' . $end . ')']);
+            $this->lastError = "Di luar jam kirim ({$start} - {$end})";
+            $errorPayload = json_encode(['error' => $this->lastError]);
+            Log::warning('WhatsAppGatewayService::sendMedia ditolak — di luar jam kirim', [
+                'related_type' => $relatedType,
+                'related_id'   => $relatedId,
+                'window'       => "{$start}-{$end}",
+                'current_time' => $currentTime,
+            ]);
 
             if ($logId) {
                 WhatsAppNotificationLog::where('id', $logId)->update([
@@ -262,13 +283,14 @@ class WhatsAppGatewayService
             sleep($setting->delay_between_messages_seconds);
         }
 
-        $endpoint = rtrim($setting->base_url, '/') . '/message/sendMedia/' . $setting->instance_name;
+        $endpoint = rtrim((string) $setting->base_url, '/') . '/message/sendMedia/' . $setting->instance_name;
+        $isUrlMedia = str_starts_with($mediaUrl, 'http://') || str_starts_with($mediaUrl, 'https://');
 
         $payload = [
             'number'    => $toNumber,
             'mediatype' => $mediaType,    // 'image' atau 'document'
             'mimetype'  => $mimeType,
-            'media'     => $mediaUrl,     // Temporary Signed URL
+            'media'     => $mediaUrl,     // Base64 atau Temporary Signed URL
             'fileName'  => $fileName,
         ];
 
@@ -276,17 +298,45 @@ class WhatsAppGatewayService
             $payload['caption'] = $caption;
         }
 
+        $httpStatus = null;
         try {
             $response = Http::withHeaders([
                 'apikey'       => $setting->api_key,
                 'Content-Type' => 'application/json',
             ])->timeout(60)->post($endpoint, $payload); // timeout diperbesar ke 60s
 
+            $httpStatus = $response->status();
             $status  = $response->successful() ? 'sent' : 'failed';
             $resBody = $response->body();
+
+            if ($status === 'failed') {
+                $snippet = mb_substr(preg_replace('/\s+/', ' ', (string) $resBody) ?? '', 0, 500);
+                $this->lastError = "HTTP {$httpStatus}: {$snippet}";
+                Log::warning('WhatsAppGatewayService::sendMedia gagal dari gateway', [
+                    'endpoint'     => $endpoint,
+                    'http_status'  => $httpStatus,
+                    'media_mode'   => $isUrlMedia ? 'url' : 'base64',
+                    'media_bytes'  => strlen($mediaUrl),
+                    'mediatype'    => $mediaType,
+                    'mimetype'     => $mimeType,
+                    'file_name'    => $fileName,
+                    'related_type' => $relatedType,
+                    'related_id'   => $relatedId,
+                    'response'     => $snippet,
+                ]);
+            }
         } catch (\Exception $e) {
             $status  = 'failed';
             $resBody = json_encode(['error' => $e->getMessage()]);
+            $this->lastError = 'Exception: ' . $e->getMessage();
+            Log::warning('WhatsAppGatewayService::sendMedia exception', [
+                'endpoint'     => $endpoint,
+                'media_mode'   => $isUrlMedia ? 'url' : 'base64',
+                'file_name'    => $fileName,
+                'related_type' => $relatedType,
+                'related_id'   => $relatedId,
+                'error'        => $e->getMessage(),
+            ]);
         }
 
         // Simpan atau update log
