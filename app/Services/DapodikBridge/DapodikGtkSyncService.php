@@ -263,6 +263,7 @@ class DapodikGtkSyncService
             'updated'           => $updated,
             'skipped'           => $skipped,
             'queued_for_review' => $queuedForReview,
+            'pending_review'    => $queuedForReview,
             'conflicts'         => 0,
             'errors'            => count($errors),
             'preview_changes'   => $dryRun ? array_slice($previewChanges, 0, 100) : [],

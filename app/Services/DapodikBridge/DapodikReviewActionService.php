@@ -8,7 +8,9 @@ use App\Actions\Student\ReactivateStudentAction;
 use App\Models\DapodikMissingStudent;
 use App\Models\DapodikPendingChange;
 use App\Models\Guru;
+use App\Models\PengaturanSekolah;
 use App\Models\Siswa;
+use App\Services\PrincipalAccountSyncService;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -59,6 +61,17 @@ class DapodikReviewActionService
                 }
                 if (! empty($updates)) {
                     $guru->update($updates);
+                }
+                if (($updates['jenis_ptk'] ?? null) === 'kepala_sekolah') {
+                    $settings = PengaturanSekolah::first();
+                    if ($settings) {
+                        $settings->principal_name = $guru->name;
+                        if (! empty($guru->nip)) {
+                            $settings->principal_nip = $guru->nip;
+                        }
+                        $settings->saveQuietly();
+                    }
+                    app(PrincipalAccountSyncService::class)->syncFromSchoolSettings($guru->name, $guru->nip);
                 }
             }
 

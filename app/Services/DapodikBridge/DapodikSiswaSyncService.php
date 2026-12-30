@@ -354,6 +354,7 @@ class DapodikSiswaSyncService
             'updated'           => $updated,
             'skipped'           => $skipped,
             'queued_for_review' => $queuedForReview,
+            'pending_review'    => $queuedForReview,
             'conflicts'         => count($conflicts),
             'errors'            => count($errors),
             'nisn_updated'      => $nisnUpdated,
