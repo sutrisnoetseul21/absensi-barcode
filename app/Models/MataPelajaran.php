@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class MataPelajaran extends Model
 {
     protected $fillable = [
+        'dapodik_id',
         'nama_mapel',
         'kode_mapel',
         'kategori',

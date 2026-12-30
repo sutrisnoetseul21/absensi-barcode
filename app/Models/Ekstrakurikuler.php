@@ -19,6 +19,7 @@ class Ekstrakurikuler extends Model
     protected $table = 'ekstrakurikulers';
 
     protected $fillable = [
+        'dapodik_id',
         'academic_year_id',
         'nama_ekskul',
         'slug',

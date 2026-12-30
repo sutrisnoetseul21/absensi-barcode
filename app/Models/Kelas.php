@@ -16,6 +16,7 @@ class Kelas extends Model
     protected $table = 'classes';
 
     protected $fillable = [
+        'dapodik_id',
         'name',
         'grade_level',
         'major',

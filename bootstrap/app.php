@@ -40,7 +40,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'auth.mobile'       => \App\Http\Middleware\AuthenticateMobileToken::class,
             'auth.mobile-guru'  => \App\Http\Middleware\EnsureMobileGuru::class,
             'auth.mobile-siswa' => \App\Http\Middleware\EnsureMobileSiswa::class,
-            'auth.posting-api'  => \App\Http\Middleware\AuthenticatePostingApiToken::class,
+            'auth.posting-api'     => \App\Http\Middleware\AuthenticatePostingApiToken::class,
+            'auth.dapodik-bridge'  => \App\Http\Middleware\VerifyDapodikBridgeSignature::class,
         ]);
 
         $middleware->redirectUsersTo(function (Request $request) {

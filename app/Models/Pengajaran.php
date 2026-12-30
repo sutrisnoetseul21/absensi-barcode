@@ -11,6 +11,7 @@ class Pengajaran extends Model
     use HasUuids;
 
     protected $fillable = [
+        'dapodik_pembelajaran_id',
         'class_academic_year_id',
         'teacher_id',
         'mata_pelajaran_id',

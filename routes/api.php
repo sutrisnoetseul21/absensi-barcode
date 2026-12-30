@@ -33,6 +33,7 @@ use App\Http\Controllers\Api\Mobile\Siswa\SiswaSpikapController;
 use App\Http\Controllers\Api\Mobile\Siswa\SiswaPerpustakaanController;
 use App\Http\Controllers\Api\Mobile\Siswa\SiswaKartuController;
 use App\Http\Controllers\Api\Mobile\Siswa\SiswaProfilController;
+use App\Http\Controllers\Api\DapodikBridgeController;
 use App\Http\Controllers\Api\DirektoriLookupApiController;
 use App\Http\Controllers\Api\PostingApiController;
 use App\Http\Controllers\Api\ProfilApiController;
@@ -433,5 +434,19 @@ Route::prefix('setup')
         Route::post('/mapel', [SetupApiController::class, 'storeMapel'])->name('api.setup.mapel.store');
         Route::match(['put', 'patch'], '/mapel/{id}', [SetupApiController::class, 'updateMapel'])->name('api.setup.mapel.update');
         Route::delete('/mapel/{id}', [SetupApiController::class, 'destroyMapel'])->name('api.setup.mapel.destroy');
+    });
+
+// Dapodik Local Bridge API (Windows .exe Client — 4 Kunci + HMAC-SHA256)
+Route::prefix('v1/dapodik-bridge')
+    ->middleware(['auth.dapodik-bridge', 'throttle:120,1'])
+    ->group(function () {
+        Route::post('/ping', [DapodikBridgeController::class, 'ping'])->name('api.dapodik-bridge.ping');
+        Route::post('/sync-sekolah', [DapodikBridgeController::class, 'syncSekolah'])->name('api.dapodik-bridge.sync-sekolah');
+        Route::post('/sync-gtk', [DapodikBridgeController::class, 'syncGtk'])->name('api.dapodik-bridge.sync-gtk');
+        Route::post('/sync-rombel', [DapodikBridgeController::class, 'syncRombel'])->name('api.dapodik-bridge.sync-rombel');
+        Route::post('/sync-siswa', [DapodikBridgeController::class, 'syncSiswa'])->name('api.dapodik-bridge.sync-siswa');
+        Route::post('/sync-ekskul', [DapodikBridgeController::class, 'syncEkskul'])->name('api.dapodik-bridge.sync-ekskul');
+        Route::post('/sync-guru-wali', [DapodikBridgeController::class, 'syncGuruWali'])->name('api.dapodik-bridge.sync-guru-wali');
+        Route::post('/update-alamat', [DapodikBridgeController::class, 'updateAlamat'])->name('api.dapodik-bridge.update-alamat');
     });
 

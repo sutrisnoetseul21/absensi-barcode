@@ -80,6 +80,10 @@ class PengaturanSekolah extends Model
         'cbt_driver',
         'cbt_api_url',
         'cbt_api_key',
+        // Integrasi Dapodik Bridge
+        'dapodik_bridge_enabled',
+        'dapodik_bridge_key',
+        'dapodik_bridge_last_sync_at',
     ];
 
     protected $casts = [
@@ -111,6 +115,9 @@ class PengaturanSekolah extends Model
         'is_barcode_setup_completed'      => 'boolean',
         'tanggal_rapor'                   => 'date',
         'cbt_api_key'                     => 'encrypted',
+        'dapodik_bridge_enabled'          => 'boolean',
+        'dapodik_bridge_key'              => 'encrypted',
+        'dapodik_bridge_last_sync_at'     => 'datetime',
     ];
 
     // Alias kompatibilitas untuk API Mobile ($settings->npsn)

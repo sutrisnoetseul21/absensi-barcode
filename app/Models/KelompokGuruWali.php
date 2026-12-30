@@ -15,6 +15,7 @@ class KelompokGuruWali extends Model
     protected $table = 'kelompok_guru_wali';
 
     protected $fillable = [
+        'dapodik_id',
         'nama_kelompok',
         'teacher_id',
         'status_aktif',
@@ -113,7 +114,10 @@ class KelompokGuruWali extends Model
      */
     public static function syncAllTeachers(): int
     {
-        $teachers = Guru::all();
+        $teachers = Guru::where(function ($q) {
+            $q->whereNull('jenis_ptk')
+                ->orWhere('jenis_ptk', '!=', 'tenaga_kependidikan');
+        })->get();
         $created = 0;
 
         foreach ($teachers as $teacher) {

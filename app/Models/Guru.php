@@ -17,16 +17,30 @@ class Guru extends Authenticatable
     protected $keyType = 'string';
 
     protected $fillable = [
+        'dapodik_id',
         'user_id',
         'name',
         'jenis_kelamin',
         'nip',
+        'jenis_ptk',
+        'jabatan_ptk',
+        'status_kepegawaian',
         'no_hp',
         'photo_path',
         'facebook_url',
         'instagram_url',
         'microsite_url',
     ];
+
+    public function isTendik(): bool
+    {
+        return $this->jenis_ptk === 'tenaga_kependidikan';
+    }
+
+    public function isKepalaSekolah(): bool
+    {
+        return $this->jenis_ptk === 'kepala_sekolah';
+    }
 
     public function getAvatarUrlAttribute()
     {
@@ -254,6 +268,10 @@ class Guru extends Authenticatable
     protected static function booted(): void
     {
         static::created(function (Guru $guru) {
+            if ($guru->isTendik()) {
+                return;
+            }
+
             \App\Models\KelompokGuruWali::firstOrCreate(
                 ['teacher_id' => $guru->id],
                 [

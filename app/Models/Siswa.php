@@ -27,6 +27,7 @@ class Siswa extends Authenticatable
     protected $keyType = 'string';
 
     protected $fillable = [
+        'dapodik_id',
         'user_id',
         'nisn',
         'nis',
