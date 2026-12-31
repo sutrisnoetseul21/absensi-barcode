@@ -48,6 +48,8 @@ class NilaiRaporEraporPage extends Page
 
     public string $mapelFilter = '';
 
+    public string $statusFilter = '';
+
     public function mount(): void
     {
         // Pilih semester terbaru secara default bila ada
@@ -82,12 +84,18 @@ class NilaiRaporEraporPage extends Page
         $this->resetPage();
     }
 
+    public function updatingStatusFilter(): void
+    {
+        $this->resetPage();
+    }
+
     public function resetFilters(): void
     {
         $this->search = '';
         $this->semesterFilter = '';
         $this->classFilter = '';
         $this->mapelFilter = '';
+        $this->statusFilter = '';
         $this->resetPage();
     }
 
@@ -131,10 +139,13 @@ class NilaiRaporEraporPage extends Page
     protected function baseQuery()
     {
         return EraporNilai::query()
-            ->with(['student:id,name,nisn,nis', 'mataPelajaran:id,nama_mapel,kode_mapel', 'kelas:id,name'])
-            ->when($this->semesterFilter !== '', fn ($q) => $q->where('semester_id', $this->semesterFilter))
-            ->when($this->classFilter !== '', fn ($q) => $q->where('class_id', $this->classFilter))
-            ->when($this->mapelFilter !== '', fn ($q) => $q->where('mata_pelajaran_id', $this->mapelFilter))
+            ->with(['student:id,name,nisn,nis,status', 'mataPelajaran:id,nama_mapel,kode_mapel', 'kelas:id,name'])
+            ->when($this->semesterFilter !== '', fn ($q) => $q->where('erapor_nilais.semester_id', $this->semesterFilter))
+            ->when($this->classFilter !== '', fn ($q) => $q->where('erapor_nilais.class_id', $this->classFilter))
+            ->when($this->mapelFilter !== '', fn ($q) => $q->where('erapor_nilais.mata_pelajaran_id', $this->mapelFilter))
+            ->when($this->statusFilter !== '', function ($q) {
+                $q->whereHas('student', fn ($sq) => $sq->where('status', $this->statusFilter));
+            })
             ->when(trim($this->search) !== '', function ($q) {
                 $term = '%' . trim($this->search) . '%';
                 $q->whereHas('student', function ($sq) use ($term) {
@@ -153,8 +164,8 @@ class NilaiRaporEraporPage extends Page
         $query = $this->baseQuery();
 
         $totalRows = (clone $query)->count();
-        $totalStudents = (clone $query)->distinct('student_id')->count('student_id');
-        $avg = (clone $query)->avg('nilai_akhir');
+        $totalStudents = (clone $query)->distinct('erapor_nilais.student_id')->count('erapor_nilais.student_id');
+        $avg = (clone $query)->avg('erapor_nilais.nilai_akhir');
 
         return [
             'total_rows'     => $totalRows,
@@ -166,10 +177,13 @@ class NilaiRaporEraporPage extends Page
     public function getNilaiRowsProperty(): LengthAwarePaginator
     {
         return $this->baseQuery()
-            ->orderByDesc('semester_id')
-            ->orderBy('nama_rombel')
-            ->orderBy('student_id')
-            ->orderBy('mata_pelajaran_id')
+            ->leftJoin('students', 'students.id', '=', 'erapor_nilais.student_id')
+            ->leftJoin('mata_pelajarans', 'mata_pelajarans.id', '=', 'erapor_nilais.mata_pelajaran_id')
+            ->select('erapor_nilais.*')
+            ->orderByDesc('erapor_nilais.semester_id')
+            ->orderBy('erapor_nilais.nama_rombel')
+            ->orderBy('students.name')
+            ->orderBy('mata_pelajarans.nama_mapel')
             ->paginate(25);
     }
 }

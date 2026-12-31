@@ -26,6 +26,10 @@ class WaliKelasNilaiRapor extends Component
 
     public string $search = '';
 
+    public ?string $activeYearId = null;
+
+    public ?string $activeYearName = null;
+
     /** @var array<int, string> */
     public array $allowedClassIds = [];
 
@@ -38,6 +42,13 @@ class WaliKelasNilaiRapor extends Component
             abort(403);
         }
 
+        $activeYearId = PengaturanSekolah::current()?->academic_year_id_active
+            ?? TahunAjaran::where('status', 'aktif')->value('id');
+
+        $activeYear = $activeYearId ? TahunAjaran::find($activeYearId) : null;
+        $this->activeYearId = $activeYear?->id;
+        $this->activeYearName = $activeYear?->name;
+
         $this->isSuperAdmin = $user->isSuperAdmin() || $user->hasRole('super_admin');
 
         if ($this->isSuperAdmin) {
@@ -48,27 +59,19 @@ class WaliKelasNilaiRapor extends Component
                 abort(403, 'Akses khusus Wali Kelas.');
             }
 
-            $activeYearId = PengaturanSekolah::current()?->academic_year_id_active
-                ?? TahunAjaran::where('status', 'aktif')->value('id');
+            if (! $this->activeYearId) {
+                abort(403, 'Tahun Ajaran aktif belum dikonfigurasi.');
+            }
 
             $classIds = KelasAjaran::where('teacher_id', $guru->id)
-                ->when($activeYearId, fn ($q) => $q->where('academic_year_id', $activeYearId))
+                ->where('academic_year_id', $this->activeYearId)
                 ->pluck('class_id')
                 ->unique()
                 ->values()
                 ->all();
 
-            // Fallback: cek semua tahun ajaran jika belum ada di TA aktif
             if (empty($classIds)) {
-                $classIds = KelasAjaran::where('teacher_id', $guru->id)
-                    ->pluck('class_id')
-                    ->unique()
-                    ->values()
-                    ->all();
-            }
-
-            if (empty($classIds)) {
-                abort(403, 'Halaman Nilai Rapor hanya dapat diakses oleh Wali Kelas.');
+                abort(403, 'Halaman Nilai Rapor hanya dapat diakses oleh Wali Kelas pada Tahun Ajaran aktif.');
             }
 
             $this->allowedClassIds = $classIds;
@@ -78,8 +81,7 @@ class WaliKelasNilaiRapor extends Component
             $this->selectedClassId = $this->allowedClassIds[0];
         }
 
-        $latestSemester = EraporNilai::query()
-            ->whereIn('class_id', $this->allowedClassIds)
+        $latestSemester = $this->activeYearSemesterQuery()
             ->select('semester_id')
             ->distinct()
             ->orderByDesc('semester_id')
@@ -88,6 +90,13 @@ class WaliKelasNilaiRapor extends Component
         if ($latestSemester) {
             $this->selectedSemester = (string) $latestSemester;
         }
+    }
+
+    protected function activeYearSemesterQuery()
+    {
+        return EraporNilai::query()
+            ->whereIn('erapor_nilais.class_id', $this->allowedClassIds)
+            ->when($this->activeYearId !== null, fn ($q) => $q->where('erapor_nilais.academic_year_id', $this->activeYearId));
     }
 
     public function updatingSearch(): void
@@ -110,6 +119,25 @@ class WaliKelasNilaiRapor extends Component
         $this->resetPage();
     }
 
+    public function resetFilters(): void
+    {
+        $this->search = '';
+        $this->selectedMapelId = '';
+
+        $latestSemester = $this->activeYearSemesterQuery()
+            ->select('semester_id')
+            ->distinct()
+            ->orderByDesc('semester_id')
+            ->value('semester_id');
+        $this->selectedSemester = $latestSemester ? (string) $latestSemester : '';
+
+        if (! empty($this->allowedClassIds) && ! in_array($this->selectedClassId, $this->allowedClassIds, true)) {
+            $this->selectedClassId = $this->allowedClassIds[0];
+        }
+
+        $this->resetPage();
+    }
+
     public function render()
     {
         $classes = Kelas::whereIn('id', $this->allowedClassIds)
@@ -117,8 +145,7 @@ class WaliKelasNilaiRapor extends Component
             ->orderBy('name')
             ->pluck('name', 'id');
 
-        $semesters = EraporNilai::query()
-            ->whereIn('class_id', $this->allowedClassIds)
+        $semesters = $this->activeYearSemesterQuery()
             ->select('semester_id')
             ->distinct()
             ->orderByDesc('semester_id')
@@ -139,12 +166,11 @@ class WaliKelasNilaiRapor extends Component
 
         $mapels = MataPelajaran::orderBy('nama_mapel')->pluck('nama_mapel', 'id');
 
-        $query = EraporNilai::query()
-            ->with(['student:id,name,nisn,nis', 'mataPelajaran:id,nama_mapel', 'kelas:id,name'])
-            ->whereIn('class_id', $this->allowedClassIds)
-            ->when($this->selectedClassId !== '' && in_array($this->selectedClassId, $this->allowedClassIds, true), fn ($q) => $q->where('class_id', $this->selectedClassId))
-            ->when($this->selectedSemester !== '', fn ($q) => $q->where('semester_id', $this->selectedSemester))
-            ->when($this->selectedMapelId !== '', fn ($q) => $q->where('mata_pelajaran_id', $this->selectedMapelId))
+        $baseQuery = $this->activeYearSemesterQuery()
+            ->with(['student:id,name,nisn,nis,status', 'mataPelajaran:id,nama_mapel', 'kelas:id,name'])
+            ->when($this->selectedClassId !== '' && in_array($this->selectedClassId, $this->allowedClassIds, true), fn ($q) => $q->where('erapor_nilais.class_id', $this->selectedClassId))
+            ->when($this->selectedSemester !== '', fn ($q) => $q->where('erapor_nilais.semester_id', $this->selectedSemester))
+            ->when($this->selectedMapelId !== '', fn ($q) => $q->where('erapor_nilais.mata_pelajaran_id', $this->selectedMapelId))
             ->when(trim($this->search) !== '', function ($q) {
                 $term = '%' . trim($this->search) . '%';
                 $q->whereHas('student', function ($sq) use ($term) {
@@ -154,19 +180,24 @@ class WaliKelasNilaiRapor extends Component
                 });
             });
 
-        $avgScore = (clone $query)->avg('nilai_akhir');
-        $rows = $query
-            ->orderByDesc('semester_id')
-            ->orderBy('student_id')
-            ->orderBy('mata_pelajaran_id')
+        $avgScore = (clone $baseQuery)->avg('erapor_nilais.nilai_akhir');
+
+        $rows = (clone $baseQuery)
+            ->leftJoin('students', 'students.id', '=', 'erapor_nilais.student_id')
+            ->leftJoin('mata_pelajarans', 'mata_pelajarans.id', '=', 'erapor_nilais.mata_pelajaran_id')
+            ->select('erapor_nilais.*')
+            ->orderByDesc('erapor_nilais.semester_id')
+            ->orderBy('students.name')
+            ->orderBy('mata_pelajarans.nama_mapel')
             ->paginate(25);
 
         return view('livewire.portal-guru.wali-kelas-nilai-rapor', [
-            'classes'   => $classes,
-            'semesters' => $semesters,
-            'mapels'    => $mapels,
-            'rows'      => $rows,
-            'avgScore'  => $avgScore !== null ? round((float) $avgScore, 2) : null,
+            'classes'        => $classes,
+            'semesters'      => $semesters,
+            'mapels'         => $mapels,
+            'rows'           => $rows,
+            'avgScore'       => $avgScore !== null ? round((float) $avgScore, 2) : null,
+            'activeYearName' => $this->activeYearName,
         ])->title('Nilai Rapor Kelas — Wali Kelas');
     }
 }

@@ -35,6 +35,8 @@ class DapodikGtkSyncService
         $dryRun = (bool) ($options['dry_run'] ?? false);
         $reviewMode = (bool) ($options['review_mode'] ?? false);
         $overwritePhone = (bool) ($options['overwrite_phone'] ?? true);
+        $rawDefaultPassword = trim((string) ($options['default_teacher_password'] ?? ''));
+        $defaultPassword = $rawDefaultPassword !== '' ? $rawDefaultPassword : 'password';
 
         if (! $dryRun) {
             Config::set('hashing.bcrypt.rounds', 4);
@@ -161,6 +163,7 @@ class DapodikGtkSyncService
                         $jenisPtk,
                         $validEmail,
                         $defaultDomain,
+                        $defaultPassword,
                         $diff,
                         $needsDapodikBind
                     ): string {
@@ -176,7 +179,7 @@ class DapodikGtkSyncService
                             $guru->update($updates);
                         }
 
-                        $this->ensureUserAndProfile($guru, $nama, $nip, $noHp, $validEmail, $defaultDomain);
+                        $this->ensureUserAndProfile($guru, $nama, $nip, $noHp, $validEmail, $defaultDomain, $defaultPassword);
 
                         if ($jenisPtk === 'kepala_sekolah') {
                             $this->syncKepalaSekolah($guru);
@@ -211,9 +214,10 @@ class DapodikGtkSyncService
                     $jabatanPtk,
                     $statusKepeg,
                     $validEmail,
-                    $defaultDomain
+                    $defaultDomain,
+                    $defaultPassword
                 ): void {
-                    $user = $this->createOrAttachUserForNewGuru($nama, $nip, $noHp, $validEmail, $defaultDomain);
+                    $user = $this->createOrAttachUserForNewGuru($nama, $nip, $noHp, $validEmail, $defaultDomain, $defaultPassword);
 
                     $safeNip = $nip;
                     if ($safeNip !== null && Guru::withTrashed()->where('nip', $safeNip)->exists()) {
@@ -352,7 +356,8 @@ class DapodikGtkSyncService
         ?string $nip,
         ?string $noHp,
         ?string $validEmail,
-        string $defaultDomain
+        string $defaultDomain,
+        string $defaultPassword = 'password'
     ): void {
         $user = User::where('teacher_id', $guru->id)
             ->when($guru->user_id, fn ($q) => $q->orWhere('id', $guru->user_id))
@@ -388,7 +393,7 @@ class DapodikGtkSyncService
             $user = User::create([
                 'name'                 => $nama,
                 'email'                => $email,
-                'password'             => 'password',
+                'password'             => $defaultPassword,
                 'must_change_password' => false,
                 'teacher_id'           => $guru->id,
                 'no_hp'                => $noHp,
@@ -408,7 +413,8 @@ class DapodikGtkSyncService
         ?string $nip,
         ?string $noHp,
         ?string $validEmail,
-        string $defaultDomain
+        string $defaultDomain,
+        string $defaultPassword = 'password'
     ): User {
         if ($validEmail !== null) {
             $existingUser = User::where('email', $validEmail)->whereNull('teacher_id')->first();
@@ -425,7 +431,7 @@ class DapodikGtkSyncService
         $user = User::create([
             'name'                 => $nama,
             'email'                => $email,
-            'password'             => 'password',
+            'password'             => $defaultPassword,
             'must_change_password' => false,
             'no_hp'                => $noHp,
         ]);

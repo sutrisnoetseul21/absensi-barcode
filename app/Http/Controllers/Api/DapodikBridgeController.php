@@ -183,6 +183,21 @@ class DapodikBridgeController extends Controller
         $totalChunks = $request->filled('total_chunks') ? (int) $request->input('total_chunks') : null;
         $options = $this->extractSyncOptions($request);
 
+        if ($request->has('default_teacher_password') && $request->input('default_teacher_password') !== null) {
+            $rawPass = trim((string) $request->input('default_teacher_password'));
+            if ($rawPass !== '' && mb_strlen($rawPass) < 6) {
+                return response()->json([
+                    'status'      => 'error',
+                    'code'        => 'VALIDATION_ERROR',
+                    'message'     => 'Field default_teacher_password minimal 6 karakter (atau kosongkan untuk memakai default "password").',
+                    'server_time' => time(),
+                ], 422);
+            }
+            if ($rawPass !== '') {
+                $options['default_teacher_password'] = $rawPass;
+            }
+        }
+
         try {
             $result = $this->gtkSync->sync($items, $chunkIndex, $totalChunks, $options);
             $durationMs = (int) round((microtime(true) - $startedAt) * 1000);

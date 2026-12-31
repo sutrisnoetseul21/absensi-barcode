@@ -1050,7 +1050,22 @@ class DapodikBridgeTest extends TestCase
             ->get('/portal-guru/nilai-rapor')
             ->assertStatus(200)
             ->assertSee('Nilai Rapor Kelas')
-            ->assertSee('Budi Rapor');
+            ->assertSee('Budi Rapor')
+            ->assertSee('TA 2026/2027')
+            ->assertDontSee('2025/2026 Ganjil');
+
+        // Mantan wali kelas tahun ajaran lalu (bukan wali kelas di TA aktif) harus ditolak 403
+        $pastYear = TahunAjaran::where('start_year', 2025)->firstOrFail();
+        $oldWaliUser = User::create(['name' => 'Mantan Wali', 'email' => 'mantanwali@sekolah.sch.id', 'password' => Hash::make('password')]);
+        $oldWaliUser->assignRole('wali_kelas');
+        $oldWaliGuru = Guru::create(['user_id' => $oldWaliUser->id, 'name' => 'Mantan Wali']);
+        $oldWaliUser->update(['teacher_id' => $oldWaliGuru->id]);
+        $otherKelas = Kelas::create(['name' => '8B', 'grade_level' => 8]);
+        KelasAjaran::create(['class_id' => $otherKelas->id, 'academic_year_id' => $pastYear->id, 'teacher_id' => $oldWaliGuru->id]);
+
+        $this->actingAs($oldWaliUser)
+            ->get('/portal-guru/nilai-rapor')
+            ->assertStatus(403);
 
         $this->actingAs($nonWaliUser)
             ->get('/portal-guru/nilai-rapor')
@@ -1072,5 +1087,48 @@ class DapodikBridgeTest extends TestCase
             ->get('/portal-akademik/nilai-rapor')
             ->assertStatus(200)
             ->assertSee('Nilai Akhir Rapor (e-Rapor)');
+    }
+
+    public function test_sync_gtk_supports_custom_default_teacher_password_for_new_accounts_only(): void
+    {
+        $this->seedSchoolSettings(enabled: true);
+
+        $ptkNew = (string) Str::uuid();
+
+        // 1. Password < 6 karakter wajib ditolak 422
+        $this->postSigned('/api/v1/dapodik-bridge/sync-gtk', [
+            'default_teacher_password' => '12345',
+            'items'                    => [
+                ['ptk_id' => $ptkNew, 'nama' => 'Guru Pendek'],
+            ],
+        ])->assertStatus(422)
+            ->assertJsonPath('code', 'VALIDATION_ERROR');
+
+        // 2. Password kustom valid dipakai untuk akun guru baru
+        $this->postSigned('/api/v1/dapodik-bridge/sync-gtk', [
+            'default_teacher_password' => 'spensaka2026',
+            'items'                    => [
+                ['ptk_id' => $ptkNew, 'nama' => 'Guru Kustom Pass', 'email' => 'kustom@sekolah.sch.id'],
+            ],
+        ])->assertStatus(200)
+            ->assertJsonPath('data.created', 1);
+
+        $guru = Guru::where('dapodik_id', $ptkNew)->firstOrFail();
+        $this->assertTrue(Hash::check('spensaka2026', $guru->user->password));
+
+        // 3. Pastikan password tidak bocor ke dapodik_sync_logs
+        $logJson = json_encode(DapodikSyncLog::latest()->first()?->toArray());
+        $this->assertStringNotContainsString('spensaka2026', (string) $logJson);
+
+        // 4. Sync ulang dengan default_teacher_password berbeda -> password guru lama TIDAK tertimpa
+        $this->postSigned('/api/v1/dapodik-bridge/sync-gtk', [
+            'default_teacher_password' => 'berbeda9999',
+            'items'                    => [
+                ['ptk_id' => $ptkNew, 'nama' => 'Guru Kustom Pass', 'email' => 'kustom@sekolah.sch.id'],
+            ],
+        ])->assertStatus(200);
+
+        $this->assertTrue(Hash::check('spensaka2026', $guru->user->fresh()->password));
+        $this->assertFalse(Hash::check('berbeda9999', $guru->user->fresh()->password));
     }
 }

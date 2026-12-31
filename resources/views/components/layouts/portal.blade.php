@@ -1077,18 +1077,18 @@
                         // Perpustakaan & Profil
                         $isPerpustakaanActive = request()->routeIs('portal-guru.perpustakaan');
                         $isProfilGuruActive = request()->routeIs('portal-guru.profil');
+                        $activeYearSidebarId = \App\Models\PengaturanSekolah::current()?->academic_year_id_active
+                            ?? \App\Models\TahunAjaran::where('status', 'aktif')->value('id');
                         $isDaftarNilaiActive = request()->routeIs('portal-guru.nilai');
                         $isNilaiRaporWaliActive = request()->routeIs('portal-guru.nilai-rapor');
                         $isWaliKelasSidebar = $user && (
                             $user->isSuperAdmin()
                             || $user->hasRole('super_admin')
-                            || ($user->teacher && \App\Models\KelasAjaran::where('teacher_id', $user->teacher->id)->exists())
+                            || ($user->teacher && $activeYearSidebarId && \App\Models\KelasAjaran::where('teacher_id', $user->teacher->id)->where('academic_year_id', $activeYearSidebarId)->exists())
                         );
                         $isJurnalMengajarActive = request()->routeIs('portal-guru.jurnal-mengajar*');
                         $isEkstrakurikulerGuruActive = request()->routeIs('portal-guru.ekstrakurikuler');
                         $activeEkskulSlug = request()->route('slug');
-                        $activeYearSidebarId = \App\Models\PengaturanSekolah::current()?->academic_year_id_active
-                            ?? \App\Models\TahunAjaran::where('status', 'aktif')->value('id');
                         $guruEkskulMenuItems = collect();
                         if ($activeYearSidebarId && $user) {
                             $isAllEkskul = ($user->isSuperAdmin() || $user->hasRole('super_admin'))
