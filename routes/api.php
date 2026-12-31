@@ -447,6 +447,7 @@ Route::prefix('v1/dapodik-bridge')
         Route::post('/sync-siswa', [DapodikBridgeController::class, 'syncSiswa'])->name('api.dapodik-bridge.sync-siswa');
         Route::post('/sync-ekskul', [DapodikBridgeController::class, 'syncEkskul'])->name('api.dapodik-bridge.sync-ekskul');
         Route::post('/sync-guru-wali', [DapodikBridgeController::class, 'syncGuruWali'])->name('api.dapodik-bridge.sync-guru-wali');
+        Route::post('/sync-nilai-rapor', [DapodikBridgeController::class, 'syncNilaiRapor'])->name('api.dapodik-bridge.sync-nilai-rapor');
         Route::post('/update-alamat', [DapodikBridgeController::class, 'updateAlamat'])->name('api.dapodik-bridge.update-alamat');
     });
 

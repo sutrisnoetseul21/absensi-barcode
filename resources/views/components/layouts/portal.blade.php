@@ -769,6 +769,7 @@
                         $isDashboardActive = request()->routeIs('portal-siswa.dashboard');
                         $isAkademikActive = request()->routeIs('portal-siswa.akademik');
                         $isNilaiActive = request()->routeIs('portal-siswa.nilai');
+                        $isNilaiRaporSiswaActive = request()->routeIs('portal-siswa.nilai-rapor');
                         $isSholatDhuhurActive = request()->routeIs('portal-siswa.sholat-dhuhur');
                         $isSholatDhuhaActive = request()->routeIs('portal-siswa.sholat-dhuha');
                         $isJurnalKbmActive = request()->routeIs('portal-siswa.jurnal-kbm');
@@ -879,6 +880,14 @@
                             <span class="text-sm truncate" x-show="!isCollapsed" x-transition.opacity>Nilai Akademik</span>
                         </a>
                         --}}
+
+                        <!-- Menu Nilai Rapor (e-Rapor) -->
+                        <a href="{{ route('portal-siswa.nilai-rapor') }}" :title="isCollapsed ? 'Nilai Rapor' : ''" class="flex items-center gap-3.5 py-3 rounded-2xl {{ $isNilaiRaporSiswaActive ? 'bg-brand-primary text-white font-bold shadow-lg shadow-brand-primary/30' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium' }} transition-all group" :class="isCollapsed ? 'justify-center px-0' : 'px-3.5'">
+                            <div class="p-1.5 rounded-lg {{ $isNilaiRaporSiswaActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500 group-hover:bg-brand-primary/10 group-hover:text-brand-primary' }} group-hover:scale-105 transition-transform backdrop-blur-sm">
+                                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                            </div>
+                            <span class="text-sm truncate" x-show="!isCollapsed" x-transition.opacity>Nilai Rapor</span>
+                        </a>
 
                         <!-- Menu Presensi Sholat Dhuhur -->
                         @if(\App\Models\PengaturanSekolah::current()->enable_sholat_dhuhur ?? true)
@@ -1069,6 +1078,12 @@
                         $isPerpustakaanActive = request()->routeIs('portal-guru.perpustakaan');
                         $isProfilGuruActive = request()->routeIs('portal-guru.profil');
                         $isDaftarNilaiActive = request()->routeIs('portal-guru.nilai');
+                        $isNilaiRaporWaliActive = request()->routeIs('portal-guru.nilai-rapor');
+                        $isWaliKelasSidebar = $user && (
+                            $user->isSuperAdmin()
+                            || $user->hasRole('super_admin')
+                            || ($user->teacher && \App\Models\KelasAjaran::where('teacher_id', $user->teacher->id)->exists())
+                        );
                         $isJurnalMengajarActive = request()->routeIs('portal-guru.jurnal-mengajar*');
                         $isEkstrakurikulerGuruActive = request()->routeIs('portal-guru.ekstrakurikuler');
                         $activeEkskulSlug = request()->route('slug');
@@ -1120,6 +1135,16 @@
                         <span class="text-sm truncate" x-show="!isCollapsed" x-transition.opacity>Daftar Nilai</span>
                     </a>
                     --}}
+
+                    @if($isWaliKelasSidebar)
+                        <!-- Menu Nilai Rapor Kelas (Khusus Wali Kelas) -->
+                        <a href="{{ route('portal-guru.nilai-rapor') }}" :title="isCollapsed ? 'Nilai Rapor Kelas' : ''" class="flex items-center gap-3.5 py-3 rounded-2xl {{ $isNilaiRaporWaliActive ? 'bg-brand-primary text-white font-bold shadow-lg shadow-brand-primary/30' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium' }} transition-all group" :class="isCollapsed ? 'justify-center px-0' : 'px-3.5'">
+                            <div class="p-1.5 rounded-lg {{ $isNilaiRaporWaliActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500 group-hover:bg-brand-primary/10 group-hover:text-brand-primary' }} group-hover:scale-105 transition-transform backdrop-blur-sm">
+                                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                            </div>
+                            <span class="text-sm truncate" x-show="!isCollapsed" x-transition.opacity>Nilai Rapor Kelas</span>
+                        </a>
+                    @endif
 
                     @if($canAccessEkskulGuru)
                         <!-- Submenu: Ekstrakurikuler per Ekstra Binaan -->

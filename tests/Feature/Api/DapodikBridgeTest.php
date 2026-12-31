@@ -9,6 +9,7 @@ use App\Models\DapodikSyncLog;
 use App\Models\Ekstrakurikuler;
 use App\Models\EkstrakurikulerSiswa;
 use App\Models\EnrollmentSiswa;
+use App\Models\EraporNilai;
 use App\Models\Guru;
 use App\Models\Kelas;
 use App\Models\KelasAjaran;
@@ -946,5 +947,130 @@ class DapodikBridgeTest extends TestCase
         $this->assertSame(1, $svc->approveCategory('orang_tua'));
         $this->assertSame('Petani', $siswa->fresh()->pekerjaan_ayah);
         $this->assertSame(DapodikPendingChange::STATUS_APPROVED, $pending->fresh()->status);
+    }
+
+    public function test_erapor_sync_nilai_rapor_and_portal_views_access_control(): void
+    {
+        $this->seedSchoolSettings(enabled: true);
+        $ta = TahunAjaran::where('status', 'aktif')->firstOrFail();
+
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'siswa', 'guard_name' => 'web']);
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'wali_kelas', 'guard_name' => 'web']);
+
+        $rombelId = (string) Str::uuid();
+        $kelas = Kelas::create(['dapodik_id' => $rombelId, 'name' => '7A', 'grade_level' => 7]);
+
+        // Wali Kelas 7A & Guru biasa non-wali
+        $waliUser = User::create(['name' => 'Wali 7A', 'email' => 'wali7a@sekolah.sch.id', 'password' => Hash::make('password')]);
+        $waliUser->assignRole('wali_kelas');
+        $waliGuru = Guru::create(['user_id' => $waliUser->id, 'name' => 'Wali 7A']);
+        $waliUser->update(['teacher_id' => $waliGuru->id]);
+        KelasAjaran::create(['class_id' => $kelas->id, 'academic_year_id' => $ta->id, 'teacher_id' => $waliGuru->id]);
+
+        $nonWaliUser = User::create(['name' => 'Guru Biasa', 'email' => 'gurubiasa@sekolah.sch.id', 'password' => Hash::make('password')]);
+        $nonWaliUser->assignRole('wali_kelas');
+        $nonWaliGuru = Guru::create(['user_id' => $nonWaliUser->id, 'name' => 'Guru Biasa']);
+        $nonWaliUser->update(['teacher_id' => $nonWaliGuru->id]);
+
+        // Siswa
+        $pdId = (string) Str::uuid();
+        $siswaUser = User::create(['name' => 'Budi Rapor', 'email' => '0911223344@siswa.sekolah.local', 'password' => Hash::make('0911223344')]);
+        $siswaUser->assignRole('siswa');
+        $siswa = Siswa::create([
+            'dapodik_id' => $pdId,
+            'user_id'    => $siswaUser->id,
+            'nisn'       => '0911223344',
+            'name'       => 'Budi Rapor',
+            'status'     => 'aktif',
+        ]);
+
+        // 1. Dry-run tidak menulis DB
+        $payload = [
+            'semester_id' => '20261',
+            'dry_run'     => true,
+            'mapels'      => [
+                ['mata_pelajaran_id' => 100012050, 'nama_mata_pelajaran' => 'Pendidikan Agama Kristen dan Budi Pekerti'],
+            ],
+            'items'       => [
+                [
+                    'peserta_didik_id'     => $pdId,
+                    'nisn'                 => '0911223344',
+                    'rombongan_belajar_id' => $rombelId,
+                    'nama_rombel'          => 'Kelas 7A',
+                    'mata_pelajaran_id'    => 100012050,
+                    'nama_mata_pelajaran'  => 'Pendidikan Agama Kristen dan Budi Pekerti',
+                    'nilai_akhir'          => 89,
+                    'predikat'             => null,
+                    'deskripsi_tertinggi'  => 'Sangat baik dalam memahami nilai kasih.',
+                    'deskripsi_bimbingan'  => 'Perlu peningkatan dalam refleksi harian.',
+                ],
+            ],
+        ];
+
+        $this->postSigned('/api/v1/dapodik-bridge/sync-nilai-rapor', $payload)
+            ->assertStatus(200)
+            ->assertJsonPath('data.dry_run', true)
+            ->assertJsonPath('data.created', 1)
+            ->assertJsonPath('data.mapel_created', 1);
+        $this->assertSame(0, EraporNilai::count());
+
+        // 2. Sync riil -> auto-create mapel minoritas & simpan nilai
+        $payload['dry_run'] = false;
+        $this->postSigned('/api/v1/dapodik-bridge/sync-nilai-rapor', $payload)
+            ->assertStatus(200)
+            ->assertJsonPath('data.created', 1)
+            ->assertJsonPath('data.mapel_created', 1);
+
+        $this->assertDatabaseHas('mata_pelajarans', ['dapodik_id' => '100012050']);
+        $this->assertSame(1, EraporNilai::count());
+
+        // 3. Sync ulang ke-2 idempoten (0 created, 1 skipped)
+        $this->postSigned('/api/v1/dapodik-bridge/sync-nilai-rapor', $payload)
+            ->assertStatus(200)
+            ->assertJsonPath('data.created', 0)
+            ->assertJsonPath('data.skipped', 1);
+
+        // 4. Sync semester lama (20251) -> tidak memundurkan TA aktif (tetap 2026)
+        $payloadOld = $payload;
+        $payloadOld['semester_id'] = '20251';
+        $this->postSigned('/api/v1/dapodik-bridge/sync-nilai-rapor', $payloadOld)
+            ->assertStatus(200)
+            ->assertJsonPath('data.created', 1);
+        $this->assertSame(2026, TahunAjaran::where('status', 'aktif')->value('start_year'));
+        $this->assertSame(2, EraporNilai::count());
+
+        // 5. Uji akses UI: Portal Siswa, Portal Guru (Wali Kelas vs non-Wali), & Admin/Akademik
+        $this->actingAs($siswaUser)
+            ->get('/portal-siswa/nilai-rapor')
+            ->assertStatus(200)
+            ->assertSee('Riwayat Nilai Rapor')
+            ->assertSee('Pendidikan Agama Kristen dan Budi Pekerti');
+
+        $this->actingAs($waliUser)
+            ->get('/portal-guru/nilai-rapor')
+            ->assertStatus(200)
+            ->assertSee('Nilai Rapor Kelas')
+            ->assertSee('Budi Rapor');
+
+        $this->actingAs($nonWaliUser)
+            ->get('/portal-guru/nilai-rapor')
+            ->assertStatus(403);
+
+        $superAdmin = User::create([
+            'name'           => 'Super Admin Rapor',
+            'email'          => 'superrapor@sekolah.sch.id',
+            'password'       => Hash::make('password'),
+            'is_super_admin' => true,
+        ]);
+
+        $this->actingAs($superAdmin)
+            ->get('/admin/nilai-rapor')
+            ->assertStatus(200)
+            ->assertSee('Nilai Akhir Rapor (e-Rapor)');
+
+        $this->actingAs($superAdmin)
+            ->get('/portal-akademik/nilai-rapor')
+            ->assertStatus(200)
+            ->assertSee('Nilai Akhir Rapor (e-Rapor)');
     }
 }

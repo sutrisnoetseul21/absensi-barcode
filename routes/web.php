@@ -506,6 +506,7 @@ Route::prefix('portal-guru')->middleware('maintenance:guru')->group(function () 
         Route::get('/perpustakaan', \App\Livewire\GuruPerpustakaan::class)->name('portal-guru.perpustakaan');
         Route::get('/siswa/{id}', \App\Livewire\WaliKelasStudentDetail::class)->name('portal-guru.student-detail');
         Route::get('/data-siswa', \App\Livewire\PortalGuru\DataSiswaList::class)->name('portal-guru.data-siswa');
+        Route::get('/nilai-rapor', \App\Livewire\PortalGuru\WaliKelasNilaiRapor::class)->name('portal-guru.nilai-rapor');
 
         Route::get('/ijin-kehadiran', \App\Livewire\PortalGuru\IjinKehadiranList::class)->name('portal-guru.ijin');
         Route::get('/ijin-kehadiran/{id}', \App\Livewire\PortalGuru\IjinKehadiranDetail::class)->name('portal-guru.ijin.detail');
@@ -591,6 +592,7 @@ Route::prefix('portal-siswa')->middleware('maintenance:siswa')->group(function (
         // Konsultasi & Bimbingan Guru Wali (Permendikdasmen No. 11/2025)
         Route::get('/konsultasi-guru-wali', \App\Livewire\PortalSiswa\KonsultasiGuruWaliList::class)->name('portal-siswa.guru-wali');
         Route::get('/nilai', \App\Livewire\PortalSiswa\SiswaNilai::class)->name('portal-siswa.nilai');
+        Route::get('/nilai-rapor', \App\Livewire\PortalSiswa\SiswaNilaiRapor::class)->name('portal-siswa.nilai-rapor');
 
         // Fallback auto-redirect jika slug bukan 'spikap' (mencegah broken link lama)
         if ($spikapSlug !== 'spikap') {

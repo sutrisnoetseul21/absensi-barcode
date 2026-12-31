@@ -9,6 +9,7 @@ use App\Filament\Akademik\Pages\AnalisaPresensiKbmSiswaPage;
 use App\Filament\Akademik\Pages\MonitoringEkstrakurikulerPage;
 use App\Filament\Akademik\Pages\MonitoringGuruKelasJurnalPage;
 use App\Filament\Akademik\Pages\MonitoringGuruWaliPage;
+use App\Filament\Akademik\Pages\NilaiRaporEraporPage;
 use App\Filament\Akademik\Resources\Ekstrakurikuler\EkstrakurikulerResource;
 use App\Filament\Akademik\Resources\Enrollment\EnrollmentResource;
 use App\Filament\Akademik\Resources\Guru\GuruResource;
@@ -169,6 +170,7 @@ class AkademikPanelProvider extends PanelProvider
                 MonitoringGuruWaliPage::class,
                 AnalisaGuruWaliSiswaPage::class,
                 MonitoringEkstrakurikulerPage::class,
+                NilaiRaporEraporPage::class,
             ])
             ->widgets([
                 AkademikStatsWidget::class,

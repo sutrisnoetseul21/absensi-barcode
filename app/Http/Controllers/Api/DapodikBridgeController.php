@@ -7,6 +7,7 @@ use App\Models\DapodikMissingStudent;
 use App\Models\DapodikNisnConflict;
 use App\Models\DapodikPendingChange;
 use App\Models\Ekstrakurikuler;
+use App\Models\EraporNilai;
 use App\Models\Guru;
 use App\Models\Kelas;
 use App\Models\KelompokGuruWali;
@@ -18,6 +19,7 @@ use App\Services\DapodikBridge\DapodikAlamatSyncService;
 use App\Services\DapodikBridge\DapodikEkskulSyncService;
 use App\Services\DapodikBridge\DapodikGtkSyncService;
 use App\Services\DapodikBridge\DapodikGuruWaliSyncService;
+use App\Services\DapodikBridge\DapodikNilaiRaporSyncService;
 use App\Services\DapodikBridge\DapodikRombelSyncService;
 use App\Services\DapodikBridge\DapodikSekolahSyncService;
 use App\Services\DapodikBridge\DapodikSiswaSyncService;
@@ -35,6 +37,7 @@ class DapodikBridgeController extends Controller
         private readonly DapodikSiswaSyncService $siswaSync,
         private readonly DapodikEkskulSyncService $ekskulSync,
         private readonly DapodikGuruWaliSyncService $guruWaliSync,
+        private readonly DapodikNilaiRaporSyncService $nilaiRaporSync,
         private readonly DapodikAlamatSyncService $alamatSync
     ) {
     }
@@ -78,6 +81,7 @@ class DapodikBridgeController extends Controller
                 'mata_pelajarans'          => MataPelajaran::count(),
                 'ekstrakurikulers'         => Ekstrakurikuler::where('status_aktif', true)->count(),
                 'kelompok_guru_wali'       => KelompokGuruWali::where('status_aktif', true)->count(),
+                'erapor_nilais'            => EraporNilai::count(),
                 'pending_nisn_conflicts'   => DapodikNisnConflict::pending()->count(),
                 'pending_changes'          => DapodikPendingChange::pending()->count(),
                 'pending_missing_students' => DapodikMissingStudent::pending()->count(),
@@ -423,6 +427,60 @@ class DapodikBridgeController extends Controller
             ]);
         } catch (\Throwable $e) {
             return $this->handleSyncException($request, 'sync-guru-wali', $startedAt, $e);
+        }
+    }
+
+    /**
+     * POST /api/v1/dapodik-bridge/sync-nilai-rapor
+     * Sinkronisasi nilai akhir rapor + deskripsi mapel dari e-Rapor lokal (multi-semester).
+     */
+    public function syncNilaiRapor(Request $request): JsonResponse
+    {
+        $startedAt = microtime(true);
+        $items = $request->input('items');
+
+        if (! is_array($items)) {
+            return response()->json([
+                'status'      => 'error',
+                'code'        => 'VALIDATION_ERROR',
+                'message'     => 'Field items (array nilai rapor) wajib disertakan.',
+                'server_time' => time(),
+            ], 422);
+        }
+
+        $semesterId = $request->filled('semester_id') ? (string) $request->input('semester_id') : null;
+        $mapelDict = is_array($request->input('mapels')) ? $request->input('mapels') : [];
+        $options = $this->extractSyncOptions($request);
+
+        try {
+            $result = $this->nilaiRaporSync->sync($items, $semesterId, $mapelDict, $options);
+            $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
+            $status = ($result['errors'] ?? 0) > 0 ? 'partial' : 'success';
+
+            if (! $options['dry_run']) {
+                $this->logger->record(
+                    request: $request,
+                    endpoint: 'sync-nilai-rapor',
+                    status: $status,
+                    metrics: array_merge($result, [
+                        'summary' => [
+                            'semester_id'   => $semesterId,
+                            'mapel_created' => $result['mapel_created'],
+                            'error_details' => $result['error_details'],
+                        ],
+                    ]),
+                    durationMs: $durationMs
+                );
+            }
+
+            return response()->json([
+                'status'      => 'ok',
+                'message'     => $options['dry_run'] ? 'Preview (dry-run) nilai rapor selesai.' : 'Sinkronisasi nilai rapor selesai.',
+                'server_time' => time(),
+                'data'        => $result,
+            ]);
+        } catch (\Throwable $e) {
+            return $this->handleSyncException($request, 'sync-nilai-rapor', $startedAt, $e);
         }
     }
 
