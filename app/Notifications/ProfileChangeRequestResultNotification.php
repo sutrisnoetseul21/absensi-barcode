@@ -76,7 +76,7 @@ class ProfileChangeRequestResultNotification extends Notification implements Sho
             $title = "Perubahan {$fieldsText} Disetujui";
             $body  = "Pengajuan perubahan {$fieldsText} Anda telah disetujui oleh {$reviewerName} dan data profil telah diperbarui.";
         } else {
-            $note = trim((string) ($this->changeRequest->review_note ?? ''));
+            $note = trim((string) ($this->changeRequest->rejection_reason ?? ''));
             $title = "Perubahan {$fieldsText} Ditolak";
             $body  = "Pengajuan perubahan {$fieldsText} Anda ditolak oleh {$reviewerName}."
                 . ($note !== '' ? " Catatan: {$note}" : '');
@@ -88,7 +88,7 @@ class ProfileChangeRequestResultNotification extends Notification implements Sho
             'meta'  => [
                 'change_request_id' => (string) $this->changeRequest->id,
                 'status'            => $status,
-                'review_note'       => $this->changeRequest->review_note,
+                'review_note'       => $this->changeRequest->rejection_reason,
                 'reviewer_name'     => $reviewerName,
                 'changed_fields'    => $fields,
             ],

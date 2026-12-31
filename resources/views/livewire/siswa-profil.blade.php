@@ -1,12 +1,12 @@
 <div class="py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-8" x-data="{ showCardModal: false }">
-    
+
     <!-- Top Hero Banner & Profile Header -->
     <div class="relative bg-white rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-200/80 overflow-hidden">
         <!-- Sleek Banner Cover -->
         <div class="h-36 sm:h-40 bg-gradient-to-r from-brand-primary via-indigo-600 to-purple-600 relative overflow-hidden">
             <div class="absolute inset-0 bg-black/10 backdrop-blur-[1px]"></div>
             <div class="absolute -top-10 -right-10 w-48 h-48 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
-            
+
             <!-- Left Header Pill Tag -->
             <div class="absolute top-4 left-6 flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/20 backdrop-blur-md border border-white/30 text-white text-xs font-semibold shadow-sm">
                 <svg class="w-3.5 h-3.5 text-indigo-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
@@ -31,7 +31,7 @@
         <!-- Profile Details Body -->
         <div class="px-6 sm:px-8 pb-6 pt-0 relative">
             <div class="flex flex-col sm:flex-row items-center sm:items-center justify-between gap-5 -mt-14 sm:-mt-16">
-                
+
                 <!-- Left: Avatar + Name + Badges -->
                 <div class="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left w-full">
                     <!-- Avatar -->
@@ -90,7 +90,7 @@
 
     <!-- Main Content Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
+
         <!-- Column 1: Read-Only Academic & Personal Info Card -->
         <div class="lg:col-span-1 space-y-6">
 
@@ -259,6 +259,11 @@
                         </p>
                     </div>
 
+                    <div class="p-3 bg-slate-50 rounded-2xl border border-slate-100 space-y-1">
+                        <span class="text-slate-400 font-semibold block text-[11px] uppercase tracking-wider">No. HP Orang Tua / Wali</span>
+                        <p class="font-bold text-slate-900">{{ $student->no_hp_orang_tua ?: '-' }}</p>
+                    </div>
+
                     <div class="p-3 bg-slate-50 rounded-2xl border border-slate-100 space-y-2">
                         <span class="text-slate-400 font-semibold block text-[11px] uppercase tracking-wider">Kode Barcode Presensi</span>
                         <div class="flex items-center justify-between gap-2">
@@ -274,14 +279,14 @@
                 </div>
 
                 <div class="pt-2 text-[11px] text-slate-400 italic">
-                    * Data bertanda terkunci hanya dapat diubah melalui Tata Usaha / Admin Sekolah.
+                    * Data bertanda terkunci (termasuk No. HP Orang Tua) hanya dapat diubah melalui Wali Kelas / Admin Sekolah.
                 </div>
             </div>
         </div>
 
         <!-- Column 2 & 3: Kartu Digital, Form Edit Alamat & Form Ganti Password -->
         <div class="lg:col-span-2 space-y-6">
-            
+
             <!-- Card 0: Kartu Presensi Siswa Digital & Cetak Mandiri -->
             <div id="kartu-digital-siswa" class="bg-white rounded-3xl shadow-xl shadow-slate-200/40 border border-slate-200/80 p-6 sm:p-8 space-y-6 scroll-mt-6">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-4">
@@ -348,27 +353,85 @@
                     </div>
                 </div>
             </div>
-            
-            <!-- Card 1: Form Edit Alamat -->
+
+            <!-- Card 1: Form Ajukan Perubahan Alamat & No. HP Siswa -->
             <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/40 border border-slate-200/80 p-6 sm:p-8 space-y-6">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                     <div class="flex items-center gap-3">
                         <div class="p-2.5 bg-emerald-50 rounded-2xl text-emerald-600">
                             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                         </div>
                         <div>
-                            <h2 class="text-lg font-extrabold text-slate-900">Alamat Tempat Tinggal</h2>
-                            <p class="text-xs font-medium text-slate-500">Perbarui informasi domisili tempat tinggal Anda yang aktif.</p>
+                            <h2 class="text-lg font-extrabold text-slate-900">Alamat &amp; Nomor HP Siswa</h2>
+                            <p class="text-xs font-medium text-slate-500">Perubahan alamat domisili dan No. HP siswa akan ditinjau Wali Kelas sebelum diterapkan.</p>
                         </div>
                     </div>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                        Verifikasi Wali Kelas
+                    </span>
                 </div>
 
-                <!-- Session Flash Message for Address -->
+                <!-- Session Flash Messages -->
                 @if (session()->has('success_address'))
-                    <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-3 text-emerald-800 text-sm font-semibold animate-fade-in">
+                    <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-3 text-emerald-800 text-sm font-semibold">
                         <svg class="w-5 h-5 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         <span>{{ session('success_address') }}</span>
                     </div>
+                @endif
+                @if (session()->has('warning_address'))
+                    <div class="p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-center gap-3 text-amber-800 text-sm font-semibold">
+                        <svg class="w-5 h-5 text-amber-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                        <span>{{ session('warning_address') }}</span>
+                    </div>
+                @endif
+
+                <!-- Banner Status Pengajuan Pending -->
+                @if($pendingChangeRequest)
+                    <div class="p-4 rounded-2xl bg-amber-50/90 border border-amber-200 space-y-2.5 text-xs">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <span class="inline-flex items-center gap-1.5 font-extrabold text-amber-800">
+                                <span class="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
+                                Menunggu Persetujuan Wali Kelas
+                            </span>
+                            <span class="text-[11px] font-semibold text-amber-700">
+                                Diajukan {{ $pendingChangeRequest->updated_at?->diffForHumans() }}
+                            </span>
+                        </div>
+                        <p class="text-amber-800/90 leading-relaxed">
+                            Data aktif saat ini masih memakai data lama sampai disetujui oleh Wali Kelas. Anda tetap dapat memperbarui usulan di bawah ini sebelum ditinjau.
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                            <div class="p-2.5 rounded-xl bg-white/80 border border-amber-200/70">
+                                <span class="block text-[10px] font-bold uppercase text-amber-700">Usulan Alamat Baru</span>
+                                <span class="font-semibold text-slate-800">{{ $pendingChangeRequest->new_address ?: '-' }}</span>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-white/80 border border-amber-200/70">
+                                <span class="block text-[10px] font-bold uppercase text-amber-700">Usulan No. HP Siswa</span>
+                                <span class="font-semibold text-slate-800">{{ $pendingChangeRequest->new_no_hp ?: '-' }}</span>
+                            </div>
+                        </div>
+                    </div>
+                @elseif($lastReviewedChangeRequest)
+                    @if($lastReviewedChangeRequest->status === 'approved')
+                        <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-800 flex items-start gap-2.5">
+                            <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                            <div>
+                                <span class="font-bold">Ajuan perubahan terakhir disetujui</span> oleh {{ $lastReviewedChangeRequest->reviewer?->display_name ?? $lastReviewedChangeRequest->reviewer?->name ?? 'Wali Kelas' }}
+                                ({{ $lastReviewedChangeRequest->reviewed_at?->translatedFormat('d M Y, H:i') }}).
+                            </div>
+                        </div>
+                    @elseif($lastReviewedChangeRequest->status === 'rejected')
+                        <div class="p-4 rounded-2xl bg-rose-50/80 border border-rose-200 text-xs text-rose-800 space-y-1">
+                            <div class="font-bold flex items-center gap-1.5">
+                                <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                Ajuan perubahan terakhir ditolak oleh {{ $lastReviewedChangeRequest->reviewer?->display_name ?? $lastReviewedChangeRequest->reviewer?->name ?? 'Wali Kelas' }}
+                            </div>
+                            @if($lastReviewedChangeRequest->rejection_reason)
+                                <p class="text-rose-700"><strong>Catatan:</strong> {{ $lastReviewedChangeRequest->rejection_reason }}</p>
+                            @endif
+                        </div>
+                    @endif
                 @endif
 
                 <form wire:submit.prevent="updateAddress" class="space-y-4">
@@ -378,6 +441,16 @@
                             placeholder="Tuliskan nama jalan, RT/RW, kelurahan, kecamatan, kota/kabupaten..."
                             class="w-full px-4 py-3 text-sm rounded-2xl border border-slate-200 focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10 transition-all placeholder:text-slate-400 bg-slate-50/50 focus:bg-white resize-none"></textarea>
                         @error('address') <span class="text-xs text-rose-500 font-semibold mt-1 block">{{ $message }}</span> @enderror
+                        <p class="text-[11px] text-slate-400 mt-1">Data aktif saat ini: <strong class="text-slate-600">{{ $student->address ?: '-' }}</strong></p>
+                    </div>
+
+                    <div>
+                        <label for="no_hp" class="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-2">Nomor HP / WhatsApp Siswa</label>
+                        <input id="no_hp" type="tel" wire:model="no_hp"
+                            placeholder="Contoh: 081234567890 atau 6281234567890"
+                            class="w-full px-4 py-3 text-sm rounded-2xl border border-slate-200 focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10 transition-all placeholder:text-slate-400 bg-slate-50/50 focus:bg-white">
+                        @error('no_hp') <span class="text-xs text-rose-500 font-semibold mt-1 block">{{ $message }}</span> @enderror
+                        <p class="text-[11px] text-slate-400 mt-1">No. HP aktif saat ini: <strong class="text-slate-600">{{ $student->no_hp ?: '-' }}</strong> &bull; No. HP Orang Tua dikunci dan hanya dapat diubah Wali Kelas/Admin.</p>
                     </div>
 
                     <div class="flex justify-end pt-2">
@@ -385,11 +458,11 @@
                             class="inline-flex items-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-2xl shadow-lg shadow-emerald-600/25 transition-all disabled:opacity-50">
                             <span wire:loading.remove wire:target="updateAddress" class="flex items-center gap-2">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                                Simpan Perubahan Alamat
+                                {{ $pendingChangeRequest ? 'Perbarui Ajuan Menunggu Review' : 'Ajukan Perubahan ke Wali Kelas' }}
                             </span>
                             <span wire:loading wire:target="updateAddress" class="flex items-center gap-2">
                                 <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                                Menyimpan...
+                                Mengirim Ajuan...
                             </span>
                         </button>
                     </div>

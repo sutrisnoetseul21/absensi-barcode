@@ -4,11 +4,14 @@ namespace App\Livewire\PortalGuru;
 
 use App\Models\Kelas;
 use App\Models\Siswa;
+use App\Models\StudentProfileChangeRequest;
 use App\Models\TahunAjaran;
+use App\Notifications\ProfileChangeRequestResultNotification;
 use Livewire\Component;
 use Livewire\Attributes\Layout;
 use Livewire\WithPagination;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
 use Livewire\WithFileUploads;
 use App\Exports\SiswaUpdateDataByClassExport;
@@ -51,7 +54,7 @@ class DataSiswaList extends Component
     public $editDataBirthDate = '';
     public $editDataAddress = '';
     public $editDataNoHp = '';
-    
+
     // Additional Full Biodata Fields
     public $editDataGender = '';
     public $editDataReligion = '';
@@ -60,7 +63,7 @@ class DataSiswaList extends Component
     public $editDataAdmissionClass = '';
     public $editDataFamilyStatus = '';
     public $editDataChildOrder = '';
-    
+
     public $editDataNamaAyah = '';
     public $editDataPekerjaanAyah = '';
     public $editDataNamaIbu = '';
@@ -109,6 +112,12 @@ class DataSiswaList extends Component
     public $isProcessingFoto = false;
     public $uploadFotoReport = null;
 
+    // Review Ajuan Perubahan Profil (Alamat & No. HP Siswa)
+    public bool $showProfileChangeModal = false;
+    public string $profileChangeStatusFilter = 'pending';
+    public ?string $rejectingChangeRequestId = null;
+    public string $rejectChangeReason = '';
+
     public function mount(): void
     {
         $user = Auth::user();
@@ -124,6 +133,10 @@ class DataSiswaList extends Component
         }
 
         $this->loadClasses();
+
+        if (request()->query('tab') === 'review') {
+            $this->showProfileChangeModal = true;
+        }
     }
 
     public function loadClasses(): void
@@ -133,7 +146,7 @@ class DataSiswaList extends Component
             $this->selectedClassId = null;
             return;
         }
-        
+
         $user = Auth::user();
         if (!$user->isSuperAdmin() && !$user->hasAnyRole(['super_admin', 'admin_presensi'])) {
             if ($user->hasRole('wali_kelas') && $user->teacher === null) {
@@ -187,7 +200,7 @@ class DataSiswaList extends Component
 
         $isAdminMode = $user->isSuperAdmin() || $user->hasAnyRole(['super_admin', 'admin_presensi']);
         $hasBypass   = $user->can('portal_guru:akses_semua_kelas');
-        
+
         if (!$isAdminMode && !$hasBypass) {
             if (!collect($this->classes)->contains('id', $this->selectedClassId)) {
                 abort(403, 'Unauthorized action. Anda tidak memiliki akses ke kelas ini.');
@@ -532,7 +545,7 @@ class DataSiswaList extends Component
         try {
             $filePath = $this->uploadFile->getRealPath();
             $data = Excel::toArray(new \stdClass, $filePath);
-            
+
             if (empty($data[0])) {
                 $this->importError = 'File Excel kosong.';
                 return;
@@ -540,7 +553,7 @@ class DataSiswaList extends Component
 
             $sheet = $data[0];
             $headers = $sheet[0] ?? [];
-            
+
             if (strtolower(trim((string)($headers[0] ?? ''))) !== 'id') {
                 $this->importError = 'Format berkas salah. Kolom pertama harus berupa ID. Pastikan Anda mengunggah file hasil dari tombol Download Data (Excel).';
                 return;
@@ -548,7 +561,7 @@ class DataSiswaList extends Component
 
             $allRows = array_slice($sheet, 1);
             $rows = array_filter($allRows, fn($row) => trim((string)($row[0] ?? '')) !== '');
-            
+
             if (empty($rows)) {
                 $this->importError = 'Tidak ada baris data siswa yang terisi ID-nya.';
                 return;
@@ -571,7 +584,7 @@ class DataSiswaList extends Component
                     $name = trim((string)($row[1] ?? '')); // In No HP, Name is col 1
                     $hp_siswa = trim((string)($row[2] ?? ''));
                     $hp_ortu = trim((string)($row[3] ?? ''));
-                    
+
                     $this->previewRows[] = [
                         'id' => substr($id, 0, 8) . '...',
                         'col1' => $name,
@@ -602,17 +615,17 @@ class DataSiswaList extends Component
 
         try {
             $filePath = $this->uploadFile->getRealPath();
-            
+
             if ($this->uploadType === 'nohp') {
                 $importer = new SiswaUpdateNoHpImport();
             } else {
                 $importer = new SiswaUpdateDataImport();
             }
-            
+
             Excel::import($importer, $filePath);
-            
+
             $summary = $importer->getSummary();
-            
+
             $this->closeUploadModal();
             $this->resetPage(); // Refresh data
 
@@ -850,7 +863,7 @@ class DataSiswaList extends Component
             $this->editDataBirthDate = $student->birth_date ? $student->birth_date->format('Y-m-d') : '';
             $this->editDataAddress = $student->address ?? '';
             $this->editDataNoHp = $student->no_hp ?? '';
-            
+
             $this->editDataGender = $student->gender ?? '';
             $this->editDataReligion = $student->religion ?? '';
             $this->editDataPreviousSchool = $student->previous_school ?? '';
@@ -858,7 +871,7 @@ class DataSiswaList extends Component
             $this->editDataAdmissionClass = $student->admission_class ?? '';
             $this->editDataFamilyStatus = $student->family_status ?? '';
             $this->editDataChildOrder = $student->child_order ?? '';
-            
+
             $this->editDataNamaAyah = $student->nama_ayah ?? '';
             $this->editDataPekerjaanAyah = $student->pekerjaan_ayah ?? '';
             $this->editDataNamaIbu = $student->nama_ibu ?? '';
@@ -866,7 +879,7 @@ class DataSiswaList extends Component
             $this->editDataNamaWali = $student->nama_wali ?? '';
             $this->editDataPekerjaanWali = $student->pekerjaan_wali ?? '';
             $this->editDataNoHpOrtu = $student->no_hp_orang_tua ?? '';
-            
+
             $this->showEditDataModal = true;
             $this->dispatch('modal-open');
         }
@@ -916,7 +929,7 @@ class DataSiswaList extends Component
                 $student->birth_place = $this->editDataBirthPlace;
                 $student->birth_date = $this->editDataBirthDate ?: null;
                 $student->address = $this->editDataAddress;
-                
+
                 // Normalisasi no_hp seperti sebelumnya
                 $hpSiswa = $this->editDataNoHp;
                 if (!empty($hpSiswa)) {
@@ -939,7 +952,7 @@ class DataSiswaList extends Component
                 $student->pekerjaan_ibu = $this->editDataPekerjaanIbu;
                 $student->nama_wali = $this->editDataNamaWali;
                 $student->pekerjaan_wali = $this->editDataPekerjaanWali;
-                
+
                 $hpOrtu = $this->editDataNoHpOrtu;
                 if (!empty($hpOrtu)) {
                     $hpOrtu = preg_replace('/[^0-9]/', '', $hpOrtu);
@@ -999,7 +1012,7 @@ class DataSiswaList extends Component
             $this->editNoHpStudentId = $student->id;
             $this->editNoHpSiswa = $student->no_hp ?? '';
             $this->editNoHpOrtu = $student->no_hp_orang_tua ?? '';
-            
+
             $this->showEditNoHpModal = true;
             $this->dispatch('modal-open');
         }
@@ -1096,11 +1109,276 @@ class DataSiswaList extends Component
         $this->closeChangePasswordModal();
     }
 
+    // ──────────────────────────────────────────────────────────────────────────
+    // Review & Persetujuan Perubahan Alamat / No. HP Siswa (Wali Kelas)
+    // ──────────────────────────────────────────────────────────────────────────
+
+    private function buildScopedProfileChangeQuery()
+    {
+        $user = Auth::user();
+        $activeYear = TahunAjaran::where('status', 'aktif')->first()
+            ?? TahunAjaran::find($this->selectedAcademicYearId);
+
+        $isAdminOrBypass = $user->isSuperAdmin()
+            || $user->hasAnyRole(['super_admin', 'admin_presensi'])
+            || $user->can('portal_guru:akses_semua_kelas');
+
+        $query = StudentProfileChangeRequest::query()
+            ->with(['student.enrollmentAktif.kelas', 'reviewer']);
+
+        if (!$isAdminOrBypass) {
+            $actor = $user->teacher ?? $user->guru;
+            $accessibleClassIds = [];
+            if ($actor && $activeYear) {
+                $accessibleClassIds = array_unique(array_merge(
+                    $actor->kelasAjarans()->where('academic_year_id', $activeYear->id)->pluck('class_id')->toArray(),
+                    $actor->kelasPantau()->where('academic_year_id', $activeYear->id)->pluck('class_id')->toArray()
+                ));
+            }
+
+            if (empty($accessibleClassIds) || !$activeYear) {
+                return $query->whereRaw('1 = 0');
+            }
+
+            $query->whereHas('student.enrollments', function ($q) use ($accessibleClassIds, $activeYear) {
+                $q->whereIn('class_id', $accessibleClassIds)
+                  ->where('academic_year_id', $activeYear->id)
+                  ->where('status', 'aktif');
+            });
+        }
+
+        return $query;
+    }
+
+    private function canReviewProfileChangeRequest(StudentProfileChangeRequest $changeRequest): bool
+    {
+        $user = Auth::user();
+        $isAdminOrBypass = $user->isSuperAdmin()
+            || $user->hasAnyRole(['super_admin', 'admin_presensi'])
+            || $user->can('portal_guru:akses_semua_kelas');
+        if ($isAdminOrBypass) {
+            return true;
+        }
+
+        $activeYear = TahunAjaran::where('status', 'aktif')->first()
+            ?? TahunAjaran::find($this->selectedAcademicYearId);
+        $actor = $user->teacher ?? $user->guru;
+
+        if (!$actor || !$activeYear || !$changeRequest->student) {
+            return false;
+        }
+
+        $accessibleClassIds = array_unique(array_merge(
+            $actor->kelasAjarans()->where('academic_year_id', $activeYear->id)->pluck('class_id')->toArray(),
+            $actor->kelasPantau()->where('academic_year_id', $activeYear->id)->pluck('class_id')->toArray()
+        ));
+
+        if (empty($accessibleClassIds)) {
+            return false;
+        }
+
+        return $changeRequest->student->enrollments()
+            ->whereIn('class_id', $accessibleClassIds)
+            ->where('academic_year_id', $activeYear->id)
+            ->where('status', 'aktif')
+            ->exists();
+    }
+
+    public function getPendingProfileChangeCountProperty(): int
+    {
+        return (clone $this->buildScopedProfileChangeQuery())
+            ->where('status', 'pending')
+            ->count();
+    }
+
+    public function getProfileChangeRequestsProperty()
+    {
+        if (!$this->showProfileChangeModal) {
+            return collect();
+        }
+
+        $query = $this->buildScopedProfileChangeQuery();
+        if (in_array($this->profileChangeStatusFilter, ['pending', 'approved', 'rejected'], true)) {
+            $query->where('status', $this->profileChangeStatusFilter);
+        }
+
+        return $query
+            ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
+            ->orderByDesc('updated_at')
+            ->limit(100)
+            ->get();
+    }
+
+    public function openProfileChangeModal(string $status = 'pending'): void
+    {
+        $this->profileChangeStatusFilter = in_array($status, ['pending', 'approved', 'rejected', 'all'], true)
+            ? $status
+            : 'pending';
+        $this->rejectingChangeRequestId = null;
+        $this->rejectChangeReason = '';
+        $this->showProfileChangeModal = true;
+        $this->dispatch('modal-open');
+    }
+
+    public function closeProfileChangeModal(): void
+    {
+        $this->showProfileChangeModal = false;
+        $this->rejectingChangeRequestId = null;
+        $this->rejectChangeReason = '';
+        $this->dispatch('modal-close');
+    }
+
+    public function setProfileChangeFilter(string $status): void
+    {
+        if (in_array($status, ['pending', 'approved', 'rejected', 'all'], true)) {
+            $this->profileChangeStatusFilter = $status;
+            $this->rejectingChangeRequestId = null;
+            $this->rejectChangeReason = '';
+        }
+    }
+
+    public function approveProfileChange(string $requestId): void
+    {
+        $changeRequest = StudentProfileChangeRequest::with(['student.user', 'student.enrollmentAktif.kelas'])
+            ->find($requestId);
+
+        if (!$changeRequest) {
+            session()->flash('error', 'Pengajuan perubahan profil tidak ditemukan.');
+            return;
+        }
+
+        if (!$this->canReviewProfileChangeRequest($changeRequest)) {
+            session()->flash('error', 'Anda tidak memiliki akses untuk menyetujui pengajuan siswa ini.');
+            return;
+        }
+
+        if ($changeRequest->status !== 'pending') {
+            session()->flash('warning', 'Pengajuan ini sudah diproses sebelumnya.');
+            return;
+        }
+
+        $student = $changeRequest->student;
+        if (!$student) {
+            session()->flash('error', 'Data siswa terkait tidak ditemukan.');
+            return;
+        }
+
+        DB::transaction(function () use ($changeRequest, $student) {
+            $updates = [];
+            if ($changeRequest->new_address !== null) {
+                $updates['address'] = $changeRequest->new_address;
+            }
+            if ($changeRequest->new_no_hp !== null) {
+                $updates['no_hp'] = $changeRequest->new_no_hp;
+            }
+            if (!empty($updates)) {
+                $student->update($updates);
+            }
+
+            $changeRequest->update([
+                'status'           => 'approved',
+                'reviewed_by'      => Auth::id(),
+                'reviewed_at'      => now(),
+                'rejection_reason' => null,
+            ]);
+        });
+
+        $changeRequest->refresh()->loadMissing(['student.user', 'reviewer']);
+
+        try {
+            if ($changeRequest->student?->user) {
+                $changeRequest->student->user->notify(
+                    new ProfileChangeRequestResultNotification($changeRequest)
+                );
+            }
+        } catch (\Throwable $e) {
+            // Abaikan error pengiriman notifikasi agar persetujuan tetap tersimpan
+        }
+
+        $this->rejectingChangeRequestId = null;
+        $this->rejectChangeReason = '';
+
+        session()->flash('success', "Perubahan profil {$student->name} berhasil disetujui dan langsung diterapkan.");
+    }
+
+    public function startRejectProfileChange(string $requestId): void
+    {
+        $this->rejectingChangeRequestId = $requestId;
+        $this->rejectChangeReason = '';
+        $this->resetErrorBag('rejectChangeReason');
+    }
+
+    public function cancelRejectProfileChange(): void
+    {
+        $this->rejectingChangeRequestId = null;
+        $this->rejectChangeReason = '';
+        $this->resetErrorBag('rejectChangeReason');
+    }
+
+    public function confirmRejectProfileChange(): void
+    {
+        $this->validate([
+            'rejectChangeReason' => 'required|string|min:3|max:500',
+        ], [
+            'rejectChangeReason.required' => 'Alasan penolakan wajib diisi agar siswa mengetahui penyebabnya.',
+            'rejectChangeReason.min'      => 'Alasan penolakan minimal 3 karakter.',
+        ]);
+
+        if (!$this->rejectingChangeRequestId) {
+            return;
+        }
+
+        $changeRequest = StudentProfileChangeRequest::with(['student.user', 'student.enrollmentAktif.kelas'])
+            ->find($this->rejectingChangeRequestId);
+
+        if (!$changeRequest) {
+            session()->flash('error', 'Pengajuan perubahan profil tidak ditemukan.');
+            return;
+        }
+
+        if (!$this->canReviewProfileChangeRequest($changeRequest)) {
+            session()->flash('error', 'Anda tidak memiliki akses untuk memproses pengajuan siswa ini.');
+            return;
+        }
+
+        if ($changeRequest->status !== 'pending') {
+            session()->flash('warning', 'Pengajuan ini sudah diproses sebelumnya.');
+            return;
+        }
+
+        $changeRequest->update([
+            'status'           => 'rejected',
+            'reviewed_by'      => Auth::id(),
+            'reviewed_at'      => now(),
+            'rejection_reason' => trim($this->rejectChangeReason),
+        ]);
+
+        $changeRequest->refresh()->loadMissing(['student.user', 'reviewer']);
+
+        try {
+            if ($changeRequest->student?->user) {
+                $changeRequest->student->user->notify(
+                    new ProfileChangeRequestResultNotification($changeRequest)
+                );
+            }
+        } catch (\Throwable $e) {
+            // Abaikan error pengiriman notifikasi
+        }
+
+        $studentName = $changeRequest->student?->name ?? 'siswa';
+        $this->rejectingChangeRequestId = null;
+        $this->rejectChangeReason = '';
+
+        session()->flash('success', "Pengajuan perubahan profil {$studentName} telah ditolak.");
+    }
+
     #[Layout('components.layouts.portal')]
     public function render()
     {
         return view('livewire.portal-guru.data-siswa-list', [
-            'students' => $this->students
+            'students'                  => $this->students,
+            'pendingProfileChangeCount' => $this->pendingProfileChangeCount,
+            'profileChangeRequests'     => $this->profileChangeRequests,
         ])->title('Data Siswa - Portal Guru');
     }
 }

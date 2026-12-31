@@ -95,6 +95,43 @@
     </div>
     @endif
 
+    <!-- Alert Banner: Ajuan Perubahan Profil (Alamat / No. HP) Siswa Menunggu Review Wali Kelas -->
+    @if($isWaliKelasAktif && $pendingProfileChangeCount > 0)
+    <div class="relative bg-gradient-to-r from-amber-50 via-white to-violet-50/50 rounded-2xl p-4 sm:p-5 border-2 border-amber-300 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-start gap-3.5">
+            <div class="w-11 h-11 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-amber-500/20">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+            </div>
+            <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-200 uppercase tracking-wider">
+                        Verifikasi Biodata Siswa
+                    </span>
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-500 text-white shadow-xs">
+                        <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
+                        {{ $pendingProfileChangeCount }} Ajuan Menunggu
+                    </span>
+                </div>
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
+                    Ada Siswa Mengajukan Perubahan Alamat / Nomor HP!
+                </h3>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    Tinjau usulan perubahan data siswa binaan Anda untuk menyetujui atau menolak sebelum data resmi diperbarui.
+                </p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0 self-end md:self-center">
+            <a href="{{ route('portal-guru.data-siswa', ['tab' => 'review']) }}"
+               class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-all shadow-md shadow-amber-600/25 flex items-center gap-1.5">
+                <span>Tinjau Pengajuan</span>
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
+            </a>
+        </div>
+    </div>
+    @endif
+
     <!-- Pintasan Menu Utama Guru (4 Kotak Satu Baris) -->
     <div class="space-y-3">
         <div>
@@ -406,25 +443,32 @@
 
             <!-- 9. Data Siswa -->
             @if($isWaliKelasAktif)
-            <a href="{{ route('portal-guru.data-siswa') }}"
-               class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs hover:shadow-md hover:border-violet-300 hover:-translate-y-0.5 transition-all flex flex-col justify-between group">
+            <a href="{{ $pendingProfileChangeCount > 0 ? route('portal-guru.data-siswa', ['tab' => 'review']) : route('portal-guru.data-siswa') }}"
+               class="bg-white rounded-2xl p-4 border {{ $pendingProfileChangeCount > 0 ? 'border-amber-300 ring-2 ring-amber-400/20 bg-amber-50/10' : 'border-slate-200/90' }} shadow-xs hover:shadow-md hover:border-violet-300 hover:-translate-y-0.5 transition-all flex flex-col justify-between group">
                 <div>
                     <div class="flex items-center justify-between gap-2 mb-3">
                         <div class="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 border border-violet-100 flex items-center justify-center group-hover:bg-violet-600 group-hover:text-white transition-colors shrink-0">
                             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2" /></svg>
                         </div>
-                        <span class="text-[11px] font-bold text-violet-700 bg-violet-50 px-2.5 py-1 rounded-full border border-violet-100">
-                            {{ $totalStudentsCount }} Siswa
-                        </span>
+                        @if($pendingProfileChangeCount > 0)
+                            <span class="inline-flex items-center gap-1 text-[11px] font-extrabold text-amber-800 bg-amber-100 px-2.5 py-1 rounded-full border border-amber-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span>
+                                {{ $pendingProfileChangeCount }} Ajuan
+                            </span>
+                        @else
+                            <span class="text-[11px] font-bold text-violet-700 bg-violet-50 px-2.5 py-1 rounded-full border border-violet-100">
+                                {{ $totalStudentsCount }} Siswa
+                            </span>
+                        @endif
                     </div>
                     <h3 class="text-sm font-extrabold text-slate-900 group-hover:text-violet-600 transition-colors">Data Siswa</h3>
                     <ul class="mt-1.5 space-y-0.5 text-[11px] text-slate-500">
-                        <li>&bull; Kelola data siswa binaan</li>
+                        <li>&bull; Kelola data &amp; review perubahan profil</li>
                         <li>&bull; Update Excel &amp; cetak kartu</li>
                     </ul>
                 </div>
-                <div class="mt-3.5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-violet-600">
-                    <span>Buka Data Siswa</span>
+                <div class="mt-3.5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold {{ $pendingProfileChangeCount > 0 ? 'text-amber-700' : 'text-violet-600' }}">
+                    <span>{{ $pendingProfileChangeCount > 0 ? 'Tinjau Ajuan Profil' : 'Buka Data Siswa' }}</span>
                     <span class="group-hover:translate-x-1 transition-transform">&rarr;</span>
                 </div>
             </a>

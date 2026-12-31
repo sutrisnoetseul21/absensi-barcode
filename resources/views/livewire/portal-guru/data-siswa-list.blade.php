@@ -2,9 +2,47 @@
     <div class="mb-6 lg:mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
             <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Data Siswa</h1>
-            <p class="text-sm sm:text-base text-slate-500 mt-1">Kelola data siswa, cetak kartu barcode, dan perbarui data via Excel.</p>
+            <p class="text-sm sm:text-base text-slate-500 mt-1">Kelola data siswa, tinjau ajuan perubahan biodata, cetak kartu barcode, dan perbarui data via Excel.</p>
+        </div>
+        <div class="shrink-0">
+            <button type="button" wire:click="openProfileChangeModal('pending')"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all {{ $pendingProfileChangeCount > 0 ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-amber-500/25' : 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200' }}">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>Ajuan Perubahan Profil</span>
+                @if($pendingProfileChangeCount > 0)
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-white text-amber-700 shadow-xs">
+                        {{ $pendingProfileChangeCount }}
+                    </span>
+                @endif
+            </button>
         </div>
     </div>
+
+    @if($pendingProfileChangeCount > 0)
+    <div class="mb-5 p-4 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            <div>
+                <h3 class="text-sm font-extrabold text-amber-900">
+                    {{ $pendingProfileChangeCount }} Ajuan Perubahan Alamat / No. HP Siswa Menunggu Persetujuan
+                </h3>
+                <p class="text-xs text-amber-800/90 mt-0.5">
+                    Klik tombol di samping untuk membandingkan data lama &amp; baru lalu menyetujui atau menolak pengajuan siswa.
+                </p>
+            </div>
+        </div>
+        <button type="button" wire:click="openProfileChangeModal('pending')"
+            class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition-all shrink-0 self-end sm:self-center">
+            Tinjau Sekarang &rarr;
+        </button>
+    </div>
+    @endif
 
     <!-- Alert Messages -->
     @if (session()->has('success'))
@@ -91,7 +129,7 @@
                     <div>
                         <h3 class="text-sm font-bold text-slate-800">Laporan Upload Foto Massal - {{ $uploadFotoReport['kelas'] }}</h3>
                         <p class="text-xs text-slate-500 mt-0.5">
-                            <span class="text-emerald-600 font-bold">{{ $uploadFotoReport['successCount'] }} foto berhasil diperbarui</span> &bull; 
+                            <span class="text-emerald-600 font-bold">{{ $uploadFotoReport['successCount'] }} foto berhasil diperbarui</span> &bull;
                             <span class="text-slate-500">{{ $uploadFotoReport['ignoredCount'] }} berkas diabaikan (bukan siswa kelas ini / format tidak sesuai)</span>
                         </p>
                     </div>
@@ -100,7 +138,7 @@
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
             </div>
-            
+
             @if(!empty($uploadFotoReport['ignoredList']))
             <div class="mt-3">
                 <details class="group">
@@ -309,7 +347,7 @@
                             </div>
                         </div>
                     </div>
-                    
+
                     @if($importError)
                         <div class="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm font-medium flex gap-2">
                             <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
@@ -325,7 +363,7 @@
                                 <div>
                                     <h4 class="font-bold text-brand-primary text-base mb-1">Download Template Excel</h4>
                                     <p class="text-sm text-slate-600 mb-3">Unduh template berisikan data siswa saat ini. Ubah/perbarui data pada baris yang sesuai, namun <strong class="text-slate-900">jangan mengubah kolom ID</strong>.</p>
-                                    
+
                                     @if($uploadType === 'data')
                                         <button type="button" wire:click="downloadDataExcel" class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-brand-primary/30 rounded-lg text-sm font-bold text-brand-primary hover:bg-brand-primary/10 transition-colors shadow-sm">
                                             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
@@ -348,7 +386,7 @@
                                 <div class="w-full">
                                     <h4 class="font-bold text-slate-900 text-base mb-1">Upload File & Update</h4>
                                     <p class="text-sm text-slate-600 mb-3">Unggah kembali file Excel yang sudah Anda perbarui.</p>
-                                    
+
                                     <input type="file" wire:model.live="uploadFile" accept=".xlsx, .xls" class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-brand-primary file:text-white hover:file:bg-brand-primary-light transition-all border border-slate-300 rounded-xl bg-white shadow-sm cursor-pointer">
                                     <div wire:loading wire:target="uploadFile" class="text-sm text-brand-primary mt-2 flex items-center gap-2 font-medium">
                                         <svg class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
@@ -372,7 +410,7 @@
                             </span>
                             @endif
                         </div>
-                        
+
                         <div class="overflow-x-auto max-h-[300px] border border-slate-200 rounded-lg">
                             <table class="min-w-full divide-y divide-slate-200 text-xs">
                                 <thead class="bg-slate-50 sticky top-0">
@@ -504,7 +542,7 @@
                             </div>
                         </div>
                     </div>
-                    
+
                     <div class="px-4 sm:px-6 overflow-y-auto flex-1 custom-scrollbar pb-6">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <!-- Section: Foto Profil Siswa -->
@@ -583,7 +621,7 @@
                             <div class="md:col-span-2 mt-4 pt-4 border-t border-slate-100">
                                 <h4 class="font-bold text-slate-800 mb-4 text-sm">Data Sekolah & Status Keluarga</h4>
                             </div>
-                            
+
                             <div>
                                 <label class="block text-sm font-medium text-slate-700 mb-1">Jenis Kelamin</label>
                                 <select wire:model="editDataGender" class="block w-full rounded-xl border border-slate-300 bg-white text-slate-900 px-3 py-2 focus:ring-2 outline-none transition-all">
@@ -606,7 +644,7 @@
                                 </select>
                                 @error('editDataReligion') <span class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
                             </div>
-                            
+
                             <div>
                                 <label class="block text-sm font-medium text-slate-700 mb-1">Tanggal Masuk</label>
                                 <input type="date" wire:model="editDataAdmissionDate" class="block w-full rounded-xl border border-slate-300 bg-white text-slate-900 px-3 py-2 focus:ring-2 outline-none transition-all">
@@ -889,6 +927,213 @@
                         </button>
                     </div>
                 </form>
+            </div>
+        </div>
+    </div>
+    @endif
+
+    <!-- Modal Review & Approval Ajuan Perubahan Alamat / No. HP Siswa -->
+    @if($showProfileChangeModal)
+    <div class="fixed inset-0 z-[9999] overflow-y-auto" aria-labelledby="profile-change-modal-title" role="dialog" aria-modal="true">
+        <div class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center">
+            <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" aria-hidden="true" wire:click="closeProfileChangeModal"></div>
+            <div class="relative bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all my-8 max-w-3xl w-full border border-slate-200 z-10">
+                <!-- Modal Header -->
+                <div class="px-5 py-4 sm:px-6 border-b border-slate-100 flex items-center justify-between gap-3 bg-gradient-to-r from-amber-50/70 to-white">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-base sm:text-lg font-extrabold text-slate-900" id="profile-change-modal-title">
+                                Tinjau Perubahan Profil Siswa
+                            </h3>
+                            <p class="text-xs text-slate-500">
+                                Persetujuan perubahan Alamat Domisili &amp; Nomor HP Siswa binaan.
+                            </p>
+                        </div>
+                    </div>
+                    <button type="button" wire:click="closeProfileChangeModal" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                    </button>
+                </div>
+
+                <!-- Status Filter Tabs -->
+                <div class="px-5 py-3 sm:px-6 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-2">
+                    @php
+                        $tabs = [
+                            'pending'  => 'Menunggu' . ($pendingProfileChangeCount > 0 ? " ({$pendingProfileChangeCount})" : ''),
+                            'approved' => 'Disetujui',
+                            'rejected' => 'Ditolak',
+                            'all'      => 'Semua',
+                        ];
+                    @endphp
+                    @foreach($tabs as $key => $label)
+                        <button type="button" wire:click="setProfileChangeFilter('{{ $key }}')"
+                            class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all {{ $profileChangeStatusFilter === $key ? 'bg-brand-primary text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100' }}">
+                            {{ $label }}
+                        </button>
+                    @endforeach
+                </div>
+
+                <!-- List Content -->
+                <div class="p-5 sm:p-6 max-h-[65vh] overflow-y-auto space-y-4">
+                    @if (session()->has('success'))
+                        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800">
+                            {{ session('success') }}
+                        </div>
+                    @endif
+                    @if (session()->has('error'))
+                        <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">
+                            {{ session('error') }}
+                        </div>
+                    @endif
+                    @if (session()->has('warning'))
+                        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800">
+                            {{ session('warning') }}
+                        </div>
+                    @endif
+
+                    @forelse($profileChangeRequests as $req)
+                        @php
+                            $stu = $req->student;
+                            $kelasNama = $stu?->enrollmentAktif?->kelas?->name ?? '-';
+                            $addressChanged = ($req->new_address ?? '') !== ($req->old_address ?? '');
+                            $phoneChanged = ($req->new_no_hp ?? '') !== ($req->old_no_hp ?? '');
+                        @endphp
+                        <div wire:key="profile-req-{{ $req->id }}" class="rounded-2xl border {{ $req->status === 'pending' ? 'border-amber-200 bg-amber-50/20' : 'border-slate-200 bg-white' }} p-4 space-y-3">
+                            <!-- Card Header -->
+                            <div class="flex flex-wrap items-start justify-between gap-2">
+                                <div class="flex items-center gap-3">
+                                    @if($stu?->photo_path)
+                                        <img src="{{ asset('storage/' . $stu->photo_path) }}" alt="{{ $stu->name }}" class="w-10 h-10 rounded-xl object-cover border border-slate-200">
+                                    @else
+                                        <div class="w-10 h-10 rounded-xl bg-brand-primary/10 text-brand-primary font-extrabold text-sm flex items-center justify-center">
+                                            {{ strtoupper(substr($stu?->name ?? 'S', 0, 1)) }}
+                                        </div>
+                                    @endif
+                                    <div>
+                                        <h4 class="text-sm font-extrabold text-slate-900">{{ $stu?->name ?? 'Siswa' }}</h4>
+                                        <p class="text-[11px] text-slate-500">
+                                            NISN: {{ $stu?->nisn ?? '-' }} &bull; Kelas {{ $kelasNama }} &bull; {{ $req->updated_at?->translatedFormat('d M Y, H:i') }}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                @if($req->status === 'pending')
+                                    <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800 border border-amber-200">
+                                        Menunggu Review
+                                    </span>
+                                @elseif($req->status === 'approved')
+                                    <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                        Disetujui
+                                    </span>
+                                @else
+                                    <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-800 border border-rose-200">
+                                        Ditolak
+                                    </span>
+                                @endif
+                            </div>
+
+                            <!-- Diff Section -->
+                            <div class="space-y-2.5 text-xs">
+                                @if($addressChanged || $req->new_address !== null)
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                                            <span class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">Alamat Lama</span>
+                                            <p class="text-slate-600 {{ $addressChanged ? 'line-through' : '' }}">{{ $req->old_address ?: '-' }}</p>
+                                        </div>
+                                        <div class="p-3 rounded-xl {{ $addressChanged ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50 border-slate-200/80' }} border">
+                                            <span class="block text-[10px] font-bold uppercase {{ $addressChanged ? 'text-emerald-700' : 'text-slate-400' }} mb-0.5">Alamat Baru (Usulan)</span>
+                                            <p class="font-bold text-slate-900">{{ $req->new_address ?: '-' }}</p>
+                                        </div>
+                                    </div>
+                                @endif
+
+                                @if($phoneChanged || $req->new_no_hp !== null)
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                                            <span class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">No. HP Lama</span>
+                                            <p class="font-mono text-slate-600 {{ $phoneChanged ? 'line-through' : '' }}">{{ $req->old_no_hp ?: '-' }}</p>
+                                        </div>
+                                        <div class="p-3 rounded-xl {{ $phoneChanged ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50 border-slate-200/80' }} border">
+                                            <span class="block text-[10px] font-bold uppercase {{ $phoneChanged ? 'text-emerald-700' : 'text-slate-400' }} mb-0.5">No. HP Baru (Usulan)</span>
+                                            <p class="font-mono font-bold text-slate-900">{{ $req->new_no_hp ?: '-' }}</p>
+                                        </div>
+                                    </div>
+                                @endif
+                            </div>
+
+                            <!-- Actions / Review Info -->
+                            @if($req->status === 'pending')
+                                @if($rejectingChangeRequestId === $req->id)
+                                    <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 space-y-2.5">
+                                        <label class="block text-xs font-bold text-rose-800">Alasan Penolakan <span class="text-rose-600">*</span></label>
+                                        <textarea wire:model="rejectChangeReason" rows="2" placeholder="Contoh: Alamat belum mencantumkan RT/RW atau nomor HP tidak aktif..."
+                                            class="w-full rounded-xl border border-rose-300 bg-white text-xs text-slate-900 px-3 py-2 focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 outline-none"></textarea>
+                                        @error('rejectChangeReason') <span class="text-xs text-rose-600 font-semibold block">{{ $message }}</span> @enderror
+                                        <div class="flex items-center justify-end gap-2">
+                                            <button type="button" wire:click="cancelRejectProfileChange" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                                                Batal
+                                            </button>
+                                            <button type="button" wire:click="confirmRejectProfileChange" wire:loading.attr="disabled" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm">
+                                                Konfirmasi Tolak
+                                            </button>
+                                        </div>
+                                    </div>
+                                @else
+                                    <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
+                                        <button type="button" wire:click="startRejectProfileChange('{{ $req->id }}')"
+                                            class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition-all">
+                                            Tolak
+                                        </button>
+                                        <button type="button" wire:click="approveProfileChange('{{ $req->id }}')" wire:loading.attr="disabled"
+                                            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm shadow-emerald-600/20 transition-all">
+                                            Setujui &amp; Terapkan
+                                        </button>
+                                    </div>
+                                @endif
+                            @else
+                                <div class="pt-2 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
+                                    <div>
+                                        Diproses oleh <strong class="text-slate-700">{{ $req->reviewer?->display_name ?? $req->reviewer?->name ?? 'Wali Kelas' }}</strong>
+                                        @if($req->reviewed_at)
+                                            &bull; {{ $req->reviewed_at->translatedFormat('d M Y, H:i') }}
+                                        @endif
+                                    </div>
+                                    @if($req->status === 'rejected' && $req->rejection_reason)
+                                        <div class="text-rose-700 font-medium">
+                                            Alasan penolakan: "{{ $req->rejection_reason }}"
+                                        </div>
+                                    @endif
+                                </div>
+                            @endif
+                        </div>
+                    @empty
+                        <div class="py-10 text-center space-y-2">
+                            <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
+                                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            </div>
+                            <p class="text-sm font-bold text-slate-700">Belum ada data pengajuan</p>
+                            <p class="text-xs text-slate-500">
+                                @if($profileChangeStatusFilter === 'pending')
+                                    Tidak ada ajuan perubahan profil siswa yang menunggu persetujuan saat ini.
+                                @else
+                                    Tidak ada riwayat pengajuan perubahan profil pada filter ini.
+                                @endif
+                            </p>
+                        </div>
+                    @endforelse
+                </div>
+
+                <!-- Modal Footer -->
+                <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+                    <button type="button" wire:click="closeProfileChangeModal" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-all">
+                        Tutup
+                    </button>
+                </div>
             </div>
         </div>
     </div>

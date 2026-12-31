@@ -120,10 +120,12 @@ class DataSiswaProfileChangeController extends DataSiswaBaseController
             }
 
             $changeRequest->update([
-                'status'              => 'approved',
-                'reviewed_by_user_id' => $user->id,
-                'reviewed_at'         => now(),
-                'review_note'         => isset($validated['review_note']) ? trim((string) $validated['review_note']) : null,
+                'status'           => 'approved',
+                'reviewed_by'      => $user->id,
+                'reviewed_at'      => now(),
+                'rejection_reason' => isset($validated['review_note']) && trim((string) $validated['review_note']) !== ''
+                    ? trim((string) $validated['review_note'])
+                    : null,
             ]);
         });
 
@@ -180,10 +182,10 @@ class DataSiswaProfileChangeController extends DataSiswaBaseController
         }
 
         $changeRequest->update([
-            'status'              => 'rejected',
-            'reviewed_by_user_id' => $user->id,
-            'reviewed_at'         => now(),
-            'review_note'         => trim((string) $validated['review_note']),
+            'status'           => 'rejected',
+            'reviewed_by'      => $user->id,
+            'reviewed_at'      => now(),
+            'rejection_reason' => trim((string) $validated['review_note']),
         ]);
 
         $changeRequest->refresh()->loadMissing(['student.user', 'student.enrollmentAktif.kelas', 'reviewer']);
@@ -250,7 +252,7 @@ class DataSiswaProfileChangeController extends DataSiswaBaseController
             'new_no_hp'      => $row->new_no_hp,
             'changed_fields' => $changedFields,
             'status'         => (string) $row->status,
-            'review_note'    => $row->review_note,
+            'review_note'    => $row->rejection_reason,
             'reviewer_name'  => $row->reviewer?->display_name ?? $row->reviewer?->name,
             'created_at'     => $row->created_at?->toIso8601String(),
             'reviewed_at'    => $row->reviewed_at?->toIso8601String(),

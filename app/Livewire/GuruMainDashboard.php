@@ -9,6 +9,7 @@ use App\Models\Peminjaman;
 use App\Models\TahunAjaran;
 use App\Models\LeaveRequest;
 use App\Models\EnrollmentSiswa;
+use App\Models\StudentProfileChangeRequest;
 use App\Services\PresensiSholatDhuhaService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -23,6 +24,7 @@ class GuruMainDashboard extends Component
     public $pendingLeaveRequestsCount = 0;
     public $approvedLeaveRequestsCount = 0;
     public $rejectedLeaveRequestsCount = 0;
+    public $pendingProfileChangeCount = 0;
 
     // Guru Role & Assignment Flags
     public $isWaliKelasAktif = false;
@@ -124,11 +126,11 @@ class GuruMainDashboard extends Component
                 ->where('peminjam_id', $this->teacher->id)
                 ->where('status', 'dipinjam')
                 ->count();
-                
+
             // Dapatkan seluruh class_id binaan (Wali Kelas + Kelas Pantau BK + Pengajaran)
             $kelasWali = $this->teacher->kelasAjarans()->where('academic_year_id', $activeYear->id)->pluck('class_id')->toArray();
             $kelasPantau = $this->teacher->kelasPantau()->where('academic_year_id', $activeYear->id)->pluck('class_id')->toArray();
-            
+
             $kelasAjar = [];
             foreach ($this->teacher->pengajarans()->whereHas('kelasAjaran', function($q) use ($activeYear) {
                 $q->where('academic_year_id', $activeYear->id);
@@ -158,7 +160,7 @@ class GuruMainDashboard extends Component
                           ->where('status', 'aktif');
                     })
                     ->count();
-                    
+
                 $this->approvedLeaveRequestsCount = LeaveRequest::where('status', 'approved')
                     ->where('academic_year_id', $activeYear->id)
                     ->whereHas('student.enrollments', function ($q) use ($accessibleClassIds, $activeYear) {
@@ -167,7 +169,7 @@ class GuruMainDashboard extends Component
                           ->where('status', 'aktif');
                     })
                     ->count();
-                    
+
                 $this->rejectedLeaveRequestsCount = LeaveRequest::where('status', 'rejected')
                     ->where('academic_year_id', $activeYear->id)
                     ->whereHas('student.enrollments', function ($q) use ($accessibleClassIds, $activeYear) {
@@ -180,6 +182,33 @@ class GuruMainDashboard extends Component
                 $this->pendingLeaveRequestsCount = 0;
                 $this->approvedLeaveRequestsCount = 0;
                 $this->rejectedLeaveRequestsCount = 0;
+            }
+        }
+
+        // Hitung ajuan perubahan profil siswa (Alamat / No. HP) yang menunggu review Wali Kelas
+        if ($this->isWaliKelasAktif && $activeYear) {
+            $isAdminOrBypass = $this->isSuperAdmin
+                || $user->hasAnyRole(['super_admin', 'admin_presensi'])
+                || $user->can('portal_guru:akses_semua_kelas');
+
+            $profileReqQuery = StudentProfileChangeRequest::where('status', 'pending');
+            if (!$isAdminOrBypass && $this->teacher) {
+                $waliClassIds = array_unique(array_merge(
+                    $this->teacher->kelasAjarans()->where('academic_year_id', $activeYear->id)->pluck('class_id')->toArray(),
+                    $this->teacher->kelasPantau()->where('academic_year_id', $activeYear->id)->pluck('class_id')->toArray()
+                ));
+                if (!empty($waliClassIds)) {
+                    $profileReqQuery->whereHas('student.enrollments', function ($q) use ($waliClassIds, $activeYear) {
+                        $q->whereIn('class_id', $waliClassIds)
+                          ->where('academic_year_id', $activeYear->id)
+                          ->where('status', 'aktif');
+                    });
+                    $this->pendingProfileChangeCount = $profileReqQuery->count();
+                } else {
+                    $this->pendingProfileChangeCount = 0;
+                }
+            } elseif ($isAdminOrBypass) {
+                $this->pendingProfileChangeCount = $profileReqQuery->count();
             }
         }
 
@@ -237,6 +266,7 @@ class GuruMainDashboard extends Component
             'pendingLeaveRequestsCount'  => $this->pendingLeaveRequestsCount,
             'approvedLeaveRequestsCount' => $this->approvedLeaveRequestsCount,
             'rejectedLeaveRequestsCount' => $this->rejectedLeaveRequestsCount,
+            'pendingProfileChangeCount'  => $this->pendingProfileChangeCount,
             'isWaliKelasAktif'           => $this->isWaliKelasAktif,
             'isWaliKelasMurni'           => $this->isWaliKelasMurni,
             'canAccessIjin'              => $this->canAccessIjin,
