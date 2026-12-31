@@ -332,40 +332,72 @@
 
     {{-- TAB 3: Siswa Tidak Ada di Dapodik (Saran Lulus vs Mutasi) --}}
     @if ($activeTab === 'missing')
+        @php
+            $missingCounts = $this->missingFilterCounts;
+            $missingFilters = [
+                'all'      => 'Semua',
+                'graduate' => 'Saran: Luluskan',
+                'mutate'   => 'Saran: Mutasi Keluar',
+            ];
+            $activeMissingLabel = $missingFilters[$missingFilter] ?? 'Semua';
+            $activeMissingTotal = $missingCounts[$missingFilter] ?? 0;
+        @endphp
         <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 px-4 py-3 dark:border-gray-700">
                 <div>
                     <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Siswa Aktif ERP Tidak Ada di Dapodik</h3>
                     <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                        Siswa tidak pernah dihapus otomatis. Sistem memberi saran <strong>Luluskan</strong> untuk tingkat akhir dan <strong>Mutasi Keluar</strong> untuk tingkat lainnya.
+                        Siswa tidak pernah dihapus otomatis. Gunakan filter di bawah untuk <strong>Luluskan Massal</strong>, <strong>Mutasi Massal</strong>, atau centang sebagian siswa.
                     </p>
                 </div>
-                @php
-                    $finalGradeCount = $missingStudents->where('suggested_action', 'graduate')->count();
-                    $nonFinalCount = $missingStudents->where('suggested_action', 'mutate')->count();
-                @endphp
-                <div class="flex flex-wrap items-center gap-2">
-                    @if ($finalGradeCount > 0)
+                @if ($activeMissingTotal > 0)
+                    <div class="flex flex-wrap items-center gap-2">
                         <x-filament::button
                             size="xs"
                             color="primary"
-                            wire:click="graduateAllFinalGrade"
-                            wire:confirm="Luluskan SEMUA {{ $finalGradeCount }} siswa tingkat akhir pada daftar ini?"
+                            wire:click="graduateFilteredMissing"
+                            wire:confirm="Luluskan SEMUA {{ $activeMissingTotal }} siswa pada filter '{{ $activeMissingLabel }}'?"
                         >
-                            Luluskan Semua Tingkat Akhir ({{ $finalGradeCount }})
+                            Luluskan Semua ({{ $activeMissingTotal }})
                         </x-filament::button>
-                    @endif
-                    @if ($nonFinalCount > 0)
                         <x-filament::button
                             size="xs"
                             color="danger"
-                            wire:click="mutateAllNonFinalGrade"
-                            wire:confirm="Tandai SEMUA {{ $nonFinalCount }} siswa non-tingkat akhir sebagai MUTASI KELUAR?"
+                            wire:click="mutateFilteredMissing"
+                            wire:confirm="Tandai SEMUA {{ $activeMissingTotal }} siswa pada filter '{{ $activeMissingLabel }}' sebagai MUTASI KELUAR?"
                         >
-                            Mutasi Semua Non-Akhir ({{ $nonFinalCount }})
+                            Mutasi Semua ({{ $activeMissingTotal }})
                         </x-filament::button>
-                    @endif
-                </div>
+                        <x-filament::button
+                            size="xs"
+                            color="gray"
+                            wire:click="ignoreFilteredMissing"
+                            wire:confirm="Abaikan SEMUA {{ $activeMissingTotal }} siswa pada filter '{{ $activeMissingLabel }}' (tetap aktif)?"
+                        >
+                            Abaikan Semua
+                        </x-filament::button>
+                    </div>
+                @endif
+            </div>
+
+            {{-- Filter Saran Lulus / Mutasi --}}
+            <div class="flex flex-wrap items-center gap-1.5 border-b border-gray-200 bg-gray-50/80 px-4 py-2.5 dark:border-gray-700 dark:bg-gray-800/40">
+                @foreach ($missingFilters as $fKey => $fLabel)
+                    @php
+                        $fCnt = $missingCounts[$fKey] ?? 0;
+                        $isAct = $missingFilter === $fKey;
+                    @endphp
+                    <button
+                        type="button"
+                        wire:click="setMissingFilter('{{ $fKey }}')"
+                        class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition {{ $isAct ? 'bg-amber-500 text-white shadow-sm' : 'bg-white text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-100 dark:bg-gray-900 dark:text-gray-300 dark:ring-gray-700 dark:hover:bg-gray-800' }}"
+                    >
+                        <span>{{ $fLabel }}</span>
+                        <span class="rounded-full px-1.5 py-0.2 text-[11px] font-semibold {{ $isAct ? 'bg-amber-600/80 text-white' : ($fCnt > 0 ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300' : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400') }}">
+                            {{ $fCnt }}
+                        </span>
+                    </button>
+                @endforeach
             </div>
 
             @if (! empty($selectedMissingIds))

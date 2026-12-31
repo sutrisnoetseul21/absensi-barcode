@@ -397,16 +397,17 @@ class DapodikReviewActionService
         ]);
     }
 
-    public function graduateAllFinalGradeMissing(?string $userId = null): int
+    public function graduateAllMissing(?string $suggestedFilter = null, ?string $userId = null): int
     {
         set_time_limit(300);
 
-        $items = DapodikMissingStudent::pending()
-            ->where('suggested_action', DapodikMissingStudent::SUGGEST_GRADUATE)
-            ->get();
+        $query = DapodikMissingStudent::pending();
+        if ($suggestedFilter && $suggestedFilter !== 'all') {
+            $query->where('suggested_action', $suggestedFilter);
+        }
 
         $count = 0;
-        foreach ($items as $item) {
+        foreach ($query->get() as $item) {
             $this->graduateMissingStudent($item, $userId);
             $count++;
         }
@@ -414,21 +415,46 @@ class DapodikReviewActionService
         return $count;
     }
 
-    public function mutateAllNonFinalGradeMissing(?string $userId = null): int
+    public function mutateAllMissing(?string $suggestedFilter = null, ?string $userId = null): int
     {
         set_time_limit(300);
 
-        $items = DapodikMissingStudent::pending()
-            ->where('suggested_action', DapodikMissingStudent::SUGGEST_MUTATE)
-            ->get();
+        $query = DapodikMissingStudent::pending();
+        if ($suggestedFilter && $suggestedFilter !== 'all') {
+            $query->where('suggested_action', $suggestedFilter);
+        }
 
         $count = 0;
-        foreach ($items as $item) {
+        foreach ($query->get() as $item) {
             $this->mutateMissingStudent($item, $userId);
             $count++;
         }
 
         return $count;
+    }
+
+    public function ignoreAllMissing(?string $suggestedFilter = null, ?string $userId = null): int
+    {
+        $query = DapodikMissingStudent::pending();
+        if ($suggestedFilter && $suggestedFilter !== 'all') {
+            $query->where('suggested_action', $suggestedFilter);
+        }
+
+        return $query->update([
+            'status'      => DapodikMissingStudent::STATUS_IGNORED,
+            'resolved_by' => $userId,
+            'resolved_at' => now(),
+        ]);
+    }
+
+    public function graduateAllFinalGradeMissing(?string $userId = null): int
+    {
+        return $this->graduateAllMissing(DapodikMissingStudent::SUGGEST_GRADUATE, $userId);
+    }
+
+    public function mutateAllNonFinalGradeMissing(?string $userId = null): int
+    {
+        return $this->mutateAllMissing(DapodikMissingStudent::SUGGEST_MUTATE, $userId);
     }
 
     /**

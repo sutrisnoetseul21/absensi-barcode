@@ -56,6 +56,8 @@ class DapodikBridgePage extends Page implements HasForms
 
     public string $changeCategoryFilter = 'all';
 
+    public string $missingFilter = 'all';
+
     /** @var array<int, string> */
     public array $selectedChangeIds = [];
 
@@ -390,6 +392,36 @@ class DapodikBridgePage extends Page implements HasForms
 
     // ─── Tab 3: Siswa Tidak di Dapodik (Lulus / Mutasi) ───────────────────────
 
+    public function setMissingFilter(string $filter): void
+    {
+        if (! in_array($filter, ['all', 'graduate', 'mutate'], true)) {
+            $filter = 'all';
+        }
+        $this->missingFilter = $filter;
+        $this->selectedMissingIds = [];
+    }
+
+    public function graduateFilteredMissing(): void
+    {
+        $count = app(DapodikReviewActionService::class)->graduateAllMissing($this->missingFilter, $this->currentUserId());
+        $this->selectedMissingIds = [];
+        Notification::make()->title("{$count} siswa berhasil diluluskan")->success()->send();
+    }
+
+    public function mutateFilteredMissing(): void
+    {
+        $count = app(DapodikReviewActionService::class)->mutateAllMissing($this->missingFilter, $this->currentUserId());
+        $this->selectedMissingIds = [];
+        Notification::make()->title("{$count} siswa berhasil ditandai Mutasi Keluar")->success()->send();
+    }
+
+    public function ignoreFilteredMissing(): void
+    {
+        $count = app(DapodikReviewActionService::class)->ignoreAllMissing($this->missingFilter, $this->currentUserId());
+        $this->selectedMissingIds = [];
+        Notification::make()->title("{$count} siswa diabaikan (tetap aktif)")->success()->send();
+    }
+
     public function graduateMissing(string $missingId): void
     {
         $missing = DapodikMissingStudent::find($missingId);
@@ -583,10 +615,26 @@ class DapodikBridgePage extends Page implements HasForms
         return $all->take(100);
     }
 
+    /**
+     * @return array{all: int, graduate: int, mutate: int}
+     */
+    public function getMissingFilterCountsProperty(): array
+    {
+        $graduate = DapodikMissingStudent::pending()->where('suggested_action', DapodikMissingStudent::SUGGEST_GRADUATE)->count();
+        $mutate = DapodikMissingStudent::pending()->where('suggested_action', DapodikMissingStudent::SUGGEST_MUTATE)->count();
+
+        return [
+            'all'      => $graduate + $mutate,
+            'graduate' => $graduate,
+            'mutate'   => $mutate,
+        ];
+    }
+
     public function getPendingMissingStudentsProperty(): Collection
     {
         return DapodikMissingStudent::with('student')
             ->pending()
+            ->when($this->missingFilter !== 'all', fn ($q) => $q->where('suggested_action', $this->missingFilter))
             ->orderByDesc('suggested_action')
             ->latest()
             ->get();
