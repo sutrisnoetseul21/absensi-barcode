@@ -136,47 +136,85 @@
 
     {{-- TAB 2: Review Perubahan & Reaktivasi --}}
     @if ($activeTab === 'changes')
+        @php
+            $categoryCounts = $this->changeCategoryCounts;
+            $categories = \App\Services\DapodikBridge\DapodikReviewActionService::CATEGORIES;
+            $activeCatLabel = $categories[$changeCategoryFilter]['label'] ?? 'Semua';
+            $activeCatTotal = $categoryCounts[$changeCategoryFilter] ?? 0;
+            $reviewService = app(\App\Services\DapodikBridge\DapodikReviewActionService::class);
+        @endphp
         <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 px-4 py-3 dark:border-gray-700">
                 <div>
                     <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Antrean Review Perubahan Data & Reaktivasi</h3>
                     <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                        Perubahan dari mode <code>review_mode</code> atau siswa berstatus <strong>lulus/mutasi</strong> yang muncul kembali di Dapodik menunggu persetujuan Super Admin.
+                        Pilih filter kategori di bawah untuk menyetujui atau menolak perubahan secara spesifik (mis. hanya <strong>NIS</strong>, <strong>Alamat</strong>, atau <strong>Orang Tua</strong>) tanpa menyentuh kolom lain.
                     </p>
                 </div>
-                @if ($pendingChanges->where('change_type', 'field_update')->isNotEmpty())
+                @if ($activeCatTotal > 0)
                     <div class="flex flex-wrap items-center gap-2">
                         <x-filament::button
                             size="xs"
                             color="success"
-                            wire:click="approveAllFieldUpdates"
-                            wire:confirm="Setujui dan terapkan SEMUA {{ $stats['pending_changes'] }} perubahan biodata yang menunggu?"
+                            wire:click="approveFilteredCategory"
+                            wire:confirm="Setujui dan terapkan SEMUA {{ $activeCatTotal }} perubahan pada kategori '{{ $activeCatLabel }}'?"
                         >
-                            Setujui Semua ({{ $stats['pending_changes'] }})
+                            @if ($changeCategoryFilter === 'all')
+                                Setujui Semua ({{ $activeCatTotal }})
+                            @else
+                                Setujui "{{ $activeCatLabel }}" ({{ $activeCatTotal }})
+                            @endif
                         </x-filament::button>
                         <x-filament::button
                             size="xs"
                             color="gray"
-                            wire:click="rejectAllFieldUpdates"
-                            wire:confirm="Tolak semua perubahan biodata (data ERP lama dipertahankan)?"
+                            wire:click="rejectFilteredCategory"
+                            wire:confirm="Tolak SEMUA {{ $activeCatTotal }} perubahan pada kategori '{{ $activeCatLabel }}' (data ERP lama dipertahankan)?"
                         >
-                            Tolak Semua
+                            @if ($changeCategoryFilter === 'all')
+                                Tolak Semua
+                            @else
+                                Tolak "{{ $activeCatLabel }}"
+                            @endif
                         </x-filament::button>
                     </div>
                 @endif
+            </div>
+
+            {{-- Filter Kategori Pill --}}
+            <div class="flex flex-wrap items-center gap-1.5 border-b border-gray-200 bg-gray-50/80 px-4 py-2.5 dark:border-gray-700 dark:bg-gray-800/40">
+                @foreach ($categories as $catKey => $catMeta)
+                    @php
+                        $cnt = $categoryCounts[$catKey] ?? 0;
+                        $isActive = $changeCategoryFilter === $catKey;
+                    @endphp
+                    <button
+                        type="button"
+                        wire:click="setChangeCategory('{{ $catKey }}')"
+                        class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition {{ $isActive ? 'bg-amber-500 text-white shadow-sm' : 'bg-white text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-100 dark:bg-gray-900 dark:text-gray-300 dark:ring-gray-700 dark:hover:bg-gray-800' }}"
+                    >
+                        <span>{{ $catMeta['label'] }}</span>
+                        <span class="rounded-full px-1.5 py-0.2 text-[11px] font-semibold {{ $isActive ? 'bg-amber-600/80 text-white' : ($cnt > 0 ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300' : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400') }}">
+                            {{ $cnt }}
+                        </span>
+                    </button>
+                @endforeach
             </div>
 
             @if (! empty($selectedChangeIds))
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs dark:border-amber-800 dark:bg-amber-950/40">
                     <span class="font-semibold text-amber-800 dark:text-amber-300">
                         {{ count($selectedChangeIds) }} item dipilih
+                        @if ($changeCategoryFilter !== 'all')
+                            (hanya kolom kategori <strong>{{ $activeCatLabel }}</strong>)
+                        @endif
                     </span>
                     <div class="flex items-center gap-2">
                         <x-filament::button
                             size="xs"
                             color="success"
                             wire:click="approveSelectedChanges"
-                            wire:confirm="Setujui {{ count($selectedChangeIds) }} perubahan terpilih?"
+                            wire:confirm="Setujui {{ count($selectedChangeIds) }} item terpilih pada kategori '{{ $activeCatLabel }}'?"
                         >
                             Setujui Terpilih
                         </x-filament::button>
@@ -184,7 +222,7 @@
                             size="xs"
                             color="danger"
                             wire:click="rejectSelectedChanges"
-                            wire:confirm="Tolak {{ count($selectedChangeIds) }} perubahan terpilih?"
+                            wire:confirm="Tolak {{ count($selectedChangeIds) }} item terpilih pada kategori '{{ $activeCatLabel }}'?"
                         >
                             Tolak Terpilih
                         </x-filament::button>
@@ -194,12 +232,12 @@
 
             @if ($pendingChanges->isEmpty())
                 <div class="p-8 text-center text-sm text-gray-500 dark:text-gray-400">
-                    Tidak ada perubahan data yang menunggu persetujuan.
+                    Tidak ada perubahan data pada kategori <strong>{{ $activeCatLabel }}</strong>.
                 </div>
             @else
-                @if ($stats['pending_changes'] > $pendingChanges->count())
+                @if ($activeCatTotal > $pendingChanges->count())
                     <div class="border-b border-gray-200 bg-gray-50 px-4 py-2 text-xs text-gray-600 dark:border-gray-700 dark:bg-gray-800/40 dark:text-gray-300">
-                        Menampilkan {{ $pendingChanges->count() }} dari <strong>{{ $stats['pending_changes'] }}</strong> total antrean. Tombol <strong>Setujui Semua</strong> memproses seluruh {{ $stats['pending_changes'] }} data sekaligus.
+                        Menampilkan {{ $pendingChanges->count() }} dari <strong>{{ $activeCatTotal }}</strong> total antrean kategori <strong>{{ $activeCatLabel }}</strong>. Tombol <strong>Setujui</strong> di kanan atas memproses seluruh {{ $activeCatTotal }} data sekaligus.
                     </div>
                 @endif
                 <div class="overflow-x-auto">
@@ -222,6 +260,10 @@
                         </thead>
                         <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                             @foreach ($pendingChanges as $change)
+                                @php
+                                    $shownChanges = $reviewService->filterChangesForCategory($change, $changeCategoryFilter);
+                                    $otherFieldCount = count((array) $change->changes) - count($shownChanges);
+                                @endphp
                                 <tr>
                                     <td class="px-4 py-3">
                                         <input
@@ -247,7 +289,7 @@
                                         @endif
                                     </td>
                                     <td class="px-4 py-3 space-y-1">
-                                        @foreach ((array) $change->changes as $field => $pair)
+                                        @foreach ($shownChanges as $field => $pair)
                                             <div>
                                                 <span class="font-mono font-semibold text-gray-700 dark:text-gray-300">{{ $field }}</span>:
                                                 <span class="text-gray-500 line-through">{{ $pair['old'] ?? '(kosong)' }}</span>
@@ -255,6 +297,11 @@
                                                 <span class="font-semibold text-emerald-700 dark:text-emerald-400">{{ $pair['new'] ?? '(kosong)' }}</span>
                                             </div>
                                         @endforeach
+                                        @if ($otherFieldCount > 0)
+                                            <div class="text-[11px] italic text-gray-400">
+                                                + {{ $otherFieldCount }} kolom lain tetap aman di antrean
+                                            </div>
+                                        @endif
                                     </td>
                                     <td class="px-4 py-3 text-right">
                                         <div class="inline-flex items-center gap-2">

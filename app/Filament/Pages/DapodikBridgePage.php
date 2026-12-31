@@ -54,6 +54,8 @@ class DapodikBridgePage extends Page implements HasForms
 
     public string $activeTab = 'config';
 
+    public string $changeCategoryFilter = 'all';
+
     /** @var array<int, string> */
     public array $selectedChangeIds = [];
 
@@ -261,6 +263,15 @@ class DapodikBridgePage extends Page implements HasForms
 
     // ─── Tab 2: Review Perubahan & Reaktivasi ─────────────────────────────────
 
+    public function setChangeCategory(string $category): void
+    {
+        if (! array_key_exists($category, DapodikReviewActionService::CATEGORIES)) {
+            $category = 'all';
+        }
+        $this->changeCategoryFilter = $category;
+        $this->selectedChangeIds = [];
+    }
+
     public function approveChange(string $changeId): void
     {
         $change = DapodikPendingChange::find($changeId);
@@ -269,7 +280,11 @@ class DapodikBridgePage extends Page implements HasForms
         }
 
         try {
-            app(DapodikReviewActionService::class)->approvePendingChange($change, $this->currentUserId());
+            app(DapodikReviewActionService::class)->approvePendingChange(
+                $change,
+                $this->currentUserId(),
+                $this->changeCategoryFilter
+            );
             Notification::make()->title('Perubahan disetujui & diterapkan')->success()->send();
         } catch (\Throwable $e) {
             Notification::make()->title('Gagal menerapkan perubahan')->body($e->getMessage())->danger()->send();
@@ -283,8 +298,38 @@ class DapodikBridgePage extends Page implements HasForms
             return;
         }
 
-        app(DapodikReviewActionService::class)->rejectPendingChange($change, $this->currentUserId());
+        app(DapodikReviewActionService::class)->rejectPendingChange(
+            $change,
+            $this->currentUserId(),
+            $this->changeCategoryFilter
+        );
         Notification::make()->title('Perubahan ditolak (data ERP dipertahankan)')->success()->send();
+    }
+
+    public function approveFilteredCategory(): void
+    {
+        $cat = $this->changeCategoryFilter;
+        $label = DapodikReviewActionService::CATEGORIES[$cat]['label'] ?? 'Semua';
+        $count = app(DapodikReviewActionService::class)->approveCategory($cat, $this->currentUserId());
+        $this->selectedChangeIds = [];
+
+        Notification::make()
+            ->title("{$count} item kategori \"{$label}\" berhasil disetujui")
+            ->success()
+            ->send();
+    }
+
+    public function rejectFilteredCategory(): void
+    {
+        $cat = $this->changeCategoryFilter;
+        $label = DapodikReviewActionService::CATEGORIES[$cat]['label'] ?? 'Semua';
+        $count = app(DapodikReviewActionService::class)->rejectCategory($cat, $this->currentUserId());
+        $this->selectedChangeIds = [];
+
+        Notification::make()
+            ->title("{$count} item kategori \"{$label}\" ditolak (data ERP dipertahankan)")
+            ->success()
+            ->send();
     }
 
     public function approveAllFieldUpdates(): void
@@ -320,7 +365,11 @@ class DapodikBridgePage extends Page implements HasForms
         if (empty($this->selectedChangeIds)) {
             return;
         }
-        $count = app(DapodikReviewActionService::class)->approveSelectedPendingChanges($this->selectedChangeIds, $this->currentUserId());
+        $count = app(DapodikReviewActionService::class)->approveSelectedPendingChanges(
+            $this->selectedChangeIds,
+            $this->currentUserId(),
+            $this->changeCategoryFilter
+        );
         $this->selectedChangeIds = [];
         Notification::make()->title("{$count} perubahan terpilih disetujui")->success()->send();
     }
@@ -330,7 +379,11 @@ class DapodikBridgePage extends Page implements HasForms
         if (empty($this->selectedChangeIds)) {
             return;
         }
-        $count = app(DapodikReviewActionService::class)->rejectSelectedPendingChanges($this->selectedChangeIds, $this->currentUserId());
+        $count = app(DapodikReviewActionService::class)->rejectSelectedPendingChanges(
+            $this->selectedChangeIds,
+            $this->currentUserId(),
+            $this->changeCategoryFilter
+        );
         $this->selectedChangeIds = [];
         Notification::make()->title("{$count} perubahan terpilih ditolak")->success()->send();
     }
@@ -506,12 +559,28 @@ class DapodikBridgePage extends Page implements HasForms
         ];
     }
 
+    /**
+     * @return array<string, int>
+     */
+    public function getChangeCategoryCountsProperty(): array
+    {
+        return app(DapodikReviewActionService::class)->getCategoryCounts();
+    }
+
     public function getPendingChangesProperty(): Collection
     {
-        return DapodikPendingChange::pending()
+        $service = app(DapodikReviewActionService::class);
+        $cat = $this->changeCategoryFilter;
+
+        $all = DapodikPendingChange::pending()
             ->latest()
-            ->limit(100)
             ->get();
+
+        if ($cat !== 'all') {
+            $all = $all->filter(fn (DapodikPendingChange $c) => $service->matchesCategory($c, $cat))->values();
+        }
+
+        return $all->take(100);
     }
 
     public function getPendingMissingStudentsProperty(): Collection

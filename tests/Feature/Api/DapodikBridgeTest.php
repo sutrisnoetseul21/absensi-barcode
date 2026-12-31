@@ -880,4 +880,71 @@ class DapodikBridgeTest extends TestCase
         $this->assertSame(2, KelompokGuruWaliSiswa::where('student_id', $siswa->id)->count());
         $this->assertSame(1, KelompokGuruWaliSiswa::where('student_id', $siswa->id)->where('status_aktif', true)->count());
     }
+
+    public function test_phase5_partial_category_approve_and_reject_preserves_other_fields(): void
+    {
+        $this->seedSchoolSettings(enabled: true);
+
+        $u = User::create([
+            'name'     => 'Siswa Multi Field',
+            'email'    => '0777888999@siswa.sekolah.local',
+            'password' => Hash::make('0777888999'),
+        ]);
+        $siswa = Siswa::create([
+            'dapodik_id'     => (string) Str::uuid(),
+            'user_id'        => $u->id,
+            'nisn'           => '0777888999',
+            'nis'            => null,
+            'name'           => 'Siswa Multi Field',
+            'no_hp'          => '6281111111111',
+            'pekerjaan_ayah' => 'Wiraswasta',
+            'status'         => 'aktif',
+        ]);
+
+        $pending = DapodikPendingChange::create([
+            'entity_type'  => 'student',
+            'entity_id'    => $siswa->id,
+            'entity_label' => 'Siswa Multi Field (0777888999)',
+            'change_type'  => DapodikPendingChange::TYPE_FIELD_UPDATE,
+            'dapodik_id'   => $siswa->dapodik_id,
+            'changes'      => [
+                'nis'            => ['old' => null, 'new' => '4501'],
+                'no_hp'          => ['old' => '6281111111111', 'new' => '6289999999999'],
+                'pekerjaan_ayah' => ['old' => 'Wiraswasta', 'new' => 'Petani'],
+            ],
+            'status'       => DapodikPendingChange::STATUS_PENDING,
+        ]);
+
+        $svc = app(DapodikReviewActionService::class);
+        $counts = $svc->getCategoryCounts();
+        $this->assertSame(1, $counts['nis']);
+        $this->assertSame(1, $counts['no_hp']);
+        $this->assertSame(1, $counts['orang_tua']);
+
+        // 1. Setujui HANYA kategori 'nis' -> hanya nis berubah, no_hp & pekerjaan_ayah tetap di antrean
+        $this->assertSame(1, $svc->approveCategory('nis'));
+        $siswa->refresh();
+        $pending->refresh();
+        $this->assertSame('4501', $siswa->nis);
+        $this->assertSame('6281111111111', $siswa->no_hp);
+        $this->assertSame('Wiraswasta', $siswa->pekerjaan_ayah);
+        $this->assertSame(DapodikPendingChange::STATUS_PENDING, $pending->status);
+        $this->assertArrayNotHasKey('nis', $pending->changes);
+        $this->assertArrayHasKey('no_hp', $pending->changes);
+        $this->assertArrayHasKey('pekerjaan_ayah', $pending->changes);
+
+        // 2. Tolak HANYA kategori 'no_hp' -> no_hp dibuang dari antrean tanpa mengubah siswa, pekerjaan_ayah tetap pending
+        $this->assertSame(1, $svc->rejectCategory('no_hp'));
+        $siswa->refresh();
+        $pending->refresh();
+        $this->assertSame('6281111111111', $siswa->no_hp);
+        $this->assertSame(DapodikPendingChange::STATUS_PENDING, $pending->status);
+        $this->assertArrayNotHasKey('no_hp', $pending->changes);
+        $this->assertArrayHasKey('pekerjaan_ayah', $pending->changes);
+
+        // 3. Setujui kategori 'orang_tua' -> kolom terakhir selesai, baris otomatis jadi approved
+        $this->assertSame(1, $svc->approveCategory('orang_tua'));
+        $this->assertSame('Petani', $siswa->fresh()->pekerjaan_ayah);
+        $this->assertSame(DapodikPendingChange::STATUS_APPROVED, $pending->fresh()->status);
+    }
 }
