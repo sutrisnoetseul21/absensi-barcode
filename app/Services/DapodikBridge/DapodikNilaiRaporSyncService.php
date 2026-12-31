@@ -126,8 +126,15 @@ class DapodikNilaiRaporSyncService
             }
 
             $predikat = DapodikNormalizer::cleanString($raw['predikat'] ?? $raw['predikat_peng'] ?? null);
-            $descTertinggi = DapodikNormalizer::cleanString($raw['deskripsi_tertinggi'] ?? $raw['deskripsi_peng_o'] ?? null);
-            $descBimbingan = DapodikNormalizer::cleanString($raw['deskripsi_bimbingan'] ?? $raw['deskripsi_peng_m'] ?? null);
+            $descTertinggi = self::sanitizeDeskripsi($raw['deskripsi_tertinggi'] ?? $raw['deskripsi_peng_o'] ?? null);
+            $descBimbingan = self::sanitizeDeskripsi($raw['deskripsi_bimbingan'] ?? $raw['deskripsi_peng_m'] ?? null);
+
+            // Fallback defensif: jika deskripsi_tertinggi kosong (mis. karena berisi UUID TP)
+            // sedangkan deskripsi_bimbingan berisi kalimat capaian ("Mencapai Kompetensi..."), pindahkan ke deskripsi_tertinggi.
+            if ($descTertinggi === null && $descBimbingan !== null && stripos($descBimbingan, 'mencapai kompetensi') === 0) {
+                $descTertinggi = $descBimbingan;
+                $descBimbingan = null;
+            }
 
             $rombelId = DapodikNormalizer::cleanString($raw['rombongan_belajar_id'] ?? null);
             $namaRombel = DapodikNormalizer::cleanString($raw['nama_rombel'] ?? null);
@@ -282,6 +289,23 @@ class DapodikNilaiRaporSyncService
         $mapelByName[mb_strtolower(trim($namaMapel))] = $created->id;
 
         return $created->id;
+    }
+
+    /**
+     * Bersihkan deskripsi capaian & tolak string yang hanya berisi daftar UUID TP (mis. "uuid1|uuid2|").
+     */
+    public static function sanitizeDeskripsi(mixed $value): ?string
+    {
+        $text = DapodikNormalizer::cleanString($value);
+        if ($text === null) {
+            return null;
+        }
+
+        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(\|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})*\|?$/i', $text)) {
+            return null;
+        }
+
+        return $text;
     }
 
     private function hasChanged(
