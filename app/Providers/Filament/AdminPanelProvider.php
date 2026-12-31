@@ -128,6 +128,7 @@ class AdminPanelProvider extends PanelProvider
                 \App\Filament\Akademik\Pages\MonitoringGuruKelasJurnalPage::class,
                 \App\Filament\Akademik\Pages\AnalisaPresensiKbmSiswaPage::class,
                 \App\Filament\Akademik\Pages\NilaiRaporEraporPage::class,
+                \App\Filament\Akademik\Pages\PengaturanRaporPage::class,
                 // Presensi Pages (exclude Presensi Dashboard — rute konflik dengan /admin)
                 \App\Filament\Presensi\Pages\LaporanPresensi::class,
                 \App\Filament\Presensi\Pages\CetakLaporanPresensi::class,

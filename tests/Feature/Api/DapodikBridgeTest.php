@@ -1052,7 +1052,22 @@ class DapodikBridgeTest extends TestCase
             ->assertSee('Nilai Rapor Kelas')
             ->assertSee('Budi Rapor')
             ->assertSee('TA 2026/2027')
-            ->assertDontSee('2025/2026 Ganjil');
+            ->assertDontSee('2025/2026 Ganjil')
+            ->assertDontSee('Sangat baik dalam memahami nilai kasih.');
+
+        // Lazy-load detail modal hanya memuat 1 baris & terkunci ke kelas/TA aktif
+        $currentNilai = EraporNilai::where('semester_id', '20261')->firstOrFail();
+        $pastNilai = EraporNilai::where('semester_id', '20251')->firstOrFail();
+        $lw = \Livewire\Livewire::actingAs($waliUser)
+            ->test(\App\Livewire\PortalGuru\WaliKelasNilaiRapor::class);
+
+        $detail = $lw->instance()->loadNilaiDetail($currentNilai->id);
+        $this->assertNotNull($detail);
+        $this->assertSame('Budi Rapor', $detail['student']);
+        $this->assertSame('89', $detail['score']);
+        $this->assertSame('Baik', $detail['label']);
+        $this->assertSame('Sangat baik dalam memahami nilai kasih.', $detail['tinggi']);
+        $this->assertNull($lw->instance()->loadNilaiDetail($pastNilai->id));
 
         // Mantan wali kelas tahun ajaran lalu (bukan wali kelas di TA aktif) harus ditolak 403
         $pastYear = TahunAjaran::where('start_year', 2025)->firstOrFail();
@@ -1081,12 +1096,22 @@ class DapodikBridgeTest extends TestCase
         $this->actingAs($superAdmin)
             ->get('/admin/nilai-rapor')
             ->assertStatus(200)
-            ->assertSee('Nilai Akhir Rapor (e-Rapor)');
+            ->assertSee('Nilai Akhir Rapor (e-Rapor)')
+            ->assertDontSee('Sangat baik dalam memahami nilai kasih.');
 
         $this->actingAs($superAdmin)
             ->get('/portal-akademik/nilai-rapor')
             ->assertStatus(200)
-            ->assertSee('Nilai Akhir Rapor (e-Rapor)');
+            ->assertSee('Nilai Akhir Rapor (e-Rapor)')
+            ->assertDontSee('Sangat baik dalam memahami nilai kasih.');
+
+        $adminLw = \Livewire\Livewire::actingAs($superAdmin)
+            ->test(\App\Filament\Akademik\Pages\NilaiRaporEraporPage::class);
+        $adminDetail = $adminLw->instance()->loadNilaiDetail($currentNilai->id);
+        $this->assertNotNull($adminDetail);
+        $this->assertSame('Budi Rapor', $adminDetail['student']);
+        $this->assertSame('7A', $adminDetail['kelas']);
+        $this->assertSame('Sangat baik dalam memahami nilai kasih.', $adminDetail['tinggi']);
     }
 
     public function test_sync_gtk_supports_custom_default_teacher_password_for_new_accounts_only(): void
@@ -1130,5 +1155,194 @@ class DapodikBridgeTest extends TestCase
 
         $this->assertTrue(Hash::check('spensaka2026', $guru->user->fresh()->password));
         $this->assertFalse(Hash::check('berbeda9999', $guru->user->fresh()->password));
+    }
+
+    public function test_pengaturan_rapor_singkatan_mapel_defaults_and_custom_override(): void
+    {
+        $this->seedSchoolSettings(enabled: true);
+
+        // 1. Pastikan seluruh mapping default sesuai kesepakatan
+        $expected = [
+            ['300110000', 'Bahasa Indonesia', 'INDO'],
+            ['300210000', 'Bahasa Inggris', 'INGG'],
+            ['401100000', 'Ilmu Pengetahuan Alam (IPA)', 'IPA'],
+            ['401200000', 'Ilmu Pengetahuan Sosial (IPS)', 'IPS'],
+            ['700106100', 'Informatika', 'TIK'],
+            ['401000000', 'Matematika (Umum)', 'MTK'],
+            ['300311900', 'Muatan Lokal Bahasa Daerah', 'MULOK'],
+            ['100011070', 'Pendidikan Agama Islam dan Budi Pekerti', 'PAI'],
+            ['100012050', 'Pendidikan Agama Kristen dan Budi Pekerti', 'PAK'],
+            ['500010000', 'Pendidikan Jasmani, Olahraga, dan Kesehatan', 'PJOK'],
+            ['109011010', 'Pendidikan Kepercayaan terhadap Tuhan YME dan Budi', 'PKY'],
+            ['200010300', 'Pendidikan Pancasila', 'PKN'],
+            ['600012000', 'Seni, Budaya dan Prakarya', 'SENBUD'],
+        ];
+
+        foreach ($expected as [$dapodikId, $nama, $code]) {
+            $this->assertSame($code, MataPelajaran::defaultSingkatanRapor($nama, $dapodikId), "Default salah untuk {$nama}");
+        }
+
+        $mapel = MataPelajaran::create([
+            'dapodik_id'      => '100011070',
+            'nama_mapel'      => 'Pendidikan Agama Islam dan Budi Pekerti',
+            'kode_mapel'      => 'PAIBP',
+            'singkatan_rapor' => 'PAI',
+            'kategori'        => 'Umum',
+        ]);
+
+        $superAdmin = User::create([
+            'name'           => 'Super Admin Setting Rapor',
+            'email'          => 'supersettingrapor@sekolah.sch.id',
+            'password'       => Hash::make('password'),
+            'is_super_admin' => true,
+        ]);
+
+        $guruUser = User::create([
+            'name'     => 'Guru Biasa Setting',
+            'email'    => 'gurusetting@sekolah.sch.id',
+            'password' => Hash::make('password'),
+        ]);
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'wali_kelas', 'guard_name' => 'web']);
+        $guruUser->assignRole('wali_kelas');
+
+        // 2. Akses halaman hanya untuk admin/editor akademik (bukan guru biasa)
+        $this->actingAs($superAdmin)->get('/admin/pengaturan-rapor')->assertStatus(200)->assertSee('Pengaturan Rapor');
+        $this->actingAs($superAdmin)->get('/portal-akademik/pengaturan-rapor')->assertStatus(200)->assertSee('Pengaturan Rapor');
+        $this->actingAs($guruUser)->get('/portal-akademik/pengaturan-rapor')->assertStatus(403);
+
+        // 3. Simpan custom singkatan -> tidak mengubah kode_mapel (PAIBP tetap aman untuk Sholat/CBT)
+        \Livewire\Livewire::actingAs($superAdmin)
+            ->test(\App\Filament\Akademik\Pages\PengaturanRaporPage::class)
+            ->set("labels.{$mapel->id}", 'pAi-x')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $mapel->refresh();
+        $this->assertSame('PAI-X', $mapel->singkatan_rapor);
+        $this->assertSame('PAIBP', $mapel->kode_mapel);
+        $this->assertSame('PAI-X', $mapel->getLabelSingkatRapor());
+
+        // 4. Kosongkan -> fallback kembali ke default (PAI)
+        \Livewire\Livewire::actingAs($superAdmin)
+            ->test(\App\Filament\Akademik\Pages\PengaturanRaporPage::class)
+            ->set("labels.{$mapel->id}", '')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $mapel->refresh();
+        $this->assertNull($mapel->singkatan_rapor);
+        $this->assertSame('PAI', $mapel->getLabelSingkatRapor());
+
+        // 5. Urutan mapel rapor (PAI dulu baru PKN, serta tombol moveUp/moveDown)
+        $pkn = MataPelajaran::create([
+            'dapodik_id'      => '200010300',
+            'nama_mapel'      => 'Pendidikan Pancasila',
+            'kode_mapel'      => 'PP',
+            'singkatan_rapor' => 'PKN',
+            'urutan_rapor'    => 4,
+            'kategori'        => 'Umum',
+        ]);
+        $mapel->update(['urutan_rapor' => 1]);
+
+        $this->assertSame(1, MataPelajaran::defaultUrutanRapor('Pendidikan Agama Islam dan Budi Pekerti', '100011070'));
+        $this->assertSame(4, MataPelajaran::defaultUrutanRapor('Pendidikan Pancasila', '200010300'));
+        $this->assertSame([$mapel->id, $pkn->id], MataPelajaran::orderedForRapor()->pluck('id')->all());
+
+        \Livewire\Livewire::actingAs($superAdmin)
+            ->test(\App\Filament\Akademik\Pages\PengaturanRaporPage::class)
+            ->call('moveUp', $pkn->id)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertSame([$pkn->id, $mapel->id], MataPelajaran::orderedForRapor()->pluck('id')->all());
+    }
+
+    public function test_leger_nilai_rapor_excel_export_single_and_all_semesters(): void
+    {
+        $this->seedSchoolSettings(enabled: true);
+
+        $ta2025 = TahunAjaran::firstOrCreate(['start_year' => 2025], ['name' => '2025/2026', 'end_year' => 2026, 'status' => 'arsip']);
+        $ta2026 = TahunAjaran::firstOrCreate(['start_year' => 2026], ['name' => '2026/2027', 'end_year' => 2027, 'status' => 'aktif']);
+        PengaturanSekolah::current()->update([
+            'school_name'             => 'SMP NEGERI 3 KEDUNGREJA',
+            'academic_year_id_active' => $ta2026->id,
+        ]);
+
+        $kelas7D = Kelas::create(['name' => '7D', 'grade_level' => 7]);
+        $kelas8A = Kelas::create(['name' => '8A', 'grade_level' => 8]);
+
+        $pai = MataPelajaran::create(['dapodik_id' => '100011070', 'nama_mapel' => 'Pendidikan Agama Islam dan Budi Pekerti', 'kode_mapel' => 'PAIBP', 'singkatan_rapor' => 'PAI', 'urutan_rapor' => 1]);
+        $pkn = MataPelajaran::create(['dapodik_id' => '200010300', 'nama_mapel' => 'Pendidikan Pancasila', 'kode_mapel' => 'PP', 'singkatan_rapor' => 'PKN', 'urutan_rapor' => 4]);
+
+        $siswa = Siswa::create(['nisn' => '0012345678', 'nis' => '4128', 'name' => 'Adi Test Leger', 'status' => 'aktif']);
+        EnrollmentSiswa::create(['student_id' => $siswa->id, 'class_id' => $kelas8A->id, 'academic_year_id' => $ta2026->id, 'status' => 'aktif']);
+
+        EraporNilai::create(['student_id' => $siswa->id, 'mata_pelajaran_id' => $pai->id, 'academic_year_id' => $ta2025->id, 'class_id' => $kelas7D->id, 'semester_id' => '20251', 'semester' => 'ganjil', 'nama_rombel' => '7D', 'nilai_akhir' => 85]);
+        EraporNilai::create(['student_id' => $siswa->id, 'mata_pelajaran_id' => $pai->id, 'academic_year_id' => $ta2026->id, 'class_id' => $kelas8A->id, 'semester_id' => '20261', 'semester' => 'ganjil', 'nama_rombel' => '8A', 'nilai_akhir' => 92]);
+        EraporNilai::create(['student_id' => $siswa->id, 'mata_pelajaran_id' => $pkn->id, 'academic_year_id' => $ta2026->id, 'class_id' => $kelas8A->id, 'semester_id' => '20261', 'semester' => 'ganjil', 'nama_rombel' => '8A', 'nilai_akhir' => 88]);
+
+        // 1. Uji Mode 1 Semester (20261)
+        $singleRaw = \Maatwebsite\Excel\Facades\Excel::raw(
+            new \App\Exports\LegerNilaiRaporExport($kelas8A->id, '20261'),
+            \Maatwebsite\Excel\Excel::XLSX
+        );
+        $singlePath = tempnam(sys_get_temp_dir(), 'leger_single_') . '.xlsx';
+        file_put_contents($singlePath, $singleRaw);
+        $singleSheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($singlePath)->getActiveSheet();
+        @unlink($singlePath);
+
+        $this->assertSame('LEGER NILAI RAPOR SISWA TAHUN PELAJARAN 2026/2027 GANJIL', $singleSheet->getCell('A1')->getValue());
+        $this->assertSame('SEKOLAH', $singleSheet->getCell('A2')->getValue());
+        $this->assertSame(':  SMP NEGERI 3 KEDUNGREJA', $singleSheet->getCell('C2')->getValue());
+        $this->assertSame(':  Kelas 8A', $singleSheet->getCell('C3')->getValue());
+        $this->assertSame('NO', $singleSheet->getCell('A5')->getValue());
+        $this->assertSame('MATA PELAJARAN', $singleSheet->getCell('E5')->getValue());
+        $this->assertSame('PAI', $singleSheet->getCell('E6')->getValue());
+        $this->assertSame('PKN', $singleSheet->getCell('F6')->getValue());
+        $this->assertSame('', (string) $singleSheet->getCell('G5')->getValue()); // Tidak ada kolom RATA-RATA
+        $this->assertSame('0012345678', $singleSheet->getCell('C7')->getValue());
+        $this->assertSame(\PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING, $singleSheet->getCell('C7')->getDataType());
+        $this->assertSame(92, $singleSheet->getCell('E7')->getValue());
+        $this->assertSame(88, $singleSheet->getCell('F7')->getValue());
+
+        // 2. Uji Mode Semua Semester (riwayat lintas kelas 7D -> 8A)
+        $allRaw = \Maatwebsite\Excel\Facades\Excel::raw(
+            new \App\Exports\LegerNilaiRaporExport($kelas8A->id, null),
+            \Maatwebsite\Excel\Excel::XLSX
+        );
+        $allPath = tempnam(sys_get_temp_dir(), 'leger_all_') . '.xlsx';
+        file_put_contents($allPath, $allRaw);
+        $allSheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($allPath)->getActiveSheet();
+        @unlink($allPath);
+
+        $this->assertSame('LEGER NILAI RAPOR SISWA', $allSheet->getCell('A1')->getValue());
+        $this->assertSame('PAI', $allSheet->getCell('E6')->getValue());
+        $this->assertSame('25/26 Gjl', $allSheet->getCell('E7')->getValue());
+        $this->assertSame('26/27 Gjl', $allSheet->getCell('F7')->getValue());
+        $this->assertSame('PKN', $allSheet->getCell('G6')->getValue());
+        $this->assertSame(85, $allSheet->getCell('E8')->getValue());
+        $this->assertSame(92, $allSheet->getCell('F8')->getValue());
+        $this->assertSame(88, $allSheet->getCell('H8')->getValue());
+
+        // 3. Uji tombol export di Portal Akademik & Portal Guru Wali Kelas
+        $superAdmin = User::create(['name' => 'Admin Export', 'email' => 'adminexport@sekolah.sch.id', 'password' => Hash::make('password'), 'is_super_admin' => true]);
+        \Livewire\Livewire::actingAs($superAdmin)
+            ->test(\App\Filament\Akademik\Pages\NilaiRaporEraporPage::class)
+            ->set('classFilter', $kelas8A->id)
+            ->set('semesterFilter', '20261')
+            ->call('exportExcel', 'filtered')
+            ->assertFileDownloaded('Leger-Nilai-Rapor_8a_2026-2027-ganjil.xlsx');
+
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'wali_kelas', 'guard_name' => 'web']);
+        $waliUser = User::create(['name' => 'Wali Export', 'email' => 'waliexport@sekolah.sch.id', 'password' => Hash::make('password')]);
+        $waliUser->assignRole('wali_kelas');
+        $waliGuru = Guru::create(['user_id' => $waliUser->id, 'name' => 'Wali Export']);
+        $waliUser->update(['teacher_id' => $waliGuru->id]);
+        KelasAjaran::create(['class_id' => $kelas8A->id, 'academic_year_id' => $ta2026->id, 'teacher_id' => $waliGuru->id]);
+
+        \Livewire\Livewire::actingAs($waliUser)
+            ->test(\App\Livewire\PortalGuru\WaliKelasNilaiRapor::class)
+            ->call('exportExcel', null)
+            ->assertFileDownloaded('Leger-Nilai-Rapor_8a_semua-semester.xlsx');
     }
 }

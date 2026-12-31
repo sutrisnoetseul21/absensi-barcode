@@ -266,10 +266,12 @@ class DapodikRombelSyncService
         $mapelCreated++;
 
         return MataPelajaran::create([
-            'dapodik_id' => $dapodikId,
-            'nama_mapel' => $namaMapel,
-            'kode_mapel' => DapodikNormalizer::generateMapelCode($namaMapel, $dapodikId),
-            'kategori'   => 'Umum',
+            'dapodik_id'      => $dapodikId,
+            'nama_mapel'      => $namaMapel,
+            'kode_mapel'      => DapodikNormalizer::generateMapelCode($namaMapel, $dapodikId),
+            'singkatan_rapor' => MataPelajaran::defaultSingkatanRapor($namaMapel, $dapodikId),
+            'urutan_rapor'    => MataPelajaran::defaultUrutanRapor($namaMapel, $dapodikId),
+            'kategori'        => 'Umum',
         ]);
     }
 }
