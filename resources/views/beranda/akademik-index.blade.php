@@ -120,24 +120,71 @@
                                  class="px-6 pb-6 pt-2 border-t border-slate-100 bg-slate-50/50">
                                 
                                 @if($akademik->deskripsi_singkat)
-                                    <p class="text-sm text-slate-600 leading-relaxed mb-5">
-                                        {{ $akademik->deskripsi_singkat }}
-                                    </p>
+                                    <div class="prose prose-sm prose-slate max-w-none mb-5 bg-white p-4 rounded-xl border border-slate-100">
+                                        <p class="m-0 text-sm text-slate-700 leading-relaxed">
+                                            {{ $akademik->deskripsi_singkat }}
+                                        </p>
+                                    </div>
+                                @endif
+
+                                @if($akademik->file_pdf)
+                                    @php
+                                        $lampiranUrl = asset('storage/' . $akademik->file_pdf);
+                                        $lampiranExt = strtolower(pathinfo($akademik->file_pdf, PATHINFO_EXTENSION));
+                                        $isLampiranImage = in_array($lampiranExt, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true);
+                                    @endphp
+
+                                    @if($isLampiranImage)
+                                        <div class="bg-white rounded-xl overflow-hidden border border-slate-200 shadow-sm p-2 sm:p-3 mb-4">
+                                            <a href="{{ $lampiranUrl }}" target="_blank" rel="noopener" class="block group relative overflow-hidden rounded-lg">
+                                                <img src="{{ $lampiranUrl }}" alt="{{ $akademik->judul }}" class="w-full h-auto max-h-[600px] object-contain mx-auto rounded-lg bg-white">
+                                                <div class="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center backdrop-blur-[2px]">
+                                                    <span class="text-white font-bold text-sm bg-white/20 px-4 py-2 rounded-full backdrop-blur-md border border-white/30">
+                                                        <i class="fas fa-search-plus mr-1"></i> Perbesar Gambar
+                                                    </span>
+                                                </div>
+                                            </a>
+                                        </div>
+                                    @else
+                                        <div class="bg-slate-900 rounded-xl overflow-hidden border border-slate-200 shadow-sm relative h-[600px] mb-4">
+                                            <object data="{{ $lampiranUrl }}" type="application/pdf" class="w-full h-full border-0 rounded-xl z-10 relative bg-white">
+                                                <div class="absolute inset-0 flex flex-col items-center justify-center bg-slate-100 text-slate-500 p-8 text-center">
+                                                    <i class="fas fa-file-pdf text-4xl mb-3 text-brand-primary"></i>
+                                                    <p class="text-sm font-semibold text-slate-800 mb-1">Browser Anda tidak mendukung pratinjau PDF.</p>
+                                                    <p class="text-xs">Silakan unduh dokumen untuk membacanya.</p>
+                                                    <a href="{{ $lampiranUrl }}" download class="mt-4 px-4 py-2 rounded-lg bg-brand-primary text-white text-xs font-bold inline-block">Unduh PDF</a>
+                                                </div>
+                                            </object>
+                                        </div>
+                                    @endif
+                                @else
+                                    <div class="p-6 text-center bg-white rounded-xl border border-dashed border-slate-300 text-slate-500 mb-4">
+                                        <i class="fas fa-file-pdf text-2xl mb-2 text-slate-300"></i>
+                                        <p class="text-xs font-medium">Dokumen belum diunggah.</p>
+                                    </div>
                                 @endif
 
                                 <!-- Action Buttons -->
-                                <div class="flex flex-wrap items-center gap-3 pt-2">
+                                <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
                                     <a href="{{ route('beranda.akademik', $akademik->slug) }}" 
                                        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-primary text-white text-xs font-bold hover:opacity-90 shadow-md shadow-brand-primary/20 transition-all">
                                         <i class="fas fa-external-link-alt text-[10px]"></i> Buka Halaman Lengkap
                                     </a>
 
                                     @if($akademik->file_pdf)
-                                        <a href="{{ asset('storage/' . $akademik->file_pdf) }}" 
-                                           target="_blank"
-                                           class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 hover:text-brand-primary hover:border-brand-primary transition-all shadow-sm">
-                                            <i class="fas fa-file-pdf text-rose-500"></i> Unduh Berkas Resmi (PDF)
-                                        </a>
+                                        <div class="flex flex-wrap items-center gap-3">
+                                            <a href="{{ $lampiranUrl }}" 
+                                               target="_blank" rel="noopener"
+                                               class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 hover:text-brand-primary hover:border-brand-primary transition-all shadow-sm">
+                                                <i class="fas fa-external-link-alt text-[10px]"></i> Buka Tab Baru
+                                            </a>
+                                            <a href="{{ $lampiranUrl }}" 
+                                               download
+                                               class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 hover:text-brand-primary hover:border-brand-primary transition-all shadow-sm">
+                                                <i class="fas {{ $isLampiranImage ? 'fa-file-image text-blue-500' : 'fa-file-pdf text-rose-500' }}"></i>
+                                                {{ $isLampiranImage ? 'Unduh Gambar' : 'Unduh PDF' }}
+                                            </a>
+                                        </div>
                                     @endif
                                 </div>
                             </div>
