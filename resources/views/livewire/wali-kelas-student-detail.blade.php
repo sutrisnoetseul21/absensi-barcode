@@ -1,13 +1,13 @@
 <div class="min-h-full bg-slate-50 flex flex-col font-jakarta"
     x-data="{
         selectedMonthYear: @entangle('selectedMonthYear').live,
-        
+
         get monthName() {
             if (!this.selectedMonthYear) return '';
             const parts = this.selectedMonthYear.split('-');
             const monthStr = parts[0];
             const yearStr = parts[1];
-            
+
             const months = {
                 '01':'Januari','02':'Februari','03':'Maret','04':'April','05':'Mei','06':'Juni',
                 '07':'Juli','08':'Agustus','09':'September','10':'Oktober','11':'November','12':'Desember'
@@ -17,7 +17,7 @@
     }">
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
-        
+
         @include('livewire.wali-kelas-student-detail.profile')
 
         @if(!$enrollment)
@@ -33,20 +33,62 @@
             </div>
         @else
 
-        @include('livewire.wali-kelas-student-detail.stats')
-
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8" wire:loading.class="opacity-50">
-            @include('livewire.wali-kelas-student-detail.calendar')
-
-            @include('livewire.wali-kelas-student-detail.activity')
+        <!-- Navigasi Tab Perkembangan Siswa -->
+        <div class="mb-6 bg-white rounded-2xl p-1.5 border border-slate-200 shadow-xs overflow-x-auto">
+            <nav class="flex items-center gap-1 min-w-max" aria-label="Tab Detail Siswa">
+                @php
+                    $tabs = [
+                        ['key' => 'presensi', 'label' => 'Presensi Harian', 'count' => null],
+                        ['key' => 'jurnal_kbm', 'label' => 'Jurnal Mengajar', 'count' => $jurnalKbmCount],
+                        ['key' => 'rapor', 'label' => 'Nilai e-Rapor', 'count' => $raporCount],
+                        ['key' => 'sholat_ekskul', 'label' => 'Ibadah & Ekskul', 'count' => $ekskulCount > 0 ? $ekskulCount : null],
+                        ['key' => 'pendampingan', 'label' => 'Jurnal Wali & BK', 'count' => $jurnalWaliCount],
+                        ['key' => 'biodata', 'label' => 'Biodata & Kontak', 'count' => null],
+                    ];
+                @endphp
+                @foreach($tabs as $tab)
+                    @php $isActive = $activeTab === $tab['key']; @endphp
+                    <button type="button"
+                            wire:click="setTab('{{ $tab['key'] }}')"
+                            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all cursor-pointer {{ $isActive ? 'bg-brand-primary text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
+                        <span>{{ $tab['label'] }}</span>
+                        @if($tab['count'] !== null && $tab['count'] > 0)
+                            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold {{ $isActive ? 'bg-white/25 text-white' : 'bg-slate-200 text-slate-700' }}">
+                                {{ $tab['count'] }}
+                            </span>
+                        @endif
+                    </button>
+                @endforeach
+            </nav>
         </div>
-        
+
+        <div wire:loading.class="opacity-60 pointer-events-none" class="transition-opacity">
+            @if($activeTab === 'presensi')
+                @include('livewire.wali-kelas-student-detail.stats')
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+                    @include('livewire.wali-kelas-student-detail.calendar')
+                    @include('livewire.wali-kelas-student-detail.activity')
+                </div>
+            @elseif($activeTab === 'biodata')
+                @include('livewire.wali-kelas-student-detail.biodata')
+            @elseif($activeTab === 'jurnal_kbm')
+                @include('livewire.wali-kelas-student-detail.jurnal-kbm')
+            @elseif($activeTab === 'rapor')
+                @include('livewire.wali-kelas-student-detail.rapor')
+            @elseif($activeTab === 'sholat_ekskul')
+                @include('livewire.wali-kelas-student-detail.sholat-ekskul')
+            @elseif($activeTab === 'pendampingan')
+                @include('livewire.wali-kelas-student-detail.pendampingan')
+            @endif
+        </div>
+
         @endif
     </div>
 
     <style>
         .font-jakarta { font-family: 'Plus Jakarta Sans', sans-serif; }
-        
+
         @keyframes blob {
             0% { transform: translate(0px, 0px) scale(1); }
             33% { transform: translate(30px, -50px) scale(1.1); }

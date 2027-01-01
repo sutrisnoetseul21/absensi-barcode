@@ -113,14 +113,15 @@
                                     </div>
                                 </div>
 
-                                <!-- Tombol Cek Presensi Siswa -->
-                                <a href="{{ route('portal-guru.student-detail', ['id' => $item->siswa?->id]) }}" 
-                                   title="Buka kalender dan rekap presensi {{ $item->siswa?->name }}"
-                                   class="inline-flex items-center gap-1 px-2 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-brand-primary hover:text-white text-slate-700 border border-slate-200 hover:border-brand-primary transition-all group shrink-0 shadow-2xs">
+                                <!-- Tombol Detail Perkembangan Siswa -->
+                                <a href="{{ route('portal-guru.student-detail', ['id' => $item->siswa?->id, 'from' => 'guru-wali']) }}" 
+                                   title="Buka detail lengkap perkembangan {{ $item->siswa?->name }}"
+                                   class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-brand-primary hover:text-white text-slate-700 border border-slate-200 hover:border-brand-primary transition-all group shrink-0 shadow-2xs">
                                     <svg class="w-3 h-3 text-slate-500 group-hover:text-white transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                     </svg>
-                                    <span>Presensi</span>
+                                    <span>Detail</span>
                                 </a>
                             </div>
 
