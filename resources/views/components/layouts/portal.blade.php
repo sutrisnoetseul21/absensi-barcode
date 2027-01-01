@@ -1073,6 +1073,7 @@
                         $isSpikapGuruActive = request()->routeIs('portal-guru.spikap*');
                         $spikapAppSetting = \App\Models\SpikapNotifSetting::instance();
                         $canAccessSpikap = $user?->canAccessSpikapGuru();
+                        $canViewSpikapAnalytics = $user?->canViewSpikapAnalytics() ?? false;
 
                         // Perpustakaan & Profil
                         $isPerpustakaanActive = request()->routeIs('portal-guru.perpustakaan');
@@ -1445,11 +1446,13 @@
                             </a>
 
                             <!-- Analitik Aduan -->
+                            @if($canViewSpikapAnalytics)
                             <a href="{{ route('portal-guru.spikap.analitik') }}"
                                class="flex items-center gap-2.5 py-2.5 px-3 pl-6 rounded-xl text-xs font-semibold transition-all relative {{ request()->routeIs('portal-guru.spikap.analitik') ? 'bg-rose-600 text-white shadow-md shadow-rose-600/25' : 'text-slate-600 hover:bg-rose-50 hover:text-rose-700' }}">
                                 <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('portal-guru.spikap.analitik') ? 'bg-white' : 'bg-rose-400' }}"></span>
                                 <span class="truncate">Analitik & Statistik</span>
                             </a>
+                            @endif
                         </div>
                     </div>
                     @endif

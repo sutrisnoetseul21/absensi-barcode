@@ -21,10 +21,7 @@
         </div>
 
         @php
-            $canViewAnalytics = Auth::user()?->can('spikap.view_analytics') 
-                || Auth::user()?->hasAnyRole(['super_admin', 'spikap_admin', 'spikap_kepala_sekolah', 'spikap_guru_bk'])
-                || Auth::user()?->isGuruBk()
-                || Auth::user()?->isKepalaSekolah();
+            $canViewAnalytics = Auth::user()?->canViewSpikapAnalytics() ?? false;
         @endphp
         @if($canViewAnalytics)
             <div class="flex items-center gap-2">

@@ -245,6 +245,19 @@ class User extends Authenticatable implements FilamentUser
         return in_array('waka_kesiswaan', $handlers) && $this->isWakaKesiswaan();
     }
 
+    /**
+     * Cek apakah user berhak melihat Dashboard Analitik & Statistik SPIKAP.
+     * Hanya untuk Super Admin, SPIKAP Admin, Kepala Sekolah, dan Guru BK aktif.
+     */
+    public function canViewSpikapAnalytics(): bool
+    {
+        return $this->isSuperAdmin()
+            || $this->hasAnyRole(['super_admin', 'spikap_admin', 'spikap_kepala_sekolah', 'spikap_guru_bk'])
+            || $this->can('spikap.view_analytics')
+            || $this->isGuruBk()
+            || $this->isKepalaSekolah();
+    }
+
     // Absensi yang discan oleh admin ini
     public function absensisScanned(): HasMany
     {

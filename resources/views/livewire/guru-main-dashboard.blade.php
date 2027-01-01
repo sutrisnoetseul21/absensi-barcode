@@ -828,6 +828,7 @@
                             <span class="text-rose-600 font-bold group-hover:translate-x-0.5 transition-transform">&rarr;</span>
                         </a>
 
+                        @if($canViewSpikapAnalytics)
                         <a href="{{ route('portal-guru.spikap.analitik') }}"
                            class="flex items-center gap-3.5 p-3.5 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 transition-colors group">
                             <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
@@ -839,6 +840,7 @@
                             </div>
                             <span class="text-slate-400 font-bold group-hover:translate-x-0.5 transition-transform">&rarr;</span>
                         </a>
+                        @endif
                     </div>
                 </div>
             </template>

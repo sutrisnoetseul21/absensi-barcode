@@ -38,6 +38,7 @@ class GuruMainDashboard extends Component
 
     // SPIKAP Status Flags & Metrics
     public $hasSpikapAccess = false;
+    public $canViewSpikapAnalytics = false;
     public $spikapCount = 0;
     public $spikapAktifCount = 0;
     public $spikapDaruratCount = 0;
@@ -108,6 +109,7 @@ class GuruMainDashboard extends Component
 
         // Check SPIKAP Access & Metrics
         $this->hasSpikapAccess = $user->canAccessSpikapGuru();
+        $this->canViewSpikapAnalytics = $user->canViewSpikapAnalytics();
 
         if ($this->hasSpikapAccess) {
             $this->spikapCount = \App\Models\SpikapLaporan::forUser($user)->count();
@@ -276,6 +278,7 @@ class GuruMainDashboard extends Component
             'canAccessBk'                => $this->canAccessBk,
             'pendingBkRujukanCount'      => $this->pendingBkRujukanCount,
             'hasSpikapAccess'            => $this->hasSpikapAccess,
+            'canViewSpikapAnalytics'     => $this->canViewSpikapAnalytics,
             'spikapCount'                => $this->spikapCount,
             'spikapAktifCount'           => $this->spikapAktifCount,
             'spikapDaruratCount'         => $this->spikapDaruratCount,
