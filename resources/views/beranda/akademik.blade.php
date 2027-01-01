@@ -133,9 +133,14 @@
                     Diperbarui: {{ $halaman->updated_at->format('d M Y') }}
                 </span>
                 @if($halaman->file_pdf)
+                    @php
+                        $lampiranExt = strtolower(pathinfo($halaman->file_pdf, PATHINFO_EXTENSION));
+                        $isLampiranImage = in_array($lampiranExt, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true);
+                    @endphp
                     <span>&bull;</span>
                     <span class="flex items-center gap-1.5 text-amber-300 font-bold">
-                        <i class="fas fa-file-pdf"></i> Lampiran PDF Tersedia
+                        <i class="fas {{ $isLampiranImage ? 'fa-file-image' : 'fa-file-pdf' }}"></i>
+                        {{ $isLampiranImage ? 'Lampiran Gambar Tersedia' : 'Lampiran PDF Tersedia' }}
                     </span>
                 @endif
             </div>
@@ -163,18 +168,25 @@
                 <div class="bg-white rounded-3xl p-6 sm:p-10 shadow-sm border border-slate-100">
                     
                     @if($halaman->file_pdf)
+                        @php
+                            $lampiranUrl = asset('storage/' . $halaman->file_pdf);
+                            $lampiranExt = strtolower(pathinfo($halaman->file_pdf, PATHINFO_EXTENSION));
+                            $isLampiranImage = in_array($lampiranExt, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true);
+                        @endphp
                         <div class="mb-8 p-5 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-4">
                             <div class="flex items-center gap-3.5">
-                                <div class="w-12 h-12 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl shrink-0">
-                                    <i class="fas fa-file-pdf"></i>
+                                <div class="w-12 h-12 rounded-xl {{ $isLampiranImage ? 'bg-blue-100 text-blue-600' : 'bg-rose-100 text-rose-600' }} flex items-center justify-center text-xl shrink-0">
+                                    <i class="fas {{ $isLampiranImage ? 'fa-file-image' : 'fa-file-pdf' }}"></i>
                                 </div>
                                 <div>
                                     <h4 class="text-sm font-bold text-slate-800">Dokumen Lampiran Resmi</h4>
-                                    <p class="text-xs text-slate-500">Unduh dokumen berkas resmi format PDF</p>
+                                    <p class="text-xs text-slate-500">
+                                        {{ $isLampiranImage ? 'Unduh dokumen berkas resmi format gambar' : 'Unduh dokumen berkas resmi format PDF' }}
+                                    </p>
                                 </div>
                             </div>
-                            <a href="{{ asset('storage/' . $halaman->file_pdf) }}" target="_blank" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-brand-primary text-white font-bold text-xs hover:opacity-90 shadow-md shadow-brand-primary/20 transition-all">
-                                <i class="fas fa-download"></i> Unduh Berkas PDF
+                            <a href="{{ $lampiranUrl }}" download class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-brand-primary text-white font-bold text-xs hover:opacity-90 shadow-md shadow-brand-primary/20 transition-all">
+                                <i class="fas fa-download"></i> {{ $isLampiranImage ? 'Unduh Gambar' : 'Unduh PDF' }}
                             </a>
                         </div>
                     @endif
@@ -192,14 +204,44 @@
                         @endif
                     @endif
 
-                    <!-- Embedded PDF Viewer jika ada berkas PDF -->
+                    {{-- Pratinjau Dokumen PDF / Gambar (meniru pola halaman Layanan Publik) --}}
                     @if($halaman->file_pdf)
                         <div class="mt-10 pt-8 border-t border-slate-100">
-                            <h4 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
-                                <i class="fas fa-file-alt text-brand-primary"></i> Pratinjau Dokumen PDF
-                            </h4>
-                            <div class="w-full h-[650px] rounded-2xl overflow-hidden border border-slate-200 shadow-sm bg-slate-100">
-                                <iframe src="{{ asset('storage/' . $halaman->file_pdf) }}" class="w-full h-full" frameborder="0"></iframe>
+                            <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                                <i class="fas {{ $isLampiranImage ? 'fa-file-image text-blue-500' : 'fa-file-pdf text-rose-500' }}"></i> Dokumen
+                            </h3>
+
+                            @if($isLampiranImage)
+                                <div class="bg-slate-50 rounded-xl overflow-hidden border border-slate-200 shadow-sm p-2 sm:p-4">
+                                    <a href="{{ $lampiranUrl }}" target="_blank" rel="noopener" class="block group relative overflow-hidden rounded-lg">
+                                        <img src="{{ $lampiranUrl }}" alt="{{ $halaman->judul }}" class="w-full h-auto max-h-[800px] object-contain mx-auto rounded-lg bg-white">
+                                        <div class="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center backdrop-blur-[2px]">
+                                            <span class="text-white font-bold text-sm bg-white/20 px-4 py-2 rounded-full backdrop-blur-md border border-white/30">
+                                                <i class="fas fa-search-plus mr-1"></i> Perbesar Gambar
+                                            </span>
+                                        </div>
+                                    </a>
+                                </div>
+                            @else
+                                <div class="bg-slate-900 rounded-xl overflow-hidden border border-slate-200 shadow-sm relative h-[600px]">
+                                    <object data="{{ $lampiranUrl }}" type="application/pdf" class="w-full h-full border-0 rounded-xl z-10 relative bg-white">
+                                        <div class="absolute inset-0 flex flex-col items-center justify-center bg-slate-100 text-slate-500 p-8 text-center">
+                                            <i class="fas fa-file-pdf text-4xl mb-3 text-brand-primary"></i>
+                                            <p class="text-sm font-semibold text-slate-800 mb-1">Browser Anda tidak mendukung pratinjau PDF.</p>
+                                            <p class="text-xs">Silakan unduh dokumen untuk membacanya.</p>
+                                            <a href="{{ $lampiranUrl }}" download class="mt-4 px-4 py-2 rounded-lg bg-brand-primary text-white text-xs font-bold inline-block">Unduh PDF</a>
+                                        </div>
+                                    </object>
+                                </div>
+                            @endif
+
+                            <div class="mt-4 flex justify-end gap-4">
+                                <a href="{{ $lampiranUrl }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-brand-primary transition-colors">
+                                    <i class="fas fa-external-link-alt"></i> Buka Tab Baru
+                                </a>
+                                <a href="{{ $lampiranUrl }}" download class="inline-flex items-center gap-2 text-sm font-bold text-brand-primary hover:text-brand-secondary transition-colors">
+                                    <i class="fas fa-download"></i> {{ $isLampiranImage ? 'Unduh Gambar' : 'Unduh PDF' }}
+                                </a>
                             </div>
                         </div>
                     @endif
