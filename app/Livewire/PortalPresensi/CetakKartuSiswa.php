@@ -195,6 +195,47 @@ class CetakKartuSiswa extends Component
         $this->dispatch('open-url', url: $url);
     }
 
+    public function cetakJpeg(string $studentId)
+    {
+        $className = $this->selectedClassId ? (Kelas::find($this->selectedClassId)?->name ?? '') : '';
+        $url = route('siswa.cetak-kartu-login-jpeg-zip', [
+            'ids' => $studentId,
+            'label' => $className,
+        ]);
+        $this->dispatch('open-url', url: $url);
+    }
+
+    public function cetakJpegTerpilih()
+    {
+        if (empty($this->selectedStudents)) {
+            session()->flash('error', 'Tidak ada siswa yang dipilih.');
+            return;
+        }
+
+        $className = $this->selectedClassId ? (Kelas::find($this->selectedClassId)?->name ?? '') : '';
+        $url = route('siswa.cetak-kartu-login-jpeg-zip', [
+            'ids' => implode(',', $this->selectedStudents),
+            'label' => $className,
+        ]);
+        $this->dispatch('open-url', url: $url);
+    }
+
+    public function cetakJpegSemua()
+    {
+        $records = $this->getStudentsQuery()->get();
+        if ($records->isEmpty()) {
+            session()->flash('error', 'Tidak ada data siswa untuk kelas ini.');
+            return;
+        }
+
+        $className = $this->selectedClassId ? (Kelas::find($this->selectedClassId)?->name ?? '') : '';
+        $url = route('siswa.cetak-kartu-login-jpeg-zip', [
+            'ids' => $records->pluck('id')->implode(','),
+            'label' => $className,
+        ]);
+        $this->dispatch('open-url', url: $url);
+    }
+
     #[Layout('components.layouts.portal')]
     public function render()
     {

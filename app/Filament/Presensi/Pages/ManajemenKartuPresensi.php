@@ -163,6 +163,18 @@ class ManajemenKartuPresensi extends Page implements HasTable
                         $url = route('siswa.cetak-kartu-login', $record);
                         $livewire->js("window.open('{$url}', '_blank')");
                     }),
+                Action::make('cetak_kartu_jpeg')
+                    ->label('JPEG')
+                    ->icon('heroicon-o-photo')
+                    ->color('success')
+                    ->action(function (Siswa $record, $livewire) {
+                        $className = $this->selectedClassId ? (Kelas::find($this->selectedClassId)?->name ?? '') : '';
+                        $url = route('siswa.cetak-kartu-login-jpeg-zip', [
+                            'ids' => $record->id,
+                            'label' => $className ?: $record->name,
+                        ]);
+                        $livewire->js("window.open('{$url}', '_blank')");
+                    }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
@@ -180,6 +192,26 @@ class ManajemenKartuPresensi extends Page implements HasTable
                             }
                             $ids = $records->pluck('id')->implode(',');
                             $url = route('siswa.cetak-kartu-login-massal', ['ids' => $ids]);
+                            $livewire->js("window.open('{$url}', '_blank')");
+                        }),
+                    BulkAction::make('cetak_kartu_jpeg_massal')
+                        ->label('Cetak Kartu JPEG Terpilih (.zip)')
+                        ->icon('heroicon-o-photo')
+                        ->color('success')
+                        ->action(function (Collection $records, $livewire) {
+                            if ($records->isEmpty()) {
+                                Notification::make()
+                                    ->title('Tidak ada siswa dipilih')
+                                    ->warning()
+                                    ->send();
+                                return;
+                            }
+                            $ids = $records->pluck('id')->implode(',');
+                            $className = $this->selectedClassId ? (Kelas::find($this->selectedClassId)?->name ?? '') : '';
+                            $url = route('siswa.cetak-kartu-login-jpeg-zip', [
+                                'ids' => $ids,
+                                'label' => $className,
+                            ]);
                             $livewire->js("window.open('{$url}', '_blank')");
                         }),
                 ]),
@@ -203,6 +235,29 @@ class ManajemenKartuPresensi extends Page implements HasTable
 
                         $ids = $records->pluck('id')->implode(',');
                         $url = route('siswa.cetak-kartu-login-massal', ['ids' => $ids]);
+                        $livewire->js("window.open('{$url}', '_blank')");
+                    }),
+                Action::make('cetak_semua_kelas_jpeg')
+                    ->label('Cetak Kartu JPEG (.zip)')
+                    ->icon('heroicon-o-photo')
+                    ->color('success')
+                    ->action(function ($livewire) {
+                        $records = $livewire->getFilteredTableQuery()->get();
+
+                        if ($records->isEmpty()) {
+                            Notification::make()
+                                ->title('Tidak ada data siswa')
+                                ->warning()
+                                ->send();
+                            return;
+                        }
+
+                        $ids = $records->pluck('id')->implode(',');
+                        $className = $this->selectedClassId ? (Kelas::find($this->selectedClassId)?->name ?? '') : '';
+                        $url = route('siswa.cetak-kartu-login-jpeg-zip', [
+                            'ids' => $ids,
+                            'label' => $className,
+                        ]);
                         $livewire->js("window.open('{$url}', '_blank')");
                     }),
             ])

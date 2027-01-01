@@ -129,4 +129,98 @@ class SiswaCetakController extends Controller
             'settings' => $settings,
         ]);
     }
+
+    public function cetakKartuLoginJpegZip(Request $request)
+    {
+        $idsString = trim((string) $request->query('ids', ''));
+        if ($idsString === '') {
+            abort(400, 'Parameter IDs tidak boleh kosong');
+        }
+
+        $ids = array_values(array_filter(array_map('trim', explode(',', $idsString))));
+        $students = Siswa::with('enrollmentAktif.kelas')
+            ->whereIn('id', $ids)
+            ->orderBy('name')
+            ->get();
+
+        if ($students->isEmpty()) {
+            abort(404, 'Data siswa tidak ditemukan');
+        }
+
+        $settings = PengaturanSekolah::current();
+        $label = trim((string) $request->query('label', ''));
+        if ($label === '') {
+            $firstClass = $students->first()?->enrollmentAktif?->kelas?->name;
+            $label = $firstClass ?: 'Massal';
+        }
+        $safeLabel = preg_replace('/[^A-Za-z0-9_-]+/', '_', $label) ?: 'Massal';
+        $zipFilename = 'Kartu_Siswa_' . trim($safeLabel, '_') . '.zip';
+
+        $logoDataUri = $this->storageImageToDataUri($settings?->school_logo_path)
+            ?? $this->storageImageToDataUri($settings?->district_logo_path);
+
+        $generator = new \Picqer\Barcode\BarcodeGeneratorPNG();
+        $mode = $settings?->barcode_scan_mode ?? 'nisn';
+        $isNisMode = $mode === 'nis';
+        $identifierLabel = $isNisMode ? 'NIS' : 'NISN';
+
+        $cards = $students->values()->map(function (Siswa $student, int $index) use ($generator, $isNisMode, $identifierLabel) {
+            $identifierValue = $isNisMode ? ($student->nis ?: '-') : ($student->nisn ?: '-');
+            $barcodeData = $student->barcode_code ?? ($isNisMode ? $student->nis : $student->nisn) ?? 'NO-BARCODE';
+            $barcodeBase64 = base64_encode($generator->getBarcode((string) $barcodeData, $generator::TYPE_CODE_128, 2, 60));
+
+            $cleanName = preg_replace('/[\/\\\\:*?"<>|]+/', '', (string) $student->name) ?? 'siswa';
+            $cleanName = trim(preg_replace('/\s+/', ' ', $cleanName) ?? 'siswa');
+            $filename = ($index + 1) . ' ' . mb_strtolower($cleanName ?: 'siswa') . '.jpeg';
+
+            return [
+                'id'               => $student->id,
+                'name'             => $student->name,
+                'class_name'       => $student->enrollmentAktif?->kelas?->name ?? '-',
+                'identifier_label' => $identifierLabel,
+                'identifier_value' => $identifierValue,
+                'barcode_data_uri' => 'data:image/png;base64,' . $barcodeBase64,
+                'photo_data_uri'   => $this->storageImageToDataUri($student->photo_path),
+                'filename'         => $filename,
+            ];
+        })->values();
+
+        return view('pdf.kartu-login-siswa-jpeg-zip', [
+            'cards'       => $cards,
+            'settings'    => $settings,
+            'logoDataUri' => $logoDataUri,
+            'zipFilename' => $zipFilename,
+            'label'       => $label,
+            'host'        => $request->getHost(),
+        ]);
+    }
+
+    private function storageImageToDataUri(?string $relativePath): ?string
+    {
+        if (! $relativePath) {
+            return null;
+        }
+
+        $fullPath = public_path('storage/' . ltrim($relativePath, '/'));
+        if (! is_file($fullPath)) {
+            return null;
+        }
+
+        $ext = strtolower(pathinfo($fullPath, PATHINFO_EXTENSION));
+        $mime = match ($ext) {
+            'jpg', 'jpeg' => 'image/jpeg',
+            'png'         => 'image/png',
+            'webp'        => 'image/webp',
+            'gif'         => 'image/gif',
+            'svg'         => 'image/svg+xml',
+            default       => @mime_content_type($fullPath) ?: 'image/png',
+        };
+
+        $contents = @file_get_contents($fullPath);
+        if ($contents === false) {
+            return null;
+        }
+
+        return 'data:' . $mime . ';base64,' . base64_encode($contents);
+    }
 }

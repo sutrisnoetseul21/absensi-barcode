@@ -6,6 +6,7 @@ use App\Filament\Akademik\Pages\AkademikDashboard;
 use App\Filament\Akademik\Pages\AkademikSettingsPage;
 use App\Filament\Akademik\Pages\AnalisaGuruWaliSiswaPage;
 use App\Filament\Akademik\Pages\AnalisaPresensiKbmSiswaPage;
+use App\Filament\Akademik\Pages\CetakKartuSiswaPage;
 use App\Filament\Akademik\Pages\MonitoringEkstrakurikulerPage;
 use App\Filament\Akademik\Pages\MonitoringGuruKelasJurnalPage;
 use App\Filament\Akademik\Pages\MonitoringGuruWaliPage;
@@ -173,6 +174,7 @@ class AkademikPanelProvider extends PanelProvider
                 MonitoringEkstrakurikulerPage::class,
                 NilaiRaporEraporPage::class,
                 PengaturanRaporPage::class,
+                CetakKartuSiswaPage::class,
             ])
             ->widgets([
                 AkademikStatsWidget::class,
