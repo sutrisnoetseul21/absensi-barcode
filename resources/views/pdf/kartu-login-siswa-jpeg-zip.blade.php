@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Download Kartu JPEG (.zip) - {{ $label }}</title>
+    <title>{{ $isSingle ? 'Download Kartu JPEG' : 'Download Kartu JPEG (.zip)' }} - {{ $isSingle ? $cards->first()['name'] : $label }}</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -340,10 +340,15 @@
 </head>
 <body>
     <div class="panel">
-        <h1>Export Kartu Siswa JPEG (.zip)</h1>
+        <h1>{{ $isSingle ? 'Export Kartu Siswa JPEG' : 'Export Kartu Siswa JPEG (.zip)' }}</h1>
         <p>
-            Bagian <strong>depan saja</strong> &bull; Total <strong>{{ $cards->count() }}</strong> kartu &bull;
-            File tujuan: <strong>{{ $zipFilename }}</strong> &bull; Resolusi standar (<code>612&times;976 px</code>, JPEG 90%).
+            Bagian <strong>depan saja</strong> &bull;
+            @if($isSingle)
+                1 kartu &bull; File: <strong>{{ $targetFilename }}</strong>
+            @else
+                Total <strong>{{ $cards->count() }}</strong> kartu &bull; File tujuan: <strong>{{ $targetFilename }}</strong>
+            @endif
+            &bull; Resolusi standar (<code>612&times;976 px</code>, JPEG 90%).
         </p>
 
         <div class="progress-wrap">
@@ -355,7 +360,9 @@
         </div>
 
         <div class="actions">
-            <button id="btnDownload" type="button" class="btn btn-primary" disabled>Download Ulang ZIP</button>
+            <button id="btnDownload" type="button" class="btn btn-primary" disabled>
+                {{ $isSingle ? 'Download Ulang JPEG' : 'Download Ulang ZIP' }}
+            </button>
             <button type="button" class="btn btn-secondary" onclick="window.close()">Tutup Tab</button>
         </div>
 
@@ -412,10 +419,13 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" crossorigin="anonymous"></script>
+    @unless($isSingle)
+        <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" crossorigin="anonymous"></script>
+    @endunless
     <script>
         (function () {
-            const zipFilename = @json($zipFilename);
+            const isSingle = @json($isSingle);
+            const targetFilename = @json($targetFilename);
             const progressBar = document.getElementById('progressBar');
             const statusText = document.getElementById('statusText');
             const countText = document.getElementById('countText');
@@ -435,7 +445,7 @@
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = zipFilename;
+                a.download = targetFilename;
                 document.body.appendChild(a);
                 a.click();
                 a.remove();
@@ -457,9 +467,9 @@
                 });
             }
 
-            async function generateZip() {
-                if (typeof html2canvas === 'undefined' || typeof JSZip === 'undefined') {
-                    showError('Library html2canvas / JSZip gagal dimuat dari CDN. Pastikan koneksi internet aktif lalu muat ulang halaman ini.');
+            async function generateExport() {
+                if (typeof html2canvas === 'undefined' || (!isSingle && typeof JSZip === 'undefined')) {
+                    showError('Library export gagal dimuat dari CDN. Pastikan koneksi internet aktif lalu muat ulang halaman ini.');
                     return;
                 }
 
@@ -470,6 +480,27 @@
 
                 if (document.fonts && document.fonts.ready) {
                     try { await document.fonts.ready; } catch (_) {}
+                }
+
+                if (isSingle) {
+                    const el = cardEls[0];
+                    statusText.textContent = 'Merender kartu: ' + targetFilename;
+                    countText.textContent = '1 / 1';
+                    progressBar.style.width = '70%';
+
+                    const canvas = await html2canvas(el, {
+                        scale: 2,
+                        backgroundColor: '#ffffff',
+                        useCORS: true,
+                        logging: false,
+                    });
+
+                    cachedBlob = await canvasToJpegBlob(canvas, 0.90);
+                    progressBar.style.width = '100%';
+                    statusText.textContent = 'Selesai! Download JPEG dimulai otomatis.';
+                    btnDownload.disabled = false;
+                    triggerDownload(cachedBlob);
+                    return;
                 }
 
                 const zip = new JSZip();
@@ -509,9 +540,9 @@
 
             window.addEventListener('load', function () {
                 setTimeout(() => {
-                    generateZip().catch((err) => {
+                    generateExport().catch((err) => {
                         console.error(err);
-                        showError('Terjadi kesalahan saat membuat JPEG/ZIP: ' + (err?.message || err));
+                        showError('Terjadi kesalahan saat membuat export: ' + (err?.message || err));
                     });
                 }, 300);
             });

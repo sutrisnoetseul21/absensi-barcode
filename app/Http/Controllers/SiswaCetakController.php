@@ -164,14 +164,17 @@ class SiswaCetakController extends Controller
         $isNisMode = $mode === 'nis';
         $identifierLabel = $isNisMode ? 'NIS' : 'NISN';
 
-        $cards = $students->values()->map(function (Siswa $student, int $index) use ($generator, $isNisMode, $identifierLabel) {
+        $isSingle = $students->count() === 1;
+
+        $cards = $students->values()->map(function (Siswa $student, int $index) use ($generator, $isNisMode, $identifierLabel, $isSingle) {
             $identifierValue = $isNisMode ? ($student->nis ?: '-') : ($student->nisn ?: '-');
             $barcodeData = $student->barcode_code ?? ($isNisMode ? $student->nis : $student->nisn) ?? 'NO-BARCODE';
             $barcodeBase64 = base64_encode($generator->getBarcode((string) $barcodeData, $generator::TYPE_CODE_128, 2, 60));
 
             $cleanName = preg_replace('/[\/\\\\:*?"<>|]+/', '', (string) $student->name) ?? 'siswa';
             $cleanName = trim(preg_replace('/\s+/', ' ', $cleanName) ?? 'siswa');
-            $filename = ($index + 1) . ' ' . mb_strtolower($cleanName ?: 'siswa') . '.jpeg';
+            $lowerName = mb_strtolower($cleanName ?: 'siswa');
+            $filename = $isSingle ? ($lowerName . '.jpeg') : (($index + 1) . ' ' . $lowerName . '.jpeg');
 
             return [
                 'id'               => $student->id,
@@ -185,13 +188,17 @@ class SiswaCetakController extends Controller
             ];
         })->values();
 
+        $targetFilename = $isSingle ? $cards->first()['filename'] : $zipFilename;
+
         return view('pdf.kartu-login-siswa-jpeg-zip', [
-            'cards'       => $cards,
-            'settings'    => $settings,
-            'logoDataUri' => $logoDataUri,
-            'zipFilename' => $zipFilename,
-            'label'       => $label,
-            'host'        => $request->getHost(),
+            'cards'          => $cards,
+            'settings'       => $settings,
+            'logoDataUri'    => $logoDataUri,
+            'zipFilename'    => $zipFilename,
+            'targetFilename' => $targetFilename,
+            'isSingle'       => $isSingle,
+            'label'          => $label,
+            'host'           => $request->getHost(),
         ]);
     }
 
