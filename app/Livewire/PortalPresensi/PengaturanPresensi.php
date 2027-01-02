@@ -503,8 +503,8 @@ class PengaturanPresensi extends Component
     {
         $this->confirmActionType = 'import_nasional';
         $this->confirmTargetId   = null;
-        $this->confirmTitle      = 'Impor Hari Libur Nasional 2026';
-        $this->confirmMessage    = 'Sistem akan menambahkan hari libur nasional & cuti bersama resmi tahun 2026 ke kalender. Data yang sudah ada tidak akan diduplikasi.';
+        $this->confirmTitle      = 'Impor Hari Libur Nasional & Cuti Bersama 2027';
+        $this->confirmMessage    = 'Sistem akan menambahkan hari libur nasional & cuti bersama resmi tahun 2027 (SE Bupati Cilacap No. 800/10067/35/TAHUN 2026) ke kalender. Data yang sudah ada tidak akan diduplikasi.';
         $this->showConfirmModal  = true;
     }
 
@@ -591,7 +591,7 @@ class PengaturanPresensi extends Component
 
     protected function executeImportNasional(): void
     {
-        $holidays = ListHariLiburs::getHariLiburNasional2026();
+        $holidays = ListHariLiburs::getHariLiburNasional2027();
         $imported = 0;
         $skipped  = 0;
 
@@ -620,12 +620,12 @@ class PengaturanPresensi extends Component
             $extra = $skipped > 0 ? " ({$skipped} data yang sudah ada dilewati)" : '';
             $this->dispatch('notify', [
                 'type'    => 'success',
-                'message' => "Berhasil mengimpor {$imported} hari libur nasional 2026{$extra}.",
+                'message' => "Berhasil mengimpor {$imported} hari libur nasional & cuti bersama 2027{$extra}.",
             ]);
         } else {
             $this->dispatch('notify', [
                 'type'    => 'info',
-                'message' => 'Semua hari libur nasional 2026 sudah ada.',
+                'message' => 'Semua hari libur nasional & cuti bersama 2027 sudah ada.',
             ]);
         }
     }

@@ -117,6 +117,46 @@ class ListHariLiburs extends ListRecords
     }
 
     /**
+     * Daftar hari libur nasional & cuti bersama Indonesia 2027 (hardcoded).
+     * Sumber: Lampiran Surat Edaran Bupati Cilacap Nomor 800/10067/35/TAHUN 2026
+     * tanggal 18 November 2026.
+     */
+    public static function getHariLiburNasional2027(): array
+    {
+        return [
+            // A. Hari Libur Nasional Tahun 2027 (17 item, 18 tanggal)
+            ['date' => '2027-01-01', 'desc' => 'Tahun Baru 2027 Masehi', 'type' => 'nasional'],
+            ['date' => '2027-01-05', 'desc' => 'Isra Mikraj Nabi Muhammad S.A.W. 1448 Hijriah', 'type' => 'nasional'],
+            ['date' => '2027-02-06', 'desc' => 'Tahun Baru Imlek 2578 Kongzili', 'type' => 'nasional'],
+            ['date' => '2027-03-08', 'desc' => 'Hari Suci Nyepi (Tahun Baru Saka 1949)', 'type' => 'nasional'],
+            ['date' => '2027-03-10', 'desc' => 'Idul Fitri 1448 Hijriah', 'type' => 'nasional'],
+            ['date' => '2027-03-11', 'desc' => 'Idul Fitri 1448 Hijriah', 'type' => 'nasional'],
+            ['date' => '2027-03-26', 'desc' => 'Wafat Yesus Kristus', 'type' => 'nasional'],
+            ['date' => '2027-03-28', 'desc' => 'Kebangkitan Yesus Kristus (Paskah)', 'type' => 'nasional'],
+            ['date' => '2027-05-01', 'desc' => 'Hari Buruh Internasional', 'type' => 'nasional'],
+            ['date' => '2027-05-06', 'desc' => 'Kenaikan Yesus Kristus', 'type' => 'nasional'],
+            ['date' => '2027-05-17', 'desc' => 'Idhul Adha 1448 Hijriah', 'type' => 'nasional'],
+            ['date' => '2027-05-20', 'desc' => 'Hari Raya Waisak 2571 BE', 'type' => 'nasional'],
+            ['date' => '2027-06-01', 'desc' => 'Hari Lahir Pancasila', 'type' => 'nasional'],
+            ['date' => '2027-06-06', 'desc' => '1 Muharam Tahun Baru Islam 1449 Hijriah', 'type' => 'nasional'],
+            ['date' => '2027-08-15', 'desc' => 'Maulid Nabi Muhammad S.A.W', 'type' => 'nasional'],
+            ['date' => '2027-08-17', 'desc' => 'Proklamasi Kemerdekaan', 'type' => 'nasional'],
+            ['date' => '2027-12-25', 'desc' => 'Kelahiran Yesus Kristus', 'type' => 'nasional'],
+            ['date' => '2027-12-26', 'desc' => 'Isra Mikraj Nabi Muhammad S.A.W. 1449 Hijriah', 'type' => 'nasional'],
+
+            // B. Cuti Bersama Tahun 2027 (6 item, 8 tanggal)
+            ['date' => '2027-02-05', 'desc' => 'Cuti Bersama Tahun Baru Imlek 2578 Kongzili', 'type' => 'cuti_bersama'],
+            ['date' => '2027-03-09', 'desc' => 'Cuti Bersama Idul Fitri 1448 Hijriah', 'type' => 'cuti_bersama'],
+            ['date' => '2027-03-12', 'desc' => 'Cuti Bersama Idul Fitri 1448 Hijriah', 'type' => 'cuti_bersama'],
+            ['date' => '2027-03-15', 'desc' => 'Cuti Bersama Idul Fitri 1448 Hijriah', 'type' => 'cuti_bersama'],
+            ['date' => '2027-03-25', 'desc' => 'Cuti Bersama Wafat Yesus Kristus', 'type' => 'cuti_bersama'],
+            ['date' => '2027-05-18', 'desc' => 'Cuti Bersama Idhul Adha 1448 Hijriah', 'type' => 'cuti_bersama'],
+            ['date' => '2027-05-19', 'desc' => 'Cuti Bersama Hari Raya Waisak 2571 BE', 'type' => 'cuti_bersama'],
+            ['date' => '2027-12-24', 'desc' => 'Cuti Bersama Kelahiran Yesus Kristus', 'type' => 'cuti_bersama'],
+        ];
+    }
+
+    /**
      * Daftar hari libur nasional & cuti bersama Indonesia 2026 (hardcoded).
      * Sumber: SKB 3 Menteri / Keppres terkait.
      */
@@ -177,18 +217,12 @@ class ListHariLiburs extends ListRecords
 
     public function importLiburNasional(): void
     {
-        $tahun = now()->year;
-        $holidays = static::getHariLiburNasional2026();
+        $holidays = static::getHariLiburNasional2027();
 
         $imported = 0;
         $skipped = 0;
 
         foreach ($holidays as $item) {
-            // Hanya import jika tahun sesuai tahun berjalan
-            if (!str_starts_with($item['date'], $tahun)) {
-                // Jika tahun tidak cocok, coba cek manual
-            }
-
             $exists = HariLibur::where('start_date', $item['date'])
                 ->where('description', $item['desc'])
                 ->exists();
@@ -210,13 +244,13 @@ class ListHariLiburs extends ListRecords
 
         if ($imported > 0) {
             Notification::make()
-                ->title("Berhasil mengimpor {$imported} hari libur nasional 2026.")
+                ->title("Berhasil mengimpor {$imported} hari libur nasional & cuti bersama 2027.")
                 ->body($skipped > 0 ? "{$skipped} data yang sudah ada dilewati." : null)
                 ->success()
                 ->send();
         } else {
             Notification::make()
-                ->title('Semua hari libur nasional sudah ada.')
+                ->title('Semua hari libur nasional & cuti bersama 2027 sudah ada.')
                 ->info()
                 ->send();
         }
@@ -255,12 +289,12 @@ class ListHariLiburs extends ListRecords
     {
         return [
             Action::make('importLiburNasional')
-                ->label('Impor Libur Nasional 2026')
+                ->label('Impor Libur Nasional 2027')
                 ->icon('heroicon-o-arrow-down-tray')
                 ->color('info')
                 ->requiresConfirmation()
-                ->modalHeading('Impor Hari Libur Nasional Indonesia 2026')
-                ->modalDescription('Sistem akan menambahkan hari libur nasional & cuti bersama resmi tahun 2026 ke kalender. Data yang sudah ada tidak akan diduplikasi.')
+                ->modalHeading('Impor Hari Libur Nasional & Cuti Bersama 2027')
+                ->modalDescription('Sistem akan menambahkan hari libur nasional & cuti bersama resmi tahun 2027 (SE Bupati Cilacap No. 800/10067/35/TAHUN 2026) ke kalender. Data yang sudah ada tidak akan diduplikasi.')
                 ->modalSubmitActionLabel('Ya, Impor Sekarang')
                 ->action('importLiburNasional'),
 
